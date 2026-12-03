@@ -19,13 +19,14 @@ export const PATHS = {
   connections: 'blawg/data/connections.json',
   art: 'blawg/data/art.json',
   groups: 'blawg/data/groups.json',
-  drafts: 'blawg/data/drafts.enc',
+  site: 'blawg/data/site.json',
   md: (id) => `blawg/pieces/${id}.md`,
 };
 
 const PIECE_FIELDS = ['title', 'desc', 'group', 'type', 'state', 'body', 'img', 'art'];
 const CONN_FIELDS = ['ends', 'text', 'label', 'state', 'quotes'];
 const ART_FIELDS = ['name', 'kind', 'src'];
+const GROUP_FIELDS = ['name', 'order', 'hidden'];
 
 export const clone = (x) => JSON.parse(JSON.stringify(x));
 export const eq = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -41,7 +42,7 @@ export function slug(s) {
 }
 
 export function emptyDoc() {
-  return { groups: [], pieces: [], connections: [], art: { library: [], assign: { type: {}, group: {} }, gallery: [] } };
+  return { groups: [], pieces: [], connections: [], art: { library: [], assign: { type: {}, group: {} }, gallery: [] }, site: { intro: '' } };
 }
 
 export function newPiece(id) {
@@ -51,7 +52,7 @@ export function newPiece(id) {
 export const piece = (doc, id) => doc.pieces.find((p) => p.id === id);
 export const conn = (doc, id) => doc.connections.find((c) => c.id === id);
 export const artItem = (doc, id) => doc.art.library.find((a) => a.id === id);
-export const isPublicPiece = (p) => p.state === 'live' || p.state === 'seed';
+export const group = (doc, id) => doc.groups.find((g) => g.id === id);
 
 export function uniquePieceId(doc, base, taken = []) {
   let id = slug(base), n = 2;
@@ -68,10 +69,10 @@ export function nextConnId(doc, taken = []) {
 }
 
 // ---------- loading ----------
-// files: {groups, pieces, connections, art} parsed JSON (or null), bodies {id: markdown}, drafts plaintext or null
-export function docFromFiles({ groups, pieces, connections, art, bodies = {}, drafts = null }) {
+// files: {groups, pieces, connections, art, site} parsed JSON (or null), bodies {id: markdown}
+export function docFromFiles({ groups, pieces, connections, art, site, bodies = {} }) {
   const doc = emptyDoc();
-  doc.groups = (groups || []).map((g) => ({ id: g.id, name: g.name || g.id, order: g.order ?? 0, accent: g.accent || 'orange', art: g.art ?? null }));
+  doc.groups = (groups || []).map((g) => ({ id: g.id, name: g.name || g.id, order: g.order ?? 0, accent: g.accent || 'orange', art: g.art ?? null, hidden: !!g.hidden }));
   const a = art || {};
   doc.art.library = (a.library || []).map((x) => ({ id: x.id, name: x.name || x.id, kind: x.kind || 'img', src: x.src }));
   doc.art.assign.type = { ...((a.assign || {}).type || {}) };
@@ -83,29 +84,14 @@ export function docFromFiles({ groups, pieces, connections, art, bodies = {}, dr
     const q = newPiece(p.id);
     Object.assign(q, {
       title: p.title || '', desc: p.desc || '', group: p.group ?? null, type: p.type ?? null,
-      state: p.state === 'live' ? 'live' : 'seed', img: p.img ?? null, locked: !!p.locked,
+      state: STATES.includes(p.state) ? p.state : 'seed', img: p.img ?? null, locked: !!p.locked,
       art: [...(assignPiece[p.id] || p.art || [])], bodyText: bodies[p.id] || '',
     });
     if (p.cipher) q.cipher = p.cipher;
     doc.pieces.push(q);
   }
-  doc.connections = (connections || []).map((c) => ({ id: c.id, ends: [...c.ends], text: c.text || '', label: c.label || '', state: 'live', quotes: { ...(c.quotes || {}) } }));
-  if (drafts) {
-    for (const p of drafts.pieces || []) {
-      const have = piece(doc, p.id);
-      if (have) { have.bodyText = p.bodyText || have.bodyText; continue; } // seed with a draft body
-      const q = newPiece(p.id);
-      Object.assign(q, {
-        title: p.title || '', desc: p.desc || '', group: p.group ?? null, type: p.type ?? null,
-        state: STATES.includes(p.state) ? p.state : 'draft', img: p.img ?? null, locked: !!p.locked,
-        art: [...(p.art || [])], bodyText: p.bodyText || '',
-      });
-      doc.pieces.push(q);
-    }
-    for (const c of drafts.connections || []) {
-      if (!conn(doc, c.id)) doc.connections.push({ id: c.id, ends: [...c.ends], text: c.text || '', label: c.label || '', state: 'draft', quotes: { ...(c.quotes || {}) } });
-    }
-  }
+  doc.connections = (connections || []).map((c) => ({ id: c.id, ends: [...c.ends], text: c.text || '', label: c.label || '', state: c.state === 'draft' ? 'draft' : 'live', quotes: { ...(c.quotes || {}) } }));
+  doc.site = { intro: typeof (site || {}).intro === 'string' ? site.intro : '' };
   return doc;
 }
 
@@ -149,7 +135,7 @@ function checkConnSet(doc, set, errs, isCreate) {
 }
 
 // Anchored passages: each quote must occur verbatim in that end's current body.
-// Blocks (errors) when the body is live and the text is not in it; warns when the body is a draft, locked or missing.
+// Blocks (errors) when the piece has text and the passage is not in it; warns when the piece is locked or has no text yet.
 export function quoteCheck(doc, c) {
   const errors = [], warnings = [];
   for (const [pid, q] of Object.entries(c.quotes || {})) {
@@ -159,16 +145,10 @@ export function quoteCheck(doc, c) {
     if (!p) continue;
     const body = p.bodyText || '';
     if (p.locked) warnings.push(`quote for "${pid}" can't be checked: the essay is locked`);
-    else if (p.state === 'live' && body.trim()) { if (!body.includes(q)) errors.push(`quote for "${pid}" is not found verbatim in its live body`); }
     else if (!body.trim()) warnings.push(`quote for "${pid}" can't be checked yet: the piece has no body`);
-    else warnings.push(`quote for "${pid}" is checked against a ${p.state} body${body.includes(q) ? '' : ' and is not in it'}; it must match once the piece is live`);
+    else if (!body.includes(q)) errors.push(`quote for "${pid}" is not found verbatim in its body`);
   }
   return { errors, warnings };
-}
-function liveConnToDraft(doc, c) {
-  if (c.state !== 'live') return null;
-  const d = c.ends.map((e) => piece(doc, e)).find((p) => p && p.state === 'draft');
-  return d ? `live connection ${c.id} can't point at draft piece "${d.id}" (it would publish the draft); make it draft or make the piece seed/live` : null;
 }
 
 // Apply one op to doc in place. Returns {errors, cascaded:[{kind,id,what}]}. Nothing changes when there are errors.
@@ -196,10 +176,45 @@ export function applyOp(doc, op, files = {}) {
     return { errors, cascaded };
   }
   if (!['create', 'update', 'delete'].includes(op.op)) return { errors: [`bad op "${op.op}" (create, update, delete or assign)`], cascaded };
-  if (!['piece', 'connection', 'art'].includes(kind)) return { errors: [`bad kind "${kind}" (piece, connection or art)`], cascaded };
+  if (!['piece', 'connection', 'art', 'group', 'site'].includes(kind)) return { errors: [`bad kind "${kind}" (piece, connection, art, group or site)`], cascaded };
+  if (kind === 'site') {
+    if (op.op !== 'update') return { errors: ['site only takes update'], cascaded };
+    if (typeof op.set !== 'object' || op.set === null || Array.isArray(op.set)) return { errors: ['missing "set" object'], cascaded };
+    for (const k of Object.keys(set)) if (k !== 'intro') errors.push(`unknown site field "${k}"`);
+    if ('intro' in set && typeof set.intro !== 'string') errors.push('intro must be text');
+    if (errors.length) return { errors, cascaded };
+    Object.assign(doc.site, set);
+    return { errors, cascaded };
+  }
   if (typeof op.id !== 'string' || !(kind === 'art' ? ART_ID_RE : ID_RE).test(op.id)) errors.push(kind === 'art' ? `bad art id "${op.id}"` : `bad id "${op.id}" (lowercase slug a-z 0-9 -)`);
   if (op.op !== 'delete' && (typeof op.set !== 'object' || op.set === null || Array.isArray(op.set))) errors.push('missing "set" object');
   if (errors.length) return { errors, cascaded };
+
+  if (kind === 'group') {
+    const have = group(doc, op.id);
+    if (op.op === 'delete') {
+      if (!have) return { errors: [`unknown group "${op.id}"`], cascaded };
+      const n = doc.pieces.filter((p) => p.group === op.id).length;
+      if (n) return { errors: [`category "${have.name}" still has ${n} piece${n > 1 ? 's' : ''}; move or delete them first`], cascaded };
+      doc.groups = doc.groups.filter((g) => g !== have);
+      delete doc.art.assign.group[op.id];
+      return { errors, cascaded };
+    }
+    for (const k of Object.keys(set)) if (!GROUP_FIELDS.includes(k)) errors.push(`unknown group field "${k}"`);
+    if (op.op === 'create' && have) errors.push(`group id "${op.id}" already exists`);
+    if (op.op === 'update' && !have) return { errors: [`unknown group "${op.id}"`], cascaded };
+    if (op.op === 'create' || 'name' in set) {
+      if (typeof set.name !== 'string' || !set.name.trim()) errors.push('a category needs a name');
+      else if (doc.groups.some((g) => g.id !== op.id && norm(g.name) === norm(set.name))) errors.push(`duplicate category name "${set.name.trim()}"`);
+    }
+    if ('order' in set && !Number.isFinite(set.order)) errors.push('order must be a number');
+    if ('hidden' in set && typeof set.hidden !== 'boolean') errors.push('hidden must be true or false');
+    if (errors.length) return { errors, cascaded };
+    const s2 = clone(set); if ('name' in s2) s2.name = s2.name.trim();
+    if (have) Object.assign(have, s2);
+    else doc.groups.push({ id: op.id, name: s2.name, order: Number.isFinite(s2.order) ? s2.order : Math.max(0, ...doc.groups.map((g) => g.order)) + 1, accent: 'orange', art: null, hidden: !!s2.hidden });
+    return { errors, cascaded };
+  }
 
   if (kind === 'piece') {
     const have = piece(doc, op.id);
@@ -216,7 +231,6 @@ export function applyOp(doc, op, files = {}) {
       if (!have) return { errors: [`unknown piece id "${op.id}"`], cascaded };
       checkPieceSet(doc, set, op.id, errors, false);
       if (set.img && !files[set.img] && !(doc._knownFiles || []).includes(set.img) && set.img !== have.img) errors.push(`image "${set.img}" is not in the repo or this changeset`);
-      if (set.state === 'draft') for (const c of doc.connections) if (c.state === 'live' && c.ends.includes(op.id)) errors.push(`piece is in live connection ${c.id}; a draft can't be in a live connection`);
       if ('body' in set && have.locked) errors.push('piece is locked; its body is ciphertext and is not edited here');
       if (errors.length) return { errors, cascaded };
       const trial = { ...clone(have) }; assignPiece(trial, set);
@@ -246,7 +260,6 @@ export function applyOp(doc, op, files = {}) {
       checkConnSet(doc, set, errors, true);
       if (errors.length) return { errors, cascaded };
       const c = { id: op.id, ends: [...set.ends], text: set.text || '', label: set.label || '', state: set.state || 'draft', quotes: clone(set.quotes || {}) };
-      const bad = liveConnToDraft(doc, c); if (bad) return { errors: [bad], cascaded };
       const qc = quoteCheck(doc, c); if (qc.errors.length) return { errors: qc.errors, cascaded };
       doc.connections.push(c);
       return { errors, cascaded, warnings: qc.warnings };
@@ -255,7 +268,6 @@ export function applyOp(doc, op, files = {}) {
       checkConnSet(doc, set, errors, false);
       if (errors.length) return { errors, cascaded };
       const c = { ...clone(have), ...clone(set) };
-      const bad = liveConnToDraft(doc, c); if (bad) return { errors: [bad], cascaded };
       // only check quotes this op touches (new quotes, or quotes whose end list changed)
       const qc = ('quotes' in set || 'ends' in set) ? quoteCheck(doc, c) : { errors: [], warnings: [] };
       if (qc.errors.length) return { errors: qc.errors, cascaded };
@@ -307,6 +319,31 @@ export function applyOps(doc, ops, files = {}) {
   const results = ops.map((op) => applyOp(d, op, files));
   for (const r of results) r.warnings = r.warnings || [];
   return { doc: d, results, errorCount: results.reduce((n, r) => n + r.errors.length, 0) };
+}
+
+// ---------- links inside a body ----------
+const PIECE_LINK_RE = /\[([^\]]+)\]\(piece:([a-z0-9-]+)\)/g;
+export function pieceLinks(body) {
+  const out = [];
+  for (const m of String(body || '').matchAll(PIECE_LINK_RE)) out.push({ words: m[1], id: m[2] });
+  return out;
+}
+// Ops that keep connections in step with a piece's body: one connection per linked piece,
+// and no anchored passage that is no longer in the text. Apply them after the op that sets the body.
+export function linkOps(doc, pieceId, body) {
+  const ops = [], taken = [], seen = new Set();
+  for (const { words, id } of pieceLinks(body)) {
+    if (id === pieceId || seen.has(id) || !piece(doc, id)) continue;
+    seen.add(id);
+    if (doc.connections.some((c) => c.ends.includes(pieceId) && c.ends.includes(id))) continue;
+    const cid = nextConnId(doc, taken); taken.push(cid);
+    ops.push({ op: 'create', kind: 'connection', id: cid, set: { ends: [pieceId, id], text: '', label: '', state: 'live', quotes: { [pieceId]: words } } });
+  }
+  for (const c of doc.connections) {
+    const q = (c.quotes || {})[pieceId];
+    if (q && !String(body || '').includes(q)) { const quotes = { ...c.quotes }; delete quotes[pieceId]; ops.push({ op: 'update', kind: 'connection', id: c.id, set: { quotes } }); }
+  }
+  return ops;
 }
 
 // ---------- import ----------
@@ -399,6 +436,15 @@ export function diff(a, b, cascaded = []) {
     for (const k of keys) if (!eq(a.art.assign[t][k], b.art.assign[t][k])) out.push({ sign: '~', kind: 'assign', id: `${t}:${k}`, label: `${t} default: ${k}`, fields: [{ f: 'art', old: a.art.assign[t][k] ?? null, new: b.art.assign[t][k] ?? null }] });
   }
   if (!eq(a.art.gallery, b.art.gallery)) out.push({ sign: '~', kind: 'assign', id: 'gallery', label: 'gallery', fields: [{ f: 'gallery', old: a.art.gallery, new: b.art.gallery }] });
+  const gf = ['name', 'order', 'hidden'];
+  for (const g of b.groups) {
+    const o = group(a, g.id);
+    if (!o) out.push({ sign: '+', kind: 'group', id: g.id, label: g.name, fields: fieldDiff({}, g, gf).filter((x) => !eq(x.new, false)) });
+    else { const fs = fieldDiff(o, g, gf); if (fs.length) out.push({ sign: '~', kind: 'group', id: g.id, label: g.name, fields: fs }); }
+  }
+  for (const g of a.groups) if (!group(b, g.id)) out.push({ sign: '-', kind: 'group', id: g.id, label: g.name, fields: [] });
+  const ia = (a.site || {}).intro || '', ib = (b.site || {}).intro || '';
+  if (ia !== ib) out.push({ sign: '~', kind: 'site', id: 'intro', label: 'intro', fields: [{ f: 'intro', old: ia, new: ib }] });
   return out;
 }
 
@@ -415,35 +461,34 @@ export function summarize(entries, fileCount = 0) {
 const fmt = (x) => JSON.stringify(x, null, 1) + '\n';
 
 export function serialize(doc) {
-  const pub = doc.pieces.filter(isPublicPiece);
-  const pieces = pub.map((p) => {
-    const live = p.state === 'live';
-    const o = { id: p.id, title: p.title, desc: p.desc, group: p.group, type: p.type, state: p.state, art: [...p.art], img: p.img,
-      locked: live ? !!p.locked : false, body: live && !p.locked && !!p.bodyText.trim() };
-    if (live && p.locked && p.cipher) o.cipher = p.cipher;
+  const hasBody = (p) => !p.locked && !!p.bodyText.trim();
+  const pieces = doc.pieces.map((p) => {
+    const o = { id: p.id, title: p.title, desc: p.desc, group: p.group, type: p.type, state: p.state, art: [...p.art], img: p.img, locked: !!p.locked, body: hasBody(p) };
+    if (p.locked && p.cipher) o.cipher = p.cipher;
     return o;
   });
   const withQuotes = (o, c) => { if (c.quotes && Object.keys(c.quotes).length) o.quotes = { ...c.quotes }; return o; }; // only when set, so old files stay byte-identical
-  const connections = doc.connections.filter((c) => c.state === 'live').map((c) => withQuotes({ id: c.id, ends: [...c.ends], text: c.text, label: c.label, state: 'live' }, c));
+  const connections = doc.connections.map((c) => withQuotes({ id: c.id, ends: [...c.ends], text: c.text, label: c.label, state: c.state }, c));
   const assignPiece = {};
-  for (const p of pub) if (p.art.length) assignPiece[p.id] = [...p.art];
+  for (const p of doc.pieces) if (p.art.length) assignPiece[p.id] = [...p.art];
   const art = { library: doc.art.library.map((x) => ({ id: x.id, name: x.name, kind: x.kind, src: x.src })),
     assign: { piece: assignPiece, type: { ...doc.art.assign.type }, group: { ...doc.art.assign.group } }, gallery: [...doc.art.gallery] };
-  const groups = doc.groups.map((g) => ({ id: g.id, name: g.name, order: g.order, accent: g.accent, art: doc.art.assign.group[g.id] ?? null }));
+  const groups = [...doc.groups].sort((a, b) => a.order - b.order).map((g, i) => {
+    const o = { id: g.id, name: g.name, order: i + 1, accent: i % 2 ? 'teal' : 'orange', art: doc.art.assign.group[g.id] ?? null };
+    if (g.hidden) o.hidden = true;   // only when hidden, so the file stays byte-identical until a category is hidden
+    return o;
+  });
   const md = {};
-  for (const p of pub) if (p.state === 'live' && !p.locked && p.bodyText.trim()) md[p.id] = p.bodyText.endsWith('\n') ? p.bodyText : p.bodyText + '\n';
-  const draftPieces = doc.pieces.filter((p) => p.state === 'draft' || (p.state === 'seed' && p.bodyText.trim()))
-    .map((p) => ({ id: p.id, title: p.title, desc: p.desc, group: p.group, type: p.type, state: p.state, art: [...p.art], img: p.img, locked: !!p.locked, body: false, bodyText: p.bodyText }));
-  const draftConns = doc.connections.filter((c) => c.state === 'draft').map((c) => withQuotes({ id: c.id, ends: [...c.ends], text: c.text, label: c.label, state: 'draft' }, c));
+  for (const p of doc.pieces) if (hasBody(p)) md[p.id] = p.bodyText.endsWith('\n') ? p.bodyText : p.bodyText + '\n';
   return {
     text: {
       [PATHS.pieces]: fmt(pieces),
       [PATHS.connections]: fmt(connections),
       [PATHS.art]: fmt(art),
       [PATHS.groups]: fmt(groups),
+      [PATHS.site]: fmt({ intro: doc.site.intro }),
     },
     md,
-    drafts: { pieces: draftPieces, connections: draftConns },
   };
 }
 
@@ -452,7 +497,6 @@ export function pathAllowed(p) {
   return typeof p === 'string' && /^blawg\/[a-z0-9][a-z0-9/._-]*$/.test(p) && !p.includes('..') && !p.includes('//') && !p.endsWith('/');
 }
 export function plainName(p) {
-  if (p === PATHS.drafts) return true;
   if (p.startsWith('blawg/pieces/')) return /^blawg\/pieces\/[a-z0-9]+(?:-[a-z0-9]+)*\.md$/.test(p);
   if (p.startsWith('blawg/img/')) return IMG_RE.test(p);
   if (p.startsWith('blawg/art/')) return ART_IMG_RE.test(p);
@@ -460,8 +504,8 @@ export function plainName(p) {
   return /^blawg\/[a-z0-9/_-]+(\.[a-z0-9]+)?$/.test(p);
 }
 
-// files: {path: string (text) | {bytes:number} (binary)}. Returns list of reasons; empty = OK.
-export function privacyCheck(files, doc, extraText = []) {
+// Rules every commit must pass. files: {path: string (text) | {bytes:number} (binary)}. Returns a list of reasons; empty = OK.
+export function privacyCheck(files) {
   const errs = [];
   for (const p of Object.keys(files)) {
     if (!pathAllowed(p)) errs.push(`refusing path outside blawg/: ${p}`);
@@ -472,41 +516,21 @@ export function privacyCheck(files, doc, extraText = []) {
   }
   let pub = [];
   try { pub = JSON.parse(files[PATHS.pieces] || '[]'); } catch (e) { errs.push('pieces.json is not valid JSON'); }
-  const pubIds = new Map(pub.map((p) => [p.id, p]));
-  for (const p of pub) {
-    if (p.state === 'draft') errs.push(`draft piece in pieces.json: ${p.id}`);
-    else if (!['live', 'seed'].includes(p.state)) errs.push(`bad state in pieces.json: ${p.id}`);
-  }
+  const ids = new Map(pub.map((p) => [p.id, p]));
+  for (const p of pub) if (!STATES.includes(p.state)) errs.push(`bad state in pieces.json: ${p.id}`);
   try {
     for (const c of JSON.parse(files[PATHS.connections] || '[]')) {
-      if (c.state !== 'live') errs.push(`draft connection in connections.json: ${c.id}`);
-      for (const e of c.ends) if (!pubIds.has(e)) errs.push(`live connection ${c.id} points at a piece that is not public`);
+      if (!CONN_STATES.includes(c.state)) errs.push(`bad state in connections.json: ${c.id}`);
+      for (const e of c.ends) if (!ids.has(e)) errs.push(`connection ${c.id} points at a piece that does not exist`);
       for (const [pid, q] of Object.entries(c.quotes || {})) {
         const md = files[PATHS.md(pid)];
-        if (typeof md !== 'string' || !md.includes(q)) errs.push(`live connection ${c.id}: the passage anchored in "${pid}" is not in its public body (it would publish unpublished text, or the body changed)`);
+        if (typeof md !== 'string' || !md.includes(q)) errs.push(`connection ${c.id}: the passage anchored in "${pid}" is not in its body`);
       }
     }
   } catch (e) { errs.push('connections.json is not valid JSON'); }
   for (const p of Object.keys(files)) {
     const m = /^blawg\/pieces\/(.+)\.md$/.exec(p);
-    if (m && typeof files[p] === 'string') {
-      const q = pubIds.get(m[1]);
-      if (!q || q.state !== 'live' || !q.body) errs.push(`body of a non-live piece would be a public .md: ${p}`);
-    }
-  }
-  // draft titles / ids / bodies must not appear in any public text
-  const needles = [];
-  for (const d of doc.pieces) {
-    if (d.state === 'draft') {
-      if (norm(d.title).length >= 4) needles.push({ n: norm(d.title), why: `draft title "${d.title}"` });
-      if (norm(d.id).length >= 6) needles.push({ n: norm(d.id), why: `draft id "${d.id}"` });
-    }
-    if (d.state !== 'live' && norm(d.bodyText).length >= 30) needles.push({ n: norm(d.bodyText), why: `unpublished body of "${d.title}"` });
-  }
-  const texts = [...Object.entries(files).filter(([p, v]) => p !== PATHS.drafts && typeof v === 'string'), ...Object.keys(files).map((p) => ['(path) ' + p, p]), ...extraText.map((t, i) => [`(text ${i + 1})`, t])];
-  for (const [p, v] of texts) {
-    const hay = ' ' + norm(v) + ' ';
-    for (const nd of needles) if (hay.includes(' ' + nd.n + ' ')) errs.push(`${nd.why} appears in public file ${p.replace('(path) ', '')}`);
+    if (m && typeof files[p] === 'string' && !(ids.get(m[1]) || {}).body) errs.push(`body file for a piece that is not in pieces.json or has body:false: ${p}`);
   }
   return [...new Set(errs)];
 }
@@ -516,6 +540,8 @@ function entity(doc, op) {
   if (op.kind === 'piece') return piece(doc, op.id);
   if (op.kind === 'connection') return conn(doc, op.id);
   if (op.kind === 'art') return artItem(doc, op.id);
+  if (op.kind === 'group') return group(doc, op.id);
+  if (op.kind === 'site') return doc.site;
   return null;
 }
 function fieldOf(e, f) { return f === 'body' ? e.bodyText : e[f]; }
@@ -552,7 +578,7 @@ export function rebase(oldBase, newBase, ops, resolutions = {}) {
       const o = fieldOf(oe, f), t = fieldOf(te2, f);
       if (!eq(o, t) && !eq(mine, t)) {
         const r = resolutions[`${i}:${f}`];
-        if (!r) { conflicts.push({ i, key: `${i}:${f}`, kind: op.kind, id: op.id, field: f, base: o, theirs: t, mine }); set[f] = mine; }
+        if (!r) { conflicts.push({ i, key: `${i}:${f}`, kind: op.kind, id: op.id || op.kind, field: f, base: o, theirs: t, mine }); set[f] = mine; }
         else if (r === 'mine') set[f] = mine;
       } else set[f] = mine;
     }
