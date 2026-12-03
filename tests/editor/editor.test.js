@@ -8,10 +8,9 @@ const { MockRepo } = require('./mockgh');
 const BASE = process.env.BLAWG_BASE || 'http://127.0.0.1:8790';
 const FIX = path.join(__dirname, 'fixtures', 'repo');
 const TOKEN = 'github_pat_TESTONLY0000000000aaaaaaaaaaZZ';
-const USER = 'test-user';
 const PASS = 'test-password-123';
-const DRAFT_TITLE = 'Test draft zebra quokka';
-const DRAFT_BODY = 'Fake draft body sentence that must never be committed in plain text anywhere.';
+const HIDDEN_TITLE = 'Test hidden zebra quokka';
+const HIDDEN_BODY = 'Fake hidden body sentence that is saved as a plain file and not shown on the site.';
 
 const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
@@ -25,8 +24,7 @@ async function open(browser, repo, opts = {}) {
   await page.goto(`${BASE}/blawg/edit.html`);
   return { ctx, page };
 }
-async function firstRun(page, { user = USER, pass = PASS, token = TOKEN } = {}) {
-  await page.fill('#si-user', user);
+async function firstRun(page, { pass = PASS, token = TOKEN } = {}) {
   await page.fill('#si-pass', pass);
   await page.fill('#si-pass2', pass);
   await page.fill('#si-token', token);
@@ -35,59 +33,58 @@ async function firstRun(page, { user = USER, pass = PASS, token = TOKEN } = {}) 
   await page.click('#si-go');
   await page.waitForSelector('#top:not([hidden])', { timeout: 20000 });
 }
-async function signIn(page, user = USER, pass = PASS) {
-  await page.fill('#si-user', user);
+async function signIn(page, pass = PASS) {
   await page.fill('#si-pass', pass);
   await page.click('#si-go');
 }
 async function tab(page, v) { await page.click(`#tabs button[data-view="${v}"]`); }
 async function selectPiece(page, id) { await tab(page, 'pieces'); await page.click(`#p-list .item[data-id="${id}"]`); }
-async function newPiece(page, { title, desc = '', state = 'draft', body = '', group = 'alpha', type = 'Note' }) {
+// run an action that ends in a notice, and return the notice text
+async function noticeAfter(page, action) {
+  await page.evaluate(() => { const n = document.querySelector('#notice'); n.textContent = ''; n.hidden = true; });
+  await action();
+  await page.waitForFunction(() => !document.querySelector('#notice').hidden && document.querySelector('#notice').textContent !== '', null, { timeout: 20000 });
+  return page.textContent('#notice');
+}
+async function newPiece(page, { title, desc = '', shown = false, body = '', group = 'alpha', type = 'Note' }) {
   await tab(page, 'pieces');
   await page.click('#p-new');
   await page.fill('#f-title', title);
   await page.fill('#f-desc', desc);
   await page.selectOption('#f-type', type);
   await page.selectOption('#f-group', group);
-  await page.selectOption('#f-state', state);
+  if (shown) await page.check('#f-shown');
   await page.fill('#f-body', body);
-  await page.click('#f-save');
+  return noticeAfter(page, () => page.click('#f-save'));
 }
 async function pasteImport(page, obj) {
   await tab(page, 'import');
   await page.fill('#i-text', typeof obj === 'string' ? obj : JSON.stringify(obj));
   await page.click('#i-check');
 }
-async function decryptDraftsEnc(text, pass) {
-  const env = JSON.parse(text);
-  const sub = globalThis.crypto.subtle;
-  const base = await sub.importKey('raw', Buffer.from(pass), 'PBKDF2', false, ['deriveKey']);
-  const key = await sub.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: Buffer.from(env.salt, 'base64'), iterations: env.iter }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-  const pt = await sub.decrypt({ name: 'AES-GCM', iv: Buffer.from(env.iv, 'base64') }, key, Buffer.from(env.ct, 'base64'));
-  return JSON.parse(Buffer.from(pt).toString('utf8'));
+// write a commit's tree to a temp dir and run the repo check on it
+function checkTree(repo, head) {
+  const os = require('os'), fs = require('fs'), { execFileSync } = require('child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'blawg-tree-'));
+  for (const [p, sha] of Object.entries(repo.flat(head))) { fs.mkdirSync(path.join(dir, path.dirname(p)), { recursive: true }); fs.writeFileSync(path.join(dir, p), repo.blobs.get(sha)); }
+  try { execFileSync('python3', [path.join(__dirname, '..', '..', 'tools', 'blawg', 'check_public.py'), '--root', dir], { env: { ...process.env, BLAWG_PRIVATE_DIR: path.join(dir, 'none') }, stdio: 'pipe' }); }
+  finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 const allStorage = (page) => page.evaluate(() => JSON.stringify(Object.fromEntries(Object.entries(localStorage))));
 
 // ---------------------------------------------------------------- unit level (in the browser)
-test('crypto round trip, wrong password/username fail, iterations, salts', async (browser) => {
+test('crypto round trip, wrong password fails, iterations, salts', async (browser) => {
   const { ctx, page } = await open(browser, null);
   const r = await page.evaluate(async () => {
     const C = await import('/blawg/editor/crypto.js');
     const out = {};
-    const { env } = await C.createVault('u1', 'pw-one-long', { token: 'github_pat_x', n: 1 });
+    const { env } = await C.createVault('blawg', 'pw-one-long', { token: 'github_pat_x', n: 1 });
     out.iter = env.iter; out.hasToken = JSON.stringify(env).includes('github_pat_x');
-    out.ok = (await C.openVault(env, 'u1', 'pw-one-long')).secret.token;
-    try { await C.openVault(env, 'u1', 'wrong-pass'); out.wrongPass = 'opened'; } catch (e) { out.wrongPass = e.message; }
-    try { await C.openVault(env, 'u2', 'pw-one-long'); out.wrongUser = 'opened'; } catch (e) { out.wrongUser = e.message; }
-    const e2 = (await C.createVault('u1', 'pw-one-long', { a: 1 })).env;
+    out.ok = (await C.openVault(env, 'blawg', 'pw-one-long')).secret.token;
+    try { await C.openVault(env, 'blawg', 'wrong-pass'); out.wrongPass = 'opened'; } catch (e) { out.wrongPass = e.message; }
+    const e2 = (await C.createVault('blawg', 'pw-one-long', { a: 1 })).env;
     out.saltsDiffer = env.salt !== e2.salt;
-    const d = await C.draftsKey('pw-one-long');
-    const sealed = await C.sealDrafts(d.key, d.salt, { pieces: [{ title: 'Fake draft' }], connections: [] });
-    out.sealedPlain = JSON.stringify(sealed).includes('Fake draft');
-    const d2 = await C.draftsKey('pw-one-long', sealed.salt, sealed.iter);
-    out.drafts = (await C.openDrafts(d2.key, sealed)).pieces[0].title;
-    const d3 = await C.draftsKey('nope-nope-nope', sealed.salt);
-    try { await C.openDrafts(d3.key, sealed); out.draftsWrong = 'opened'; } catch (e) { out.draftsWrong = e.message; }
+    out.noDrafts = !('draftsKey' in C) && !('sealDrafts' in C);
     try { await C.deriveKey('x', new Uint8Array(16), 1000); out.lowIter = 'allowed'; } catch (e) { out.lowIter = 'refused'; }
     return out;
   });
@@ -95,16 +92,13 @@ test('crypto round trip, wrong password/username fail, iterations, salts', async
   assert.strictEqual(r.iter, 310000);
   assert.strictEqual(r.hasToken, false);
   assert.strictEqual(r.ok, 'github_pat_x');
-  assert.match(r.wrongPass, /Wrong username or password/);
-  assert.match(r.wrongUser, /Wrong username or password/);
+  assert.match(r.wrongPass, /Wrong password/);
   assert.ok(r.saltsDiffer);
-  assert.strictEqual(r.sealedPlain, false);
-  assert.strictEqual(r.drafts, 'Fake draft');
-  assert.match(r.draftsWrong, /could not be opened/);
+  assert.ok(r.noDrafts);
   assert.strictEqual(r.lowIter, 'refused');
 });
 
-test('model: path guard, privacy rules, rebase, markdown escaping', async (browser) => {
+test('model: path guard, repo rules, rebase, markdown escaping', async (browser) => {
   const { ctx, page } = await open(browser, null);
   const r = await page.evaluate(async () => {
     const M = await import('/blawg/editor/model.js');
@@ -115,17 +109,15 @@ test('model: path guard, privacy rules, rebase, markdown escaping', async (brows
       try { G.assertBlawgPath(p); out[p] = 'allowed'; } catch (e) { out[p] = 'refused'; }
     }
     G.assertBlawgPath('blawg/data/pieces.json');
-    const doc = M.emptyDoc();
-    doc.pieces.push({ ...M.newPiece('test-secret-x'), title: 'Test secret x', state: 'draft' });
-    const files = { 'blawg/data/pieces.json': JSON.stringify([{ id: 'test-secret-x', title: 'Test secret x', state: 'draft' }]), 'blawg/data/connections.json': '[{"id":"lk-9","ends":["a","b"],"state":"draft"}]', 'blawg/img/Bad Name.webp': { bytes: 10 }, 'blawg/pieces/test-secret-x.md': 'x' };
-    out.priv = M.privacyCheck(files, doc);
+    const files = { 'blawg/data/pieces.json': JSON.stringify([{ id: 'test-secret-x', title: 'Test secret x', state: 'draft', body: false }]), 'blawg/data/connections.json': '[{"id":"lk-9","ends":["a","b"],"state":"draft"}]', 'blawg/img/Bad Name.webp': { bytes: 10 }, 'blawg/pieces/test-secret-x.md': 'x' };
+    out.priv = M.privacyCheck(files);
     const base = M.emptyDoc();
     base.pieces.push({ ...M.newPiece('p1'), title: 'P1', desc: 'base', state: 'live' });
     const theirs = M.clone(base); theirs.pieces[0].desc = 'theirs'; theirs.pieces[0].title = 'P1 renamed';
     const ops = [{ op: 'update', kind: 'piece', id: 'p1', set: { desc: 'mine', type: 'Note' } }];
     out.rb = M.rebase(base, theirs, ops);
     out.rb2 = M.rebase(base, theirs, ops, { '0:desc': 'theirs' });
-    out.md = renderMarkdown('# Hi\n\n<script>alert(1)</script> **b** [x](javascript:alert(1))');
+    out.md = renderMarkdown('# Hi\n\n<script>alert(1)</script> **b** [x](javascript:alert(1)) [y](piece:other-one)');
     return out;
   });
   await ctx.close();
@@ -134,18 +126,21 @@ test('model: path guard, privacy rules, rebase, markdown escaping', async (brows
   assert.strictEqual(r['/blawg/x.json'], 'refused');
   assert.strictEqual(r['assets/ascii/a.js'], 'refused');
   const p = r.priv.join('\n');
-  for (const re of [/draft piece in pieces.json/, /draft connection/, /not plain/, /webp/, /non-live piece/, /draft title/]) assert.match(p, re);
+  for (const re of [/not plain/, /webp/, /has body:false/, /does not exist/]) assert.match(p, re);
+  assert.doesNotMatch(p, /draft/);
   assert.strictEqual(r.rb.conflicts.length, 1);
   assert.strictEqual(r.rb.conflicts[0].field, 'desc');
   assert.deepStrictEqual(r.rb2.ops[0].set, { type: 'Note' });
   assert.ok(!r.md.includes('<script>'));
   assert.ok(!r.md.includes('javascript:'));
+  assert.match(r.md, /<a class="plink" title="links to other-one">y<\/a>/);
 });
 
 // ---------------------------------------------------------------- sign in
-test('first-run token setup stores only ciphertext; wrong password and username fail; forget device', async (browser) => {
+test('first run stores only ciphertext; wrong password fails; forgot password resets the browser', async (browser) => {
   const repo = new MockRepo({ token: TOKEN, fixtureDir: FIX });
   const { ctx, page } = await open(browser, repo);
+  assert.strictEqual(await page.$('#si-user'), null, 'there is still a username field');
   await firstRun(page);
   assert.ok(await page.isVisible('#p-list .item[data-id="test-piece-a"]'));
   const st = await allStorage(page);
@@ -157,25 +152,28 @@ test('first-run token setup stores only ciphertext; wrong password and username 
   await page.click('#sign-out');
   await page.waitForSelector('#signin-form');
   assert.strictEqual(await page.evaluate(() => window.__blawgEditor.work().pieces.length), 0, 'doc not wiped on sign-out');
-  await signIn(page, USER, 'not-the-password');
-  await page.waitForFunction(() => /Wrong username or password/.test(document.querySelector('#si-msg').textContent));
+  await signIn(page, 'not-the-password');
+  await page.waitForFunction(() => /Wrong password/.test(document.querySelector('#si-msg').textContent) && !document.querySelector('#si-go').disabled);
   assert.ok(!(await page.isVisible('#top')));
-  await signIn(page, 'someone-else', PASS);
-  await page.waitForFunction(() => /Wrong username or password/.test(document.querySelector('#si-msg').textContent) && !document.querySelector('#si-go').disabled);
   await signIn(page);
   await page.waitForSelector('#top:not([hidden])');
-  await tab(page, 'settings');
-  await page.click('#s-forget');
+  await page.click('#sign-out');
+  await page.click('#forget');
   await page.click('#modal-buttons button[data-answer="yes"]');
   await page.waitForSelector('#si-pass2'); // first-run form again
   assert.strictEqual(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('blawg.')).length), 0);
+  // five characters is refused, six is enough
+  await page.fill('#si-pass', 'abc12'); await page.fill('#si-pass2', 'abc12'); await page.fill('#si-token', TOKEN);
+  await page.click('#si-go');
+  await page.waitForFunction(() => /at least 6/.test(document.querySelector('#si-msg').textContent));
+  await firstRun(page, { pass: 'abc123' });
   await ctx.close();
 });
 
 test('bad token is refused by GitHub and nothing is stored', async (browser) => {
   const repo = new MockRepo({ token: TOKEN, fixtureDir: FIX });
   const { ctx, page } = await open(browser, repo);
-  await page.fill('#si-user', USER); await page.fill('#si-pass', PASS); await page.fill('#si-pass2', PASS);
+  await page.fill('#si-pass', PASS); await page.fill('#si-pass2', PASS);
   await page.fill('#si-token', 'github_pat_WRONG000000000000000000000000'); await page.fill('#si-owner', 'test-owner'); await page.fill('#si-repo', 'test-repo');
   await page.click('#si-go');
   await page.waitForFunction(() => /refused/.test(document.querySelector('#si-msg').textContent));
@@ -183,45 +181,141 @@ test('bad token is refused by GitHub and nothing is stored', async (browser) => 
   await ctx.close();
 });
 
-// ---------------------------------------------------------------- pieces
-test('piece CRUD; unsaved changes survive a reload and are stored encrypted', async (browser) => {
+// ---------------------------------------------------------------- pieces, show/hide, links, site
+test('piece CRUD saves straight to main; hidden text is a plain file', async (browser) => {
   const repo = new MockRepo({ token: TOKEN, fixtureDir: FIX });
+  const start = repo.head('main');
   const { ctx, page } = await open(browser, repo);
   await firstRun(page);
-  await newPiece(page, { title: DRAFT_TITLE, desc: 'fake desc', body: '# Heading\n\n' + DRAFT_BODY });
-  await page.waitForSelector('#p-list .item[data-id="test-draft-zebra-quokka"]');
+  assert.match(await newPiece(page, { title: HIDDEN_TITLE, desc: 'fake desc', body: '# Heading\n\n' + HIDDEN_BODY }), /Saved/);
+  await page.waitForSelector('#p-list .item[data-id="test-hidden-zebra-quokka"]');
   assert.match(await page.innerHTML('#f-preview'), /<h1>Heading<\/h1>/);
+  assert.strictEqual(repo.commitsAfter('main', start).length, 1);
+  const made = JSON.parse(repo.readText('main', 'blawg/data/pieces.json')).at(-1);
+  assert.deepStrictEqual([made.id, made.state, made.body], ['test-hidden-zebra-quokka', 'draft', true]);
+  assert.ok(repo.readText('main', 'blawg/pieces/test-hidden-zebra-quokka.md').includes(HIDDEN_BODY));
+  assert.ok(repo.changedPaths(repo.head('main')).every((p) => p.startsWith('blawg/')));
   // update
   await selectPiece(page, 'test-piece-b');
   await page.fill('#f-desc', 'Edited fake desc B.');
-  await page.click('#f-save');
-  await page.waitForFunction(() => /Kept changes to test-piece-b/.test(document.querySelector('#notice').textContent));
-  // duplicate title is refused
+  assert.match(await noticeAfter(page, () => page.click('#f-save')), /Saved/);
+  assert.strictEqual(JSON.parse(repo.readText('main', 'blawg/data/pieces.json')).find((x) => x.id === 'test-piece-b').desc, 'Edited fake desc B.');
+  // duplicate title is refused and nothing is committed
+  const before = repo.head('main');
   await selectPiece(page, 'test-piece-c');
   await page.fill('#f-title', 'Test piece A');
-  await page.click('#f-save');
-  await page.waitForFunction(() => /duplicate title/.test(document.querySelector('#notice').textContent));
-  const st = await allStorage(page);
-  assert.ok(!st.includes('zebra') && !st.includes('Edited fake desc'), 'pending stored in plaintext');
-  // reload: changes still there after sign-in
-  await page.reload();
-  await signIn(page);
-  await page.waitForSelector('#top:not([hidden])');
-  await page.waitForSelector('#p-list .item[data-id="test-draft-zebra-quokka"]');
-  await selectPiece(page, 'test-piece-b');
-  assert.strictEqual(await page.inputValue('#f-desc'), 'Edited fake desc B.');
+  assert.match(await noticeAfter(page, () => page.click('#f-save')), /duplicate title/);
+  assert.strictEqual(repo.head('main'), before);
+  // nothing is left unsaved; a reload shows the same
+  assert.strictEqual(await page.evaluate(() => localStorage.getItem('blawg.editor.pending')), null);
+  await page.reload(); await signIn(page); await page.waitForSelector('#top:not([hidden])');
+  await page.waitForSelector('#p-list .item[data-id="test-hidden-zebra-quokka"]');
   // delete names its connections
   await selectPiece(page, 'test-piece-a');
   await page.click('#f-delete');
   await page.waitForSelector('#modal:not([hidden])');
   assert.match(await page.textContent('#del-conns'), /lk-001.*Test piece A.*Test piece B/);
-  await page.click('#modal-buttons button[data-answer="yes"]');
-  await page.waitForFunction(() => !document.querySelector('#p-list .item[data-id="test-piece-a"]'));
-  const w = await page.evaluate(() => window.__blawgEditor.work());
-  assert.ok(!w.connections.find((c) => c.id === 'lk-001'));
-  await tab(page, 'publish');
-  const diff = await page.textContent('#pub-diff');
-  assert.match(diff, /piece Test piece A/); assert.match(diff, /goes with a deleted piece/);
+  assert.match(await noticeAfter(page, () => page.click('#modal-buttons button[data-answer="yes"]')), /Deleted/);
+  assert.deepStrictEqual(JSON.parse(repo.readText('main', 'blawg/data/connections.json')), []);
+  assert.strictEqual(repo.readText('main', 'blawg/pieces/test-piece-a.md'), null);
+  await ctx.close();
+});
+
+test('show/hide switch and the list filter', async (browser) => {
+  const repo = new MockRepo({ token: TOKEN, fixtureDir: FIX });
+  const { ctx, page } = await open(browser, repo);
+  await firstRun(page);
+  const state = (id) => JSON.parse(repo.readText('main', 'blawg/data/pieces.json')).find((x) => x.id === id).state;
+  assert.strictEqual(await page.textContent('#p-list .sw[data-id="test-piece-c"]'), 'hidden');
+  assert.match(await noticeAfter(page, () => page.click('#p-list .sw[data-id="test-piece-c"]')), /Shown/);
+  assert.strictEqual(state('test-piece-c'), 'live');
+  assert.match(await noticeAfter(page, () => page.click('#p-list .sw[data-id="test-piece-a"]')), /Hidden/);
+  assert.strictEqual(state('test-piece-a'), 'draft');
+  assert.ok(repo.readText('main', 'blawg/pieces/test-piece-a.md'), 'hiding a piece deleted its text');
+  await page.click('#p-filter button[data-f="hidden"]');
+  await page.waitForFunction(() => document.querySelectorAll('#p-list .item').length === 1);
+  assert.deepStrictEqual(await page.$$eval('#p-list .item', (els) => els.map((e) => e.dataset.id)), ['test-piece-a']);
+  await page.click('#p-filter button[data-f="shown"]');
+  await page.waitForFunction(() => document.querySelectorAll('#p-list .item').length === 2);
+  assert.deepStrictEqual(await page.$$eval('#p-list .item', (els) => els.map((e) => e.dataset.id)), ['test-piece-b', 'test-piece-c']);
+  checkTree(repo, repo.head('main'));
+  await ctx.close();
+});
+
+test('link to piece: the selection becomes a link and one connection is made', async (browser) => {
+  const repo = new MockRepo({ token: TOKEN, fixtureDir: FIX });
+  const { ctx, page } = await open(browser, repo);
+  await firstRun(page);
+  await selectPiece(page, 'test-piece-a');
+  assert.ok(await page.isDisabled('#f-link'));
+  await page.fill('#f-body', 'Fake new text about an idea here.');
+  await page.evaluate(() => { const b = document.querySelector('#f-body'); const at = b.value.indexOf('an idea'); b.focus(); b.setSelectionRange(at, at + 'an idea'.length); b.dispatchEvent(new Event('select')); });
+  assert.strictEqual(await page.isDisabled('#f-link'), false);
+  await page.click('#f-link');
+  await page.fill('#lp-q', 'piece c');
+  await page.click('#lp-list .item[data-id="test-piece-c"]');
+  assert.strictEqual(await page.inputValue('#f-body'), 'Fake new text about [an idea](piece:test-piece-c) here.');
+  assert.match(await page.innerHTML('#f-preview'), /<a class="plink"[^>]*>an idea<\/a>/);
+  assert.match(await noticeAfter(page, () => page.click('#f-save')), /Saved/);
+  const conns = JSON.parse(repo.readText('main', 'blawg/data/connections.json'));
+  assert.deepStrictEqual(conns.map((c) => [c.id, c.ends.join('+'), c.state, JSON.stringify(c.quotes || {})]),
+    [['lk-001', 'test-piece-a+test-piece-b', 'live', '{}'], ['lk-002', 'test-piece-a+test-piece-c', 'live', '{"test-piece-a":"an idea"}']]);
+  assert.ok(repo.readText('main', 'blawg/pieces/test-piece-a.md').includes('[an idea](piece:test-piece-c)'));
+  checkTree(repo, repo.head('main'));
+  // saving again makes no second connection
+  await page.fill('#f-desc', 'fake desc again');
+  assert.match(await noticeAfter(page, () => page.click('#f-save')), /Saved/);
+  assert.strictEqual(JSON.parse(repo.readText('main', 'blawg/data/connections.json')).length, 2);
+  await ctx.close();
+});
+
+test('site tab: intro and categories save and survive a reload', async (browser) => {
+  const repo = new MockRepo({ token: TOKEN, fixtureDir: FIX });
+  const { ctx, page } = await open(browser, repo);
+  await firstRun(page);
+  await tab(page, 'site');
+  await page.fill('#s-intro', 'Fake intro with **bold**.');
+  assert.match(await page.innerHTML('#s-intro-preview'), /<strong>bold<\/strong>/);
+  const row = (i) => `#s-groups .grow-row[data-i="${i}"]`;
+  await page.fill(`${row(0)} .g-name`, 'Test group alpha renamed');
+  await page.click(`${row(0)} .g-down`);            // alpha is now second
+  await page.click(`${row(1)} .g-vis`);             // and hidden
+  assert.ok(await page.isDisabled(`${row(0)} .g-del`), 'a category with pieces can be deleted');
+  await page.click('#s-add');
+  await page.fill(`${row(2)} .g-name`, 'Test group gamma');
+  assert.match(await noticeAfter(page, () => page.click('#s-save')), /Saved/);
+  assert.deepStrictEqual(JSON.parse(repo.readText('main', 'blawg/data/groups.json')), [
+    { id: 'beta', name: 'Test group beta', order: 1, accent: 'orange', art: null },
+    { id: 'alpha', name: 'Test group alpha renamed', order: 2, accent: 'teal', art: null, hidden: true },
+    { id: 'test-group-gamma', name: 'Test group gamma', order: 3, accent: 'orange', art: null },
+  ]);
+  assert.deepStrictEqual(JSON.parse(repo.readText('main', 'blawg/data/site.json')), { intro: 'Fake intro with **bold**.' });
+  checkTree(repo, repo.head('main'));
+  await page.reload(); await signIn(page); await page.waitForSelector('#top:not([hidden])');
+  await tab(page, 'site');
+  assert.strictEqual(await page.inputValue('#s-intro'), 'Fake intro with **bold**.');
+  // an empty category can be deleted
+  await page.click(`${row(2)} .g-del`);
+  assert.match(await noticeAfter(page, () => page.click('#s-save')), /Saved/);
+  assert.deepStrictEqual(JSON.parse(repo.readText('main', 'blawg/data/groups.json')).map((g) => g.id), ['beta', 'alpha']);
+  await ctx.close();
+});
+
+test('text being typed survives a reload until it is saved', async (browser) => {
+  const repo = new MockRepo({ token: TOKEN, fixtureDir: FIX });
+  const { ctx, page } = await open(browser, repo);
+  await firstRun(page);
+  await selectPiece(page, 'test-piece-b');
+  await page.fill('#f-body', 'Fake half-written thought.');
+  await page.waitForFunction(() => localStorage.getItem('blawg.editor.typing') !== null, null, { timeout: 5000 });
+  assert.ok(!(await allStorage(page)).includes('half-written'), 'typed text stored in plaintext');
+  await page.reload(); await signIn(page); await page.waitForSelector('#top:not([hidden])');
+  await selectPiece(page, 'test-piece-b');
+  await page.waitForSelector('#f-restored:not([hidden])');
+  assert.strictEqual(await page.inputValue('#f-body'), 'Fake half-written thought.');
+  assert.match(await noticeAfter(page, () => page.click('#f-save')), /Saved/);
+  assert.strictEqual(await page.evaluate(() => localStorage.getItem('blawg.editor.typing')), null);
+  assert.ok(repo.readText('main', 'blawg/pieces/test-piece-b.md').includes('half-written'));
   await ctx.close();
 });
 
@@ -250,7 +344,7 @@ test('connection CRUD with searchable picker', async (browser) => {
   await page.click('#c-list .item[data-id="lk-002"]');
   await page.fill('#c-text', 'Fake words.');
   await page.selectOption('#c-state', 'live');
-  await page.click('#c-save');
+  assert.match(await noticeAfter(page, () => page.click('#c-save')), /Saved lk-002/);
   let w = await page.evaluate(() => window.__blawgEditor.work());
   const c = w.connections.find((x) => x.id === 'lk-002');
   assert.deepStrictEqual([c.state, c.text, c.label, c.ends.join()], ['live', 'Fake words.', 'fake label', 'test-piece-b,test-piece-c']);
@@ -261,6 +355,7 @@ test('connection CRUD with searchable picker', async (browser) => {
   await page.waitForFunction(() => !document.querySelector('#c-list .item[data-id="lk-001"]'));
   w = await page.evaluate(() => window.__blawgEditor.work());
   assert.deepStrictEqual(w.connections.map((x) => x.id), ['lk-002']);
+  assert.deepStrictEqual(JSON.parse(repo.readText('main', 'blawg/data/connections.json')).map((x) => x.id), ['lk-002']);
   await ctx.close();
 });
 
@@ -285,13 +380,9 @@ test('art upload resizes a 3000px PNG to <=1600 wide and <=400KB; assignment', a
   await page.fill('#a-name', 'Test big picture');
   await page.click('#a-upload');
   await page.waitForSelector('#a-list .item[data-id="test-big-picture"]');
-  // inspect the staged file through the export
-  await tab(page, 'import');
-  await page.click('#x-export');
-  const cs = JSON.parse(await page.textContent('#x-out'));
-  const [p, data] = Object.entries(cs.files)[0];
-  assert.match(p, /^blawg\/art\/big-test-picture\.png$/);
-  const buf = Buffer.from(data, 'base64');
+  // the picture is committed, resized
+  const buf = repo.read('main', 'blawg/art/big-test-picture.png');
+  assert.ok(buf, 'the picture was not committed');
   assert.strictEqual(buf.slice(1, 4).toString(), 'PNG');
   const w = buf.readUInt32BE(16);
   assert.ok(w <= 1600, `width ${w}`);
@@ -304,7 +395,7 @@ test('art upload resizes a 3000px PNG to <=1600 wide and <=400KB; assignment', a
   await page.check('#a-types input[value="Case study"]');
   await page.check('#a-groups input[value="beta"]');
   await page.check('#a-gallery');
-  await page.click('#a-apply');
+  assert.match(await noticeAfter(page, () => page.click('#a-apply')), /Saved/);
   const d = await page.evaluate(() => window.__blawgEditor.work());
   assert.deepStrictEqual(d.pieces.filter((x) => x.art.includes('test-big-picture')).map((x) => x.id), ['test-piece-a', 'test-piece-c']);
   assert.strictEqual(d.art.assign.type['Case study'], 'test-big-picture');
@@ -396,98 +487,24 @@ test('import invalid changeset lists every reason and cannot be accepted', async
   await ctx.close();
 });
 
-// ---------------------------------------------------------------- publish
-test('publish: one commit on blawg-review, only blawg/ paths, drafts never in plaintext', async (browser) => {
+// ---------------------------------------------------------------- saving
+test('every save is one commit on main under blawg/ and the tree passes the repo check', async (browser) => {
   const repo = new MockRepo({ token: TOKEN, fixtureDir: FIX });
-  const mainBefore = repo.head('main');
+  const start = repo.head('main');
   const { ctx, page } = await open(browser, repo);
   await firstRun(page);
-  await newPiece(page, { title: DRAFT_TITLE, desc: 'fake draft desc', body: DRAFT_BODY });
-  await newPiece(page, { title: 'Test piece G', desc: 'fake live G', state: 'live', body: 'Fake live body G.' });
-  await selectPiece(page, 'test-piece-c');
-  await page.fill('#f-body', 'Fake seed draft body C that stays encrypted until it goes live.');
-  await page.click('#f-save');
-  await tab(page, 'connections');
-  await page.click('#c-new');
-  await page.click('#c-pick .item[data-id="test-draft-zebra-quokka"]');
-  await page.click('#c-pick .item[data-id="test-piece-g"]');
-  await page.click('#c-save');
-  await tab(page, 'publish');
-  assert.ok(await page.isVisible('#pub-privacy-ok'));
-  assert.match(await page.textContent('#pub-target'), /blawg-review/);
-  await page.click('#pub-go');
-  await page.waitForSelector('#pub-ok', { timeout: 20000 });
-  assert.strictEqual(repo.head('main'), mainBefore, 'main moved');
-  const head = repo.head('blawg-review');
-  assert.ok(head);
-  const commits = repo.commitsAfter('blawg-review', mainBefore);
-  assert.strictEqual(commits.length, 1, 'expected exactly one commit');
-  const changed = repo.changedPaths(head);
-  assert.ok(changed.length > 0 && changed.every((p) => p.startsWith('blawg/')), 'path outside blawg/: ' + changed);
-  for (const p of ['blawg/data/pieces.json', 'blawg/data/drafts.enc', 'blawg/pieces/test-piece-g.md']) assert.ok(changed.includes(p), p);
-  assert.ok(!changed.includes('blawg/pieces/test-draft-zebra-quokka.md'));
-  const msg = repo.commits.get(head).message;
-  assert.ok(!/zebra|quokka/i.test(msg), 'draft title in commit message');
-  // search every file in the committed tree for any draft text
-  const flat = repo.flat(head);
-  for (const [p, sha] of Object.entries(flat)) {
-    const s = repo.blobs.get(sha).toString('latin1').toLowerCase();
-    for (const needle of ['zebra', 'quokka', 'stays encrypted until', 'never be committed']) assert.ok(!s.includes(needle), `${needle} found in ${p}`);
-  }
-  const pieces = JSON.parse(repo.readText('blawg-review', 'blawg/data/pieces.json'));
-  assert.ok(pieces.every((x) => x.state !== 'draft'));
-  assert.ok(pieces.find((x) => x.id === 'test-piece-g' && x.body === true));
-  assert.ok(pieces.find((x) => x.id === 'test-piece-c' && x.state === 'seed' && x.body === false));
-  const conns = JSON.parse(repo.readText('blawg-review', 'blawg/data/connections.json'));
-  assert.deepStrictEqual(conns.map((c) => c.id), ['lk-001']);
-  const drafts = await decryptDraftsEnc(repo.readText('blawg-review', 'blawg/data/drafts.enc'), PASS);
-  assert.ok(drafts.pieces.find((x) => x.title === DRAFT_TITLE && x.bodyText === DRAFT_BODY));
-  assert.ok(drafts.pieces.find((x) => x.id === 'test-piece-c' && /stays encrypted/.test(x.bodyText)));
-  assert.strictEqual(drafts.connections.length, 1);
-  // the committed tree passes the repo check script too
-  const os = require('os'), fs = require('fs'), { execFileSync } = require('child_process');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'blawg-pub-'));
-  for (const [p, sha] of Object.entries(flat)) { fs.mkdirSync(path.join(dir, path.dirname(p)), { recursive: true }); fs.writeFileSync(path.join(dir, p), repo.blobs.get(sha)); }
-  const env = { ...process.env, BLAWG_PRIVATE_DIR: path.join(dir, 'none') };
-  execFileSync('python3', [path.join(__dirname, '..', '..', 'tools', 'blawg', 'check_public.py'), '--root', dir], { env, stdio: 'pipe' });
-  fs.rmSync(dir, { recursive: true, force: true });
-  // pending is cleared; a reload shows drafts again (from drafts.enc)
-  assert.strictEqual(await page.evaluate(() => localStorage.getItem('blawg.editor.pending')), null);
-  await page.reload(); await signIn(page); await page.waitForSelector('#top:not([hidden])');
-  await page.waitForSelector('#p-list .item[data-id="test-draft-zebra-quokka"]');
-  // a second publish is a second single commit on the same branch
-  await selectPiece(page, 'test-piece-g');
-  await page.fill('#f-desc', 'fake live G, edited');
-  await page.click('#f-save');
-  await tab(page, 'publish');
-  await page.click('#pub-go');
-  await page.waitForSelector('#pub-ok', { timeout: 20000 });
-  assert.strictEqual(repo.commitsAfter('blawg-review', head).length, 1);
-  assert.ok(repo.changedPaths(repo.head('blawg-review')).every((p) => p.startsWith('blawg/')));
-  await ctx.close();
-});
-
-test('privacy check blocks a publish that would leak a draft title', async (browser) => {
-  const repo = new MockRepo({ token: TOKEN, fixtureDir: FIX });
-  const { ctx, page } = await open(browser, repo);
-  await firstRun(page);
-  await newPiece(page, { title: 'Test hidden walrus', body: 'fake' });
-  await selectPiece(page, 'test-piece-b');
-  await page.fill('#f-desc', 'This mentions test hidden walrus by mistake.');
-  await page.click('#f-save');
-  await tab(page, 'publish');
-  await page.waitForSelector('#pub-privacy');
-  assert.match(await page.textContent('#pub-privacy'), /draft title "Test hidden walrus" appears in public file blawg\/data\/pieces\.json/);
-  assert.ok(await page.isDisabled('#pub-go'));
-  // a live connection to a draft piece is refused up front
-  await tab(page, 'connections');
-  await page.click('#c-new');
-  await page.click('#c-pick .item[data-id="test-hidden-walrus"]');
-  await page.click('#c-pick .item[data-id="test-piece-a"]');
-  await page.selectOption('#c-state', 'live');
-  await page.click('#c-save');
-  await page.waitForFunction(() => /can't point at draft piece/.test(document.querySelector('#notice').textContent));
-  assert.strictEqual(repo.head('blawg-review'), undefined);
+  await newPiece(page, { title: HIDDEN_TITLE, desc: 'fake hidden desc', body: HIDDEN_BODY });
+  await newPiece(page, { title: 'Test piece G', desc: 'fake shown G', shown: true, body: 'Fake shown body G.' });
+  const commits = repo.commitsAfter('main', start);
+  assert.strictEqual(commits.length, 2);
+  for (const c of commits) assert.ok(repo.changedPaths(c).every((p) => p.startsWith('blawg/')), 'path outside blawg/');
+  assert.strictEqual(repo.refs.size, 1, 'a branch other than main was created');
+  const pieces = JSON.parse(repo.readText('main', 'blawg/data/pieces.json'));
+  assert.ok(pieces.find((x) => x.id === 'test-piece-g' && x.state === 'live' && x.body === true));
+  assert.ok(pieces.find((x) => x.id === 'test-hidden-zebra-quokka' && x.state === 'draft' && x.body === true));
+  assert.strictEqual(repo.readText('main', 'blawg/data/drafts.enc'), null);
+  assert.strictEqual(await page.textContent('#save-state'), 'saved');
+  checkTree(repo, repo.head('main'));
   await ctx.close();
 });
 
@@ -495,30 +512,27 @@ test('remote changed since load: re-applies on top, asks only about fields both 
   const repo = new MockRepo({ token: TOKEN, fixtureDir: FIX });
   const { ctx, page } = await open(browser, repo);
   await firstRun(page);
-  await selectPiece(page, 'test-piece-a');
-  await page.fill('#f-desc', 'Mine: desc A');
-  await page.click('#f-save');
-  await selectPiece(page, 'test-piece-c');
-  await page.fill('#f-desc', 'Mine: desc C');
-  await page.click('#f-save');
-  // a PR lands on main meanwhile: changes A.desc (conflict), B.title (no conflict), C.group (no conflict)
+  // a change lands on main meanwhile: A.desc (conflict), B.title (no conflict), C.group (no conflict)
   const pieces = JSON.parse(repo.readText('main', 'blawg/data/pieces.json'));
   pieces[0].desc = 'Theirs: desc A'; pieces[1].title = 'Test piece B renamed'; pieces[2].group = 'beta';
   repo.pushOutside('main', { 'blawg/data/pieces.json': '[\n' + pieces.map((p) => '  ' + JSON.stringify(p)).join(',\n') + '\n]\n' });
-  const mainHead = repo.head('main');
-  await tab(page, 'publish');
-  await page.click('#pub-go');
-  await page.waitForSelector('#pub-conflicts');
+  const outside = repo.head('main');
+  await selectPiece(page, 'test-piece-a');
+  await page.fill('#f-desc', 'Mine: desc A');
+  assert.match(await noticeAfter(page, () => page.click('#f-save')), /changed on GitHub/);
+  await selectPiece(page, 'test-piece-c');
+  await page.fill('#f-desc', 'Mine: desc C');
+  assert.match(await noticeAfter(page, () => page.click('#f-save')), /changed on GitHub/);
+  assert.strictEqual(repo.head('main'), outside, 'committed with an open conflict');
+  await tab(page, 'unsaved');
   const boxes = await page.$$('#pub-conflicts .conflict');
   assert.strictEqual(boxes.length, 1, 'only one field conflicts');
   assert.match(await boxes[0].textContent(), /piece test-piece-a.*desc.*Mine: desc A.*Theirs: desc A/s);
   await page.check('#pub-conflicts input[value="mine"]');
   await page.click('#pub-go');
   await page.waitForSelector('#pub-ok', { timeout: 20000 });
-  const head = repo.head('blawg-review');
-  assert.deepStrictEqual(repo.commits.get(head).parents, [mainHead]);
-  const out = JSON.parse(repo.readText('blawg-review', 'blawg/data/pieces.json'));
-  const by = Object.fromEntries(out.map((p) => [p.id, p]));
+  assert.deepStrictEqual(repo.commits.get(repo.head('main')).parents, [outside]);
+  const by = Object.fromEntries(JSON.parse(repo.readText('main', 'blawg/data/pieces.json')).map((p) => [p.id, p]));
   assert.strictEqual(by['test-piece-a'].desc, 'Mine: desc A');
   assert.strictEqual(by['test-piece-b'].title, 'Test piece B renamed');
   assert.strictEqual(by['test-piece-c'].desc, 'Mine: desc C');
@@ -526,58 +540,32 @@ test('remote changed since load: re-applies on top, asks only about fields both 
   await ctx.close();
 });
 
-test('unsaved changes from an earlier session rebase onto a remote that moved meanwhile', async (browser) => {
+test('a save GitHub refuses is kept in the browser and goes through later, on top of a remote that moved', async (browser) => {
   const repo = new MockRepo({ token: TOKEN, fixtureDir: FIX });
   const { ctx, page } = await open(browser, repo);
   await firstRun(page);
+  repo.token = 'github_pat_ROTATED0000000000000000000000';   // GitHub now refuses the saved token
   await selectPiece(page, 'test-piece-b');
   await page.fill('#f-desc', 'Mine: desc B');
-  await page.click('#f-save');
-  await page.waitForFunction(() => window.__blawgEditor.pendingOps() === 1);
-  await page.reload();
+  assert.match(await noticeAfter(page, () => page.click('#f-save')), /Not saved to GitHub.*kept in this browser/s);
+  assert.strictEqual(await page.evaluate(() => window.__blawgEditor.pendingOps()), 1);
+  assert.strictEqual(await page.textContent('#save-state'), '1 unsaved');
+  assert.ok(!(await allStorage(page)).includes('Mine: desc B'), 'unsaved change stored in plaintext');
+  repo.token = TOKEN;
   const pieces = JSON.parse(repo.readText('main', 'blawg/data/pieces.json'));
   pieces[0].title = 'Test piece A renamed elsewhere';
   repo.pushOutside('main', { 'blawg/data/pieces.json': JSON.stringify(pieces) });
-  await signIn(page); await page.waitForSelector('#top:not([hidden])');
-  await tab(page, 'publish');
+  await page.reload(); await signIn(page); await page.waitForSelector('#top:not([hidden])');
+  await tab(page, 'unsaved');
   await page.click('#pub-go');
   await page.waitForSelector('#pub-ok', { timeout: 20000 });
-  const by = Object.fromEntries(JSON.parse(repo.readText('blawg-review', 'blawg/data/pieces.json')).map((p) => [p.id, p]));
+  const by = Object.fromEntries(JSON.parse(repo.readText('main', 'blawg/data/pieces.json')).map((p) => [p.id, p]));
   assert.strictEqual(by['test-piece-a'].title, 'Test piece A renamed elsewhere');
   assert.strictEqual(by['test-piece-b'].desc, 'Mine: desc B');
   await ctx.close();
 });
 
-test('main needs the setting AND typing main', async (browser) => {
-  const repo = new MockRepo({ token: TOKEN, fixtureDir: FIX });
-  const { ctx, page } = await open(browser, repo);
-  await firstRun(page);
-  await selectPiece(page, 'test-piece-b');
-  await page.fill('#f-desc', 'fake main edit');
-  await page.click('#f-save');
-  await tab(page, 'settings');
-  await page.fill('#s-target', 'main');
-  await page.click('#s-form button[type=submit]');
-  await tab(page, 'publish');
-  await page.click('#pub-go');
-  await page.waitForFunction(() => /Commits to main are off/.test(document.querySelector('#pub-result').textContent));
-  await tab(page, 'settings');
-  await page.check('#s-main');
-  await page.click('#s-form button[type=submit]');
-  await tab(page, 'publish');
-  await page.fill('#pub-main', 'yes');
-  await page.click('#pub-go');
-  await page.waitForFunction(() => /Type the word main/.test(document.querySelector('#pub-result').textContent));
-  const before = repo.head('main');
-  await page.fill('#pub-main', 'main');
-  await page.click('#pub-go');
-  await page.waitForSelector('#pub-ok', { timeout: 20000 });
-  assert.notStrictEqual(repo.head('main'), before);
-  assert.ok(repo.changedPaths(repo.head('main')).every((p) => p.startsWith('blawg/')));
-  await ctx.close();
-});
-
-test('connection passages: anchor via selection, highlight, clear, publish with quotes', async (browser) => {
+test('connection passages: anchor via selection, highlight, clear, save with quotes', async (browser) => {
   const repo = new MockRepo({ token: TOKEN, fixtureDir: FIX });
   const { ctx, page } = await open(browser, repo);
   await firstRun(page);
@@ -606,34 +594,24 @@ test('connection passages: anchor via selection, highlight, clear, publish with 
   assert.strictEqual(await page.$('#c-passages .qbody mark'), null);
   assert.ok(await select('test-piece-a', 'Fake body text'));
   await page.click('#c-passages .q-anchor[data-id="test-piece-a"]');
-  await page.click('#c-save');
-  await page.waitForFunction(() => /Kept changes to lk-001/.test(document.querySelector('#notice').textContent));
+  assert.match(await noticeAfter(page, () => page.click('#c-save')), /Saved lk-001/);
   const c = (await page.evaluate(() => window.__blawgEditor.work())).connections.find((x) => x.id === 'lk-001');
   assert.deepStrictEqual(c.quotes, { 'test-piece-a': 'Fake body text' });
   // highlight colours: first end orange, others teal
   const col = await page.evaluate(() => getComputedStyle(document.querySelector('#c-passages mark.hl-first')).backgroundColor);
   assert.strictEqual(col, 'rgb(255, 138, 61)');
-  await tab(page, 'publish');
-  assert.ok(await page.isVisible('#pub-privacy-ok'));
-  await page.click('#pub-go');
-  await page.waitForSelector('#pub-ok', { timeout: 20000 });
-  const conns = JSON.parse(repo.readText('blawg-review', 'blawg/data/connections.json'));
-  assert.deepStrictEqual(conns[0].quotes, { 'test-piece-a': 'Fake body text' });
-  const fs = require('fs'), os = require('os'), { execFileSync } = require('child_process');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'blawg-q-'));
-  for (const [p, sha] of Object.entries(repo.flat(repo.head('blawg-review')))) { fs.mkdirSync(path.join(dir, path.dirname(p)), { recursive: true }); fs.writeFileSync(path.join(dir, p), repo.blobs.get(sha)); }
-  execFileSync('python3', [path.join(__dirname, '..', '..', 'tools', 'blawg', 'check_public.py'), '--root', dir], { env: { ...process.env, BLAWG_PRIVATE_DIR: path.join(dir, 'none') }, stdio: 'pipe' });
-  fs.rmSync(dir, { recursive: true, force: true });
+  assert.deepStrictEqual(JSON.parse(repo.readText('main', 'blawg/data/connections.json'))[0].quotes, { 'test-piece-a': 'Fake body text' });
+  checkTree(repo, repo.head('main'));
   await ctx.close();
 });
 
-test('quotes in changesets: invalid quote flagged; valid one with a warning; unpublished passage blocked at publish', async (browser) => {
+test('quotes in changesets: invalid quote flagged; valid one with a warning; a passage that is in no body blocks the save', async (browser) => {
   const repo = new MockRepo({ token: TOKEN, fixtureDir: FIX });
   const { ctx, page } = await open(browser, repo);
   await firstRun(page);
   await pasteImport(page, { changeset: 1, ops: [{ op: 'update', kind: 'connection', id: 'lk-001', set: { quotes: { 'test-piece-a': 'words that are not in the body' } } }] });
   await page.waitForSelector('#i-ops');
-  assert.match(await page.textContent('#i-ops'), /quote for "test-piece-a" is not found verbatim in its live body/);
+  assert.match(await page.textContent('#i-ops'), /quote for "test-piece-a" is not found verbatim in its body/);
   assert.ok(await page.isDisabled('#i-accept'));
   await pasteImport(page, { changeset: 1, ops: [{ op: 'update', kind: 'connection', id: 'lk-001', set: { quotes: { 'test-piece-z': 'x' } } }] });
   await page.waitForSelector('#i-ops');
@@ -647,9 +625,12 @@ test('quotes in changesets: invalid quote flagged; valid one with a warning; unp
   assert.strictEqual(await page.isDisabled('#i-accept'), false);
   await page.click('#i-accept');
   await page.waitForSelector('#pub-diff');
-  // a live connection would publish a passage that is not in a public body: blocked
-  assert.match(await page.textContent('#pub-privacy'), /lk-002: the passage anchored in "test-piece-c" is not in its public body/);
-  assert.ok(await page.isDisabled('#pub-go'));
+  // the passage is not in any body: the save is blocked and main does not move
+  const before = repo.head('main');
+  await page.click('#pub-go');
+  await page.waitForSelector('#pub-err');
+  assert.match(await page.textContent('#pub-err'), /lk-002: the passage anchored in "test-piece-c" is not in its body/);
+  assert.strictEqual(repo.head('main'), before);
   await ctx.close();
 });
 
@@ -661,27 +642,20 @@ test('real data smoke: loads the worktree blawg/data unchanged, round-trips byte
   const { ctx, page } = await open(browser, repo);
   await firstRun(page);
   const disk = {};
-  for (const f of ['pieces', 'connections', 'art', 'groups']) disk[`blawg/data/${f}.json`] = fs.readFileSync(path.join(ROOT, 'blawg', 'data', `${f}.json`), 'utf8');
+  for (const f of ['pieces', 'connections', 'art', 'groups', 'site']) disk[`blawg/data/${f}.json`] = fs.readFileSync(path.join(ROOT, 'blawg', 'data', `${f}.json`), 'utf8');
   const out = await page.evaluate(() => window.__blawgEditor.model.serialize(window.__blawgEditor.work()).text);
   for (const [p, t] of Object.entries(disk)) assert.ok(out[p] === t, `${p} does not round-trip byte-identical`);
   assert.strictEqual(await page.evaluate(() => window.__blawgEditor.work().pieces.length), JSON.parse(disk['blawg/data/pieces.json']).length);
-  await tab(page, 'publish');
+  await tab(page, 'unsaved');
   assert.match(await page.textContent('#main'), /No unsaved changes/);
   // one small edit to a real seed's desc, publish to the mock, then the repo check passes on the result
   const id = JSON.parse(disk['blawg/data/pieces.json'])[0].id;
   await selectPiece(page, id);
   await page.fill('#f-desc', (await page.inputValue('#f-desc')) + ' (fake test edit)');
-  await page.click('#f-save');
-  await tab(page, 'publish');
-  await page.click('#pub-go');
-  await page.waitForSelector('#pub-ok', { timeout: 30000 });
-  const head = repo.head('blawg-review');
-  const changed = repo.changedPaths(head).sort();
-  assert.deepStrictEqual(changed, ['blawg/data/drafts.enc', 'blawg/data/pieces.json']);
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'blawg-real-'));
-  for (const [p, sha] of Object.entries(repo.flat(head))) { fs.mkdirSync(path.join(dir, path.dirname(p)), { recursive: true }); fs.writeFileSync(path.join(dir, p), repo.blobs.get(sha)); }
-  execFileSync('python3', [path.join(ROOT, 'tools', 'blawg', 'check_public.py'), '--root', dir], { env: { ...process.env, BLAWG_PRIVATE_DIR: path.join(dir, 'none') }, stdio: 'pipe' });
-  fs.rmSync(dir, { recursive: true, force: true });
+  assert.match(await noticeAfter(page, () => page.click('#f-save')), /Saved/);
+  const head = repo.head('main');
+  assert.deepStrictEqual(repo.changedPaths(head).sort(), ['blawg/data/pieces.json']);
+  checkTree(repo, head);
   await ctx.close();
 });
 
@@ -694,7 +668,7 @@ test('GitHub unreachable: loads the files this site serves, read-only (empty whe
   const real = path.join(__dirname, '..', '..', 'blawg', 'data', 'pieces.json');
   const expected = fs.existsSync(real) ? JSON.parse(fs.readFileSync(real, 'utf8')).length : 0;
   assert.strictEqual(n, expected);
-  await tab(page, 'publish');
+  await tab(page, 'unsaved');
   await ctx.close();
 });
 
