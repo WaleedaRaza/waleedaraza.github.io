@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Blawg</title>
-<meta name="description" content="Waleed Raza's blawg: essays in twelve groups, and a map of how they connect.">
+<meta name="description" content="Waleed Raza's blawg: essays in groups, and a map of how they connect.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap">
 <style>
 /* A plain blog in the board's look: TV, two rows of six tabs, cards. The map sits behind one button and opens over the page. */
@@ -69,6 +69,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .wide { max-width: 1180px; margin: 0 auto; padding: 0 18px; }
 .eyebrow { font: 500 11px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--ink3); }
 .slot { border: 1px dashed var(--line2); color: var(--ink3); font: 13px var(--mono); padding: 12px 14px; }
+.intro { font-size: 17px; margin: 18px 0 6px; max-width: 46em; }
 
 /* home: header band with a faint honeycomb that fades out */
 .band { position: relative; padding: 34px 0 26px; }
@@ -301,6 +302,10 @@ window.BLAWG_START = function (D, RAW) {
   function other(j, i) { return B[j].a === i ? B[j].b : B[j].a; }
   function pref(i) { return '#p=' + encodeURIComponent(P[i].id); }
   function cref(j) { return '#c=' + encodeURIComponent(B[j].id); }
+  var SITE = (RAW && RAW[4]) || {};
+  var MDO = { piece: function (id) { return PI[id] != null ? pref(PI[id]) : null; } };
+  function introEl() { if (!SITE.intro || !BMD) return null; var e = h('div', { class: 'body intro' }); e.innerHTML = BMD.render(SITE.intro, MDO); return e; }
+  if (!G.length) { $('mapbtn').style.display = 'none'; $('menubtn').style.display = 'none'; }
 
   /* your trail: pieces you have opened glow on the map (kept on this device only) */
   var READ = {}; try { (JSON.parse(store.get('blawg-read') || '[]') || []).forEach(function (id) { READ[id] = 1; }); } catch (e) {}
@@ -377,7 +382,7 @@ window.BLAWG_START = function (D, RAW) {
     var bk = h('a', { class: 'bk', href: back }, ['\u2190', h('span', { text: 'Back to the blog' })]);
     V.appendChild(h('div', { class: 'backbar wide' }, [h('div', { class: 'in' }, [bk, h('span', { class: 'sp' })])]));
     var bar = V.lastChild.firstChild;
-    MAPPG = window.BlawgMapPage({ G: G, P: P, B: B, GI: GI, h: h, BMD: BMD, inGroup: inGroup, linksOf: linksOf, other: other, pad2: pad2, pref: pref, readHere: readHere, markRead: markRead,
+    MAPPG = window.BlawgMapPage({ G: G, P: P, B: B, GI: GI, h: h, BMD: BMD, MDO: MDO, inGroup: inGroup, linksOf: linksOf, other: other, pad2: pad2, pref: pref, readHere: readHere, markRead: markRead,
       isRead: function (i) { return !!READ[P[i].id]; }, onPick: function (i) { bk.setAttribute('href', i != null ? readHere(i) : '#'); }, touch: function () { return !(window.matchMedia && window.matchMedia('(hover: hover)').matches); } });
     bar.appendChild(MAPPG.ctl); var w = h('div', { class: 'mapwrap' }, [MAPPG.root]); V.appendChild(w); MAPPG.layout(); MAPPG.pick(cur != null ? cur : null, true);
     window.scrollTo(0, 0); document.title = 'The map \u00b7 Blawg'; }
@@ -396,7 +401,12 @@ window.BLAWG_START = function (D, RAW) {
   /* ── pages ── */
   var ROUTE = {};
   function parse() { var m = {}; (location.hash || '').replace(/^#/, '').split('&').forEach(function (kv) { var a = kv.split('='); if (a[0]) m[a[0]] = decodeURIComponent(a[1] || ''); }); return m; }
+  function emptyHome(V) { var w = h('div', { class: 'wrap' });
+    w.appendChild(h('div', { class: 'eyebrow', text: 'Waleed Raza · essays' })); w.appendChild(h('h1', { text: 'Blawg' }));
+    var intro = introEl(); if (intro) w.appendChild(intro);
+    w.appendChild(h('p', { class: 'slot', text: 'Nothing published yet.' })); V.appendChild(w); window.scrollTo(0, 0); }
   function render() { var m = parse(), V = $('view'), isMap = m.map != null;
+    if (!G.length) { stopArt(); V.textContent = ''; ROUTE = {}; HOME = null; emptyHome(V); return; }
     if (isMap && MAPPG && V.contains(MAPPG.root)) { MAPPG.pick(PI[m.s] != null ? PI[m.s] : null, true); return; }
     if (MAPPG) { MAPPG.destroy(); MAPPG = null; }
     var isHome = !isMap && !(m.p != null && PI[m.p] != null) && !(m.c != null && B.some(function (b) { return b.id === m.c; }));
@@ -417,6 +427,7 @@ window.BLAWG_START = function (D, RAW) {
     HOME.tabs.forEach(function (t) { var on = t.gid === gid; t.classList.toggle('on', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); t.tabIndex = on ? 0 : -1; });
     HOME.head.textContent = ''; HOME.head.appendChild(h('h2', { text: g.name })); HOME.head.appendChild(h('em', { text: ids.length + ' piece' + (ids.length === 1 ? '' : 's') }));
     HOME.list.textContent = ''; HOME.rows = {}; ids.forEach(function (i) { var r = prow(i); HOME.rows[i] = r; HOME.list.appendChild(r); });
+    if (!ids.length) HOME.list.appendChild(h('p', { class: 'slot', text: 'Nothing here yet.' }));
     if (HOME.mini) HOME.mini.light(gid);
     HOME.sel = null; select(wideHome() && ids.length ? ids[0] : null, false, true);
     if (scroll) { var r = HOME.head.getBoundingClientRect(); if (r.top < 60 || r.top > window.innerHeight * .6) HOME.head.scrollIntoView({ block: 'start' }); } }
@@ -435,8 +446,8 @@ window.BLAWG_START = function (D, RAW) {
     if (p.img) pane.appendChild(h('img', { src: p.img, alt: '', loading: 'lazy' }));
     var pb = h('div', { class: 'pb' }); pane.appendChild(pb);
     if (p.body && BMD) { pb.appendChild(h('p', { class: 'slot', text: 'Loading…' }));
-      fetch('pieces/' + encodeURIComponent(p.id) + '.md', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (md) { if (HOME && HOME.sel === i) pb.innerHTML = BMD.render(md); }).catch(function () { pb.textContent = ''; pb.appendChild(h('p', { class: 'slot', text: 'This piece could not load. Try again in a moment.' })); }); }
-    else { pb.style.maxHeight = 'none'; pb.style.webkitMaskImage = pb.style.maskImage = 'none'; pb.appendChild(h('p', { class: 'slot', text: 'Not written yet. Your words for this piece go here.' })); }
+      fetch('pieces/' + encodeURIComponent(p.id) + '.md', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (md) { if (HOME && HOME.sel === i) pb.innerHTML = BMD.render(md, MDO); }).catch(function () { pb.textContent = ''; pb.appendChild(h('p', { class: 'slot', text: 'This piece could not load. Try again in a moment.' })); }); }
+    else { pb.style.maxHeight = 'none'; pb.style.webkitMaskImage = pb.style.maskImage = 'none'; pb.appendChild(h('p', { class: 'slot', text: 'Not written yet.' })); }
     var mb = h('button', { class: 'go2', type: 'button', text: '⬡ On the map' }); mb.onclick = function () { gotoMap(i); };
     pane.appendChild(h('div', { class: 'acts' }, [h('a', { class: 'go', href: pref(i), text: '⤢ Open the full essay' }), mb]));
     if (HOME.inline) { var row = HOME.rows[i]; row.parentNode.insertBefore(pane, row.nextSibling); } else HOME.gview.appendChild(pane);
@@ -444,14 +455,14 @@ window.BLAWG_START = function (D, RAW) {
     if (scroll) { var el = HOME.inline ? HOME.rows[i] : pane, r = el.getBoundingClientRect(); if (r.top < 70 || r.top > window.innerHeight - 160) el.scrollIntoView({ block: 'start' }); } }
   function home(V, gid, sid) {
     var root = h('div', { class: 'wide hgrid' }), side = h('aside', { class: 'side' }), main = h('div', { class: 'hmain' });
-    var mm = mini(), big = h('button', { class: 'bigmap', type: 'button' }, [mm, h('b', null, ['Open the map', h('span', { text: '⤢' })]), h('small', { text: 'All twelve groups, and how the pieces link.' })]);
+    var mm = mini(), big = h('button', { class: 'bigmap', type: 'button' }, [mm, h('b', null, ['Open the map', h('span', { text: '⤢' })]), h('small', { text: 'All ' + G.length + (G.length === 1 ? ' group' : ' groups') + ', and how the pieces link.' })]);
     big.onclick = function () { gotoMap(); }; side.appendChild(big);
     var fb = h('button', { class: 'find', type: 'button', text: 'find a piece…' }); fb.onclick = function () { menuOn(true); setTimeout(function () { $('q').focus(); }, 60); }; side.appendChild(fb);
-    var nRead = Object.keys(READ).filter(function (id) { return PI[id] != null; }).length; side.appendChild(h('div', { class: 'trail', text: nRead ? 'You have read ' + nRead + ' of ' + P.length + '.' : P.length + ' pieces in twelve groups.' }));
+    var nRead = Object.keys(READ).filter(function (id) { return PI[id] != null; }).length; side.appendChild(h('div', { class: 'trail', text: nRead ? 'You have read ' + nRead + ' of ' + P.length + '.' : P.length + (P.length === 1 ? ' piece in ' : ' pieces in ') + G.length + (G.length === 1 ? ' group.' : ' groups.') }));
     main.appendChild(h('div', { class: 'eyebrow', text: 'Waleed Raza · essays' })); main.appendChild(h('h1', { text: 'Blawg' }));
     var t = tv(GAL, 0, true); t.firstChild.classList.add('short'); main.appendChild(t);
-    main.appendChild(h('p', { class: 'slot', text: 'Your intro paragraph goes here.' }));
-    var tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'The twelve groups' }), list = [];
+    var intro = introEl(); if (intro) main.appendChild(intro);
+    var tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'The groups' }), list = [];
     G.forEach(function (g) { var b = h('button', { class: 'tab', type: 'button', role: 'tab', style: '--acc:' + g.acc, title: g.name }, [h('i', { text: pad2(g.order) }), h('span', { text: g.name })]); b.gid = g.id;
       b.onclick = function () { setTab(g.id, false); try { history.replaceState(null, '', '#g=' + encodeURIComponent(g.id)); } catch (e) {} }; list.push(b); tabs.appendChild(b); });
     tabs.addEventListener('keydown', function (e) { var k = list.indexOf(document.activeElement); if (k < 0) return; var n = e.key === 'ArrowRight' ? k + 1 : e.key === 'ArrowLeft' ? k - 1 : -9; if (n === -9) return; n = (n + list.length) % list.length; list[n].focus(); list[n].click(); e.preventDefault(); });
@@ -477,7 +488,7 @@ window.BLAWG_START = function (D, RAW) {
     if (p.art) w.appendChild(h('div', { class: 'fig' }, [tv([p.art], 0, false)]));
     var bd = h('div', { class: 'body' }); w.appendChild(bd);
     if (p.body && BMD) { bd.appendChild(h('p', { class: 'slot', text: 'Loading…' })); var want = location.hash;
-      fetch('pieces/' + encodeURIComponent(p.id) + '.md', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (md) { if (location.hash !== want) return; bd.innerHTML = BMD.render(md); }).catch(function () { bd.textContent = ''; bd.appendChild(h('p', { class: 'slot', text: 'This piece could not load. Try again in a moment.' })); }); }
+      fetch('pieces/' + encodeURIComponent(p.id) + '.md', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (md) { if (location.hash !== want) return; bd.innerHTML = BMD.render(md, MDO); }).catch(function () { bd.textContent = ''; bd.appendChild(h('p', { class: 'slot', text: 'This piece could not load. Try again in a moment.' })); }); }
     else bd.appendChild(h('p', { class: 'slot', text: 'Not written yet.' }));
     var pn = h('div', { class: 'pn' }); pn.appendChild(at > 0 ? h('a', { href: pref(ids[at - 1]) }, [h('small', { text: '← PREVIOUS' }), P[ids[at - 1]].title]) : h('span')); pn.appendChild(at < ids.length - 1 ? h('a', { class: 'nx', href: pref(ids[at + 1]) }, [h('small', { text: 'NEXT →' }), P[ids[at + 1]].title]) : h('span')); w.appendChild(pn);
     var sm = h('button', { class: 'seemap', type: 'button' }, [h('b', { text: '⬡' }), 'See this piece on the map']); sm.onclick = function () { gotoMap(i); }; w.appendChild(sm);

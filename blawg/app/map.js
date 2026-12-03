@@ -20,7 +20,7 @@
 
   window.BlawgMapPage = function (E) {
     var G = E.G, P = E.P, B = E.B, h = E.h;
-    var frame = h('div', { class: 'mframe', tabindex: '0', role: 'application', 'aria-label': 'Map of the twelve groups. Use the list on the blog page if you cannot use the map.' });
+    var frame = h('div', { class: 'mframe', tabindex: '0', role: 'application', 'aria-label': 'Map of the groups. Use the list on the blog page if you cannot use the map.' });
     var strip = h('div', { class: 'mstrip' }), panel = h('div', { class: 'pane mpanel', 'aria-live': 'polite' });
     var bOut = h('button', { type: 'button', 'aria-label': 'Smaller', text: '−' }), bIn = h('button', { type: 'button', 'aria-label': 'Larger', text: '+' }), bFit = h('button', { type: 'button', class: 'fit', text: 'Fit' });
     var ctl = h('div', { class: 'mctl' }, [bOut, bIn, bFit]);
@@ -95,8 +95,8 @@
       if (p.img) panel.appendChild(h('img', { src: p.img, alt: '', loading: 'lazy' }));
       var pb = h('div', { class: 'pb full' }); panel.appendChild(pb);
       if (p.body && E.BMD) { pb.appendChild(h('p', { class: 'slot', text: 'Loading…' }));
-        fetch('pieces/' + encodeURIComponent(p.id) + '.md', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (md) { if (alive && sel === me) pb.innerHTML = E.BMD.render(md); }).catch(function () { if (sel !== me) return; pb.textContent = ''; pb.appendChild(h('p', { class: 'slot', text: 'This piece could not load. Try again in a moment.' })); }); }
-      else pb.appendChild(h('p', { class: 'slot', text: 'Not written yet. Your words for this piece go here.' }));
+        fetch('pieces/' + encodeURIComponent(p.id) + '.md', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (md) { if (alive && sel === me) pb.innerHTML = E.BMD.render(md, E.MDO); }).catch(function () { if (sel !== me) return; pb.textContent = ''; pb.appendChild(h('p', { class: 'slot', text: 'This piece could not load. Try again in a moment.' })); }); }
+      else pb.appendChild(h('p', { class: 'slot', text: 'Not written yet.' }));
       panel.appendChild(h('div', { class: 'acts' }, [h('a', { class: 'go', href: E.pref(sel), text: '⤢ Open the full essay' }), h('a', { class: 'go2', href: E.readHere(sel), text: 'See it in its group' })]));
       if (!quiet) { E.markRead(sel); if (tiles[sel]) tiles[sel].classList.add('rd'); } }
 

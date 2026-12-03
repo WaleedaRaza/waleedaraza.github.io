@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+// load.js and md.js are browser scripts. Run them in a bare context and take what they put on window.
+function loadReader() {
+  const win = {};
+  const ctx = { window: win, document: { getElementById: () => null }, fetch: () => Promise.reject(new Error('offline')), console: { error() {} } };
+  for (const f of ['load.js', 'md.js']) vm.runInNewContext(fs.readFileSync(new URL('../../blawg/app/' + f, import.meta.url), 'utf8'), ctx);
+  return win;
+}
+const plain = (x) => JSON.parse(JSON.stringify(x));   // objects from the vm context have another realm's prototypes
+const groups = (n, hidden = []) => Array.from({ length: n }, (_, i) => ({ id: 'g' + (i + 1), name: 'Group ' + (i + 1), order: i + 1, accent: i % 2 ? 'teal' : 'orange', art: null, ...(hidden.includes(i + 1) ? { hidden: true } : {}) }));
+const piece = (id, group, state) => ({ id, title: id, desc: '', group, type: null, state, art: [], img: null, locked: false, body: false });
+
+test('layout keeps only live pieces in categories that are not hidden', () => {
+  const { BlawgLayout } = loadReader();
+  const D = BlawgLayout(groups(3, [2]), [piece('a', 'g1', 'live'), piece('b', 'g1', 'seed'), piece('c', 'g1', 'draft'), piece('d', 'g2', 'live'), piece('e', 'g3', 'live'), piece('f', null, 'live')], [], null, 'left');
+  assert.deepEqual(plain(D.groups.map((g) => [g.id, g.order, g.n])), [['g1', 1, 1], ['g3', 2, 1]]);
+  assert.deepEqual(plain(D.pieces.map((p) => p.id)), ['a', 'e']);
+});
+
+test('a connection is drawn only when it is live and both ends are shown', () => {
+  const { BlawgLayout } = loadReader();
+  const conns = [
+    { id: 'lk-1', ends: ['a', 'b'], text: '', label: '', state: 'live' },
+    { id: 'lk-2', ends: ['a', 'e'], text: '', label: '', state: 'live' },
+    { id: 'lk-3', ends: ['a', 'e'], text: '', label: '', state: 'draft' },
+  ];
+  const D = BlawgLayout(groups(3), [piece('a', 'g1', 'live'), piece('b', 'g1', 'draft'), piece('e', 'g3', 'live')], conns, null, 'left');
+  assert.deepEqual(plain(D.bridges.map((b) => b.id)), ['lk-2']);
+});
+
+for (const mode of ['left', 'top', 'right', 'bottom', 'L', 'circle']) {
+  for (const n of [0, 1, 2, 3, 11, 12]) {
+    test(`layout stays finite with ${n} categories in mode ${mode}`, () => {
+      const { BlawgLayout } = loadReader();
+      for (const pieces of [[], n ? [piece('only', 'g1', 'live')] : []]) {
+        const D = BlawgLayout(groups(n), pieces, [], null, mode);
+        assert.equal(D.groups.length, n);
+        assert.equal(D.pieces.length, pieces.length);
+        assert.ok(Number.isFinite(D.uni.rho) && D.uni.rho < 1e6, 'board size ' + D.uni.rho);
+        for (const p of D.pieces) assert.ok(Number.isFinite(p.q) && Number.isFinite(p.r));
+      }
+    });
+  }
+}
+
+test('piece: links go through opts.piece; an unresolved link is plain words', () => {
+  const { BlawgMD } = loadReader();
+  const html = BlawgMD.render('See [this idea](piece:other-one) and [that](piece:hidden-one).', { piece: (id) => (id === 'other-one' ? '#p=other-one' : null) });
+  assert.equal(html, '<p>See <a class="plink" href="#p=other-one">this idea</a> and that.</p>');
+  assert.equal(BlawgMD.render('[x](piece:a)'), '<p>x</p>');
+  assert.equal(BlawgMD.render('> [x](piece:a)', { piece: () => '#p=a' }), '<blockquote><p><a class="plink" href="#p=a">x</a></p></blockquote>');
+});
+
+test('ordinary links are unchanged', () => {
+  const { BlawgMD } = loadReader();
+  assert.equal(BlawgMD.render('[x](https://example.com)'), '<p><a href="https://example.com" target="_blank" rel="noopener">x</a></p>');
+});

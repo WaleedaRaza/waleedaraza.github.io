@@ -27,11 +27,12 @@
   function get(name) { return fetch(BASE + 'data/' + name, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(name + ' ' + r.status); return r.json(); }); }
 
   function layout(groups, pieces, conns, art, mode) {
-    groups = groups.slice().sort(function (a, b) { return a.order - b.order; });
+    groups = groups.filter(function (g) { return !g.hidden; }).sort(function (a, b) { return a.order - b.order; });
     var GO = {}; groups.forEach(function (g, k) { GO[g.id] = k; });
-    var shown = pieces.filter(function (p) { return p.state === 'live' || p.state === 'seed'; });   /* drafts never reach this file, but stay safe */
+    var shown = pieces.filter(function (p) { return p.state === 'live' && GO[p.group] !== undefined; });   /* hidden pieces, and pieces in a hidden or missing group, are not drawn */
     shown.sort(function (a, b) { return (GO[a.group] - GO[b.group]) || (akey(a.title) < akey(b.title) ? -1 : akey(a.title) > akey(b.title) ? 1 : 0); });
     mode = MODES.indexOf(mode) >= 0 ? mode : 'left';
+    if (mode === 'L' && groups.length < 3) mode = 'left';   /* an L needs a column and a row */
     var counts = groups.map(function (g) { return shown.filter(function (p) { return p.group === g.id; }).length; });
     function rkFor(n) { var rk = 2; while (1 + 3 * rk * (rk + 1) < n + 1) rk++; return rk; }
     var centres = [], rks = [];
@@ -90,7 +91,7 @@
       var order = cells.slice().sort(function (x, y) { var a1 = key(x), b1 = key(y); return a1[0] - b1[0] || a1[1] - b1[1]; });
       mine.forEach(function (p, n) { at[p.id] = order[n]; });
       [c].concat(cells).forEach(function (cc) { maxd = Math.max(maxd, dist(cc[0], cc[1])); used.push(cc); });
-      out_g.push({ id: g.id, name: g.name, order: g.order, n: mine.length, q: c[0], r: c[1], rk: rk, cells: [c].concat(cells), empty: order.slice(mine.length), accent: g.accent, art: g.art || null });
+      out_g.push({ id: g.id, name: g.name, order: k1 + 1, n: mine.length, q: c[0], r: c[1], rk: rk, cells: [c].concat(cells), empty: order.slice(mine.length), accent: g.accent, art: g.art || null });
     });
     /* the universe: the smallest pointy-top hexagon around every cell (corners included), centred on the board's contents */
     var pts = []; used.forEach(function (c) { pts.push([px(c[0], c[1]), L]); }); STAGEC.forEach(function (c) { pts.push([px(c[0], c[1]), L]); });
@@ -112,7 +113,7 @@
     return { L: L, mode: mode, stageK: SK, stageCover: cover, maxd: maxd, uni: { x: ux, y: uy, rho: rho }, content: cb, groups: out_g, pieces: out_p, bridges: out_b, types: ['Principle', 'Question', 'Stance', 'Case study', 'Reaction', 'Log', 'Note', 'Door'], kinds: [], gallery: A.gallery || [] };
   }
   window.BlawgLayout = layout; window.BlawgModes = MODES;
-  Promise.all([get('groups.json'), get('pieces.json'), get('connections.json'), get('art.json').catch(function () { return null; })]).then(function (r) {
+  Promise.all([get('groups.json'), get('pieces.json'), get('connections.json'), get('art.json').catch(function () { return null; }), get('site.json').catch(function () { return null; })]).then(function (r) {
     var mode = null; try { mode = localStorage.getItem('blawg-layout'); } catch (e) {}
     if (MODES.indexOf(mode) < 0) mode = window.matchMedia && matchMedia('(max-width: 820px)').matches ? 'top' : 'left';
     window.BlawgRaw = r; var D = layout(r[0], r[1], r[2], r[3], mode), boot = document.getElementById('boot'); if (boot) boot.remove();
