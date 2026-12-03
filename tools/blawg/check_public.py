@@ -8,9 +8,9 @@
 
 Fails (exit 1) if:
   a held title appears anywhere under blawg/ (or in a changeset),
-  a piece with state draft is in pieces.json, a connection with state draft is in connections.json,
-  a non-live piece's body is a plain .md, a filename is not plain, a .webp exists,
+  a .md under blawg/pieces/ has no piece with body:true, a filename is not plain, a .webp exists,
   the data files are malformed, or a changeset op is invalid.
+Hidden pieces and their text are allowed in the repo: the reader decides what is shown.
 
 Held titles come from the private project files, which are never in the repo:
   $BLAWG_PRIVATE_DIR, else <repo>/content-private/ (gitignored symlink):
@@ -116,38 +116,40 @@ def check_repo(root, titles):
         if not isinstance(pid, str) or not SLUG.match(pid): errs.append(f'pieces.json: bad id {pid!r}'); continue
         if pid in byid: errs.append(f'pieces.json: duplicate id {pid}')
         byid[pid] = p
-        if p.get('state') == 'draft': errs.append(f'pieces.json: piece with state draft: {pid}')
-        elif p.get('state') not in ('live', 'seed'): errs.append(f'pieces.json: bad state {p.get("state")!r} for {pid}')
+        if p.get('state') not in STATES: errs.append(f'pieces.json: bad state {p.get("state")!r} for {pid}')
         if 'bodyText' in p: errs.append(f'pieces.json: {pid} carries bodyText (private field)')
         if p.get('type') is not None and p.get('type') not in TYPES: errs.append(f'pieces.json: bad type {p.get("type")!r} for {pid}')
         if p.get('img') is not None and not IMG.match(str(p.get('img'))): errs.append(f'pieces.json: bad img filename for {pid}')
-        if p.get('state') == 'seed' and p.get('body'): errs.append(f'pieces.json: seed {pid} says body:true')
         if p.get('body') and not (blawg / 'pieces' / f'{pid}.md').is_file() and not p.get('locked'): errs.append(f'pieces.json: {pid} says body:true but blawg/pieces/{pid}.md is missing')
     gids = {g.get('id') for g in groups} if isinstance(groups, list) else set()
+    for g in groups if isinstance(groups, list) else []:
+        if 'hidden' in g and g['hidden'] is not True: errs.append(f'groups.json: {g.get("id")} hidden must be true or absent')
+    if (data / 'site.json').is_file():
+        site = load_json(data / 'site.json', errs, {})
+        if not isinstance(site, dict) or set(site) - {'intro'} or not isinstance(site.get('intro', ''), str): errs.append('site.json must be {"intro": "<text>"}')
     for p in byid.values():
         if gids and p.get('group') is not None and p.get('group') not in gids: errs.append(f'pieces.json: unknown group {p.get("group")!r} for {p["id"]}')
     for f in (blawg / 'pieces').glob('*.md') if (blawg / 'pieces').is_dir() else []:
         q = byid.get(f.stem)
-        if not q or q.get('state') != 'live' or not q.get('body') or q.get('locked'):
-            errs.append(f'body of a non-live piece is a plain .md: blawg/pieces/{f.name}')
+        if not q or not q.get('body') or q.get('locked'):
+            errs.append(f'blawg/pieces/{f.name} has no piece with body:true in pieces.json')
     if not isinstance(conns, list): errs.append('connections.json must be a list'); conns = []
     for c in conns:
-        if c.get('state') == 'draft': errs.append(f'connections.json: connection with state draft: {c.get("id")}')
-        elif c.get('state') != 'live': errs.append(f'connections.json: bad state for {c.get("id")}')
+        if c.get('state') not in CONN_STATES: errs.append(f'connections.json: bad state for {c.get("id")}')
         ends = c.get('ends') or []
         if len(ends) < 2: errs.append(f'connections.json: {c.get("id")} has fewer than 2 ends')
         for e in ends:
-            if e not in byid: errs.append(f'connections.json: {c.get("id")} points at {e!r}, which is not a public piece')
+            if e not in byid: errs.append(f'connections.json: {c.get("id")} points at {e!r}, which is not in pieces.json')
         quotes = c.get('quotes') or {}
         if not isinstance(quotes, dict): errs.append(f'connections.json: {c.get("id")} quotes must be an object'); quotes = {}
         for pid, q in quotes.items():
             md = blawg / 'pieces' / f'{pid}.md'
             if pid not in ends: errs.append(f'connections.json: {c.get("id")} has a quote for {pid!r}, which is not an end')
             elif not isinstance(q, str) or not q.strip(): errs.append(f'connections.json: {c.get("id")} quote for {pid!r} is empty')
-            elif not (byid.get(pid, {}).get('state') == 'live' and md.is_file()):
-                errs.append(f'connections.json: {c.get("id")} anchors a passage in {pid!r}, which has no public body (it would publish unpublished text)')
+            elif not md.is_file():
+                errs.append(f'connections.json: {c.get("id")} anchors a passage in {pid!r}, which has no body file')
             elif q not in md.read_text(encoding='utf-8'):
-                errs.append(f'connections.json: {c.get("id")} quote for {pid!r} is not found verbatim in its live body')
+                errs.append(f'connections.json: {c.get("id")} quote for {pid!r} is not found verbatim in its body')
     if art is not None:
         for a in (art.get('library') or []):
             src = str(a.get('src'))
@@ -155,15 +157,7 @@ def check_repo(root, titles):
             if a.get('kind') == 'img' and not ART_IMG.match(src): errs.append(f'art.json: bad art filename {src!r}')
             if (ASCII.match(src) or ART_IMG.match(src)) and not (root / src.split('#')[0]).is_file(): errs.append(f'art.json: {src} does not exist')
         for pid in ((art.get('assign') or {}).get('piece') or {}):
-            if pid not in byid: errs.append(f'art.json: assign.piece names {pid!r}, which is not a public piece')
-    de = data / 'drafts.enc'
-    if de.is_file():
-        try:
-            env = json.loads(de.read_text(encoding='utf-8'))
-            if env.get('v') != 1 or env.get('kdf') != 'PBKDF2-SHA256' or int(env.get('iter', 0)) < 310000 or not all(env.get(k) for k in ('salt', 'iv', 'ct')) or set(env) - {'v', 'kdf', 'iter', 'salt', 'iv', 'ct'}:
-                errs.append('drafts.enc is not the encrypted envelope {v,kdf,iter>=310000,salt,iv,ct}')
-        except Exception:
-            errs.append('drafts.enc is not valid JSON')
+            if pid not in byid: errs.append(f'art.json: assign.piece names {pid!r}, which is not in pieces.json')
     return errs
 
 
@@ -233,8 +227,21 @@ def check_changeset(path, root, titles, warns=None):
             if op.get('target') == 'type' and op.get('key') not in TYPES: e.append(f'bad type {op.get("key")!r}')
             if op.get('target') == 'group' and op.get('key') not in groups: e.append(f'unknown group {op.get("key")!r}')
         elif op.get('op') not in ('create', 'update', 'delete'): e.append(f'bad op {op.get("op")!r}')
-        elif kind not in ('piece', 'connection', 'art'): e.append(f'bad kind {kind!r}')
+        elif kind == 'site':
+            if op['op'] != 'update': e.append('site only takes update')
+            for k in sett:
+                if k != 'intro': e.append(f'unknown site field {k!r}')
+        elif kind not in ('piece', 'connection', 'art', 'group'): e.append(f'bad kind {kind!r}')
         elif not isinstance(oid, str) or not (ART_ID if kind == 'art' else SLUG).match(oid): e.append(f'bad id {oid!r}')
+        elif kind == 'group':
+            if op['op'] == 'create' and oid in groups: e.append(f'group id {oid!r} already exists')
+            if op['op'] in ('update', 'delete') and oid not in groups: e.append(f'unknown group {oid!r}')
+            for k in sett:
+                if k not in ('name', 'order', 'hidden'): e.append(f'unknown group field {k!r}')
+            if op['op'] == 'delete' and any(p.get('group') == oid for p in pieces.values()): e.append(f'group {oid!r} still has pieces')
+            if not e:
+                if op['op'] == 'delete': groups.discard(oid)
+                else: groups.add(oid)
         elif kind == 'piece':
             if op['op'] == 'create' and oid in pieces: e.append(f'id {oid!r} already exists')
             if op['op'] in ('update', 'delete') and oid not in pieces: e.append(f'unknown piece id {oid!r}')
@@ -248,9 +255,6 @@ def check_changeset(path, root, titles, warns=None):
             if sett.get('type') is not None and sett['type'] not in TYPES: e.append(f'bad type {sett["type"]!r}')
             if 'state' in sett and sett['state'] not in STATES: e.append(f'bad state {sett["state"]!r}')
             if sett.get('img') is not None and not IMG.match(str(sett['img'])): e.append(f'bad image filename {sett["img"]!r}')
-            state = sett.get('state', pieces.get(oid, {}).get('state', 'draft'))
-            if inside_repo and (state == 'draft' or (state == 'seed' and str(sett.get('body') or '').strip())):
-                e.append('draft content in a changeset committed to the public repo (drafts belong only in drafts.enc; import it in the editor instead)')
             if not e:
                 if op['op'] == 'delete':
                     pieces.pop(oid, None)
@@ -281,11 +285,9 @@ def check_changeset(path, root, titles, warns=None):
                     body = bodies.get(pid, '')
                     if pid not in ends_now: e.append(f'quote for {pid!r}, which is not an end')
                     elif not isinstance(q, str) or not q.strip(): e.append(f'quote for {pid!r} must be non-empty text')
-                    elif pieces.get(pid, {}).get('state') == 'live' and body.strip():
-                        if q not in body: e.append(f'quote for {pid!r} is not found verbatim in its live body')
-                    else: warns.append(f'op {i}: quote for {pid!r} cannot be checked against a live body (draft or no body yet)')
-            if inside_repo and sett.get('state', conns.get(oid, {}).get('state', 'draft')) == 'draft' and op['op'] != 'delete':
-                e.append('draft connection in a changeset committed to the public repo')
+                    elif body.strip():
+                        if q not in body: e.append(f'quote for {pid!r} is not found verbatim in its body')
+                    else: warns.append(f'op {i}: quote for {pid!r} cannot be checked (no body yet)')
             if not e:
                 if op['op'] == 'delete': conns.pop(oid, None)
                 else: conns.setdefault(oid, {'id': oid}).update(sett)
@@ -346,7 +348,6 @@ def selftest():
                 {'id': 'fake-seed', 'title': 'Fake seed piece', 'desc': 'fake', 'group': 'alpha', 'type': None, 'state': 'seed', 'art': [], 'img': None, 'locked': False, 'body': False}]))
             (r / 'blawg' / 'data' / 'connections.json').write_text(json.dumps([{'id': 'lk-001', 'ends': ['fake-live', 'fake-seed'], 'text': '', 'label': '', 'state': 'live'}]))
             (r / 'blawg' / 'data' / 'art.json').write_text(json.dumps({'library': [{'id': 'fake-tree', 'name': 'Fake tree', 'kind': 'ascii', 'src': 'assets/ascii/fake-tree.js'}], 'assign': {'piece': {}, 'type': {}, 'group': {}}, 'gallery': []}))
-            (r / 'blawg' / 'data' / 'drafts.enc').write_text(json.dumps({'v': 1, 'kdf': 'PBKDF2-SHA256', 'iter': 310000, 'salt': 'AAAA', 'iv': 'AAAA', 'ct': 'AAAA'}))
             (r / 'blawg' / 'pieces' / 'fake-live.md').write_text('Fake body.\n')
             return r
         r = fresh()
@@ -360,18 +361,24 @@ def selftest():
         expect('planted never_public title in another file', run(r, [], True), r'held title #\d appears in blawg/notes\.md')
         r = fresh(); (r / 'blawg' / 'index.html').write_text('<p>Fake seed held kappa</p>')
         expect('planted seed held_never_public title', run(r, [], True), r'held title #\d appears in blawg/index\.html')
-        r = fresh(); d = json.loads(p.read_text()); d[1]['state'] = 'draft'; p.write_text(json.dumps(d))
-        expect('draft piece in pieces.json', run(r, [], True), r'state draft: fake-seed')
+        r = fresh(); d = json.loads(p.read_text()); d[1]['state'] = 'draft'; d[1]['body'] = True; p.write_text(json.dumps(d)); (r / 'blawg' / 'pieces' / 'fake-seed.md').write_text('hidden fake body\n')
+        e5 = run(r, [], True)
+        print(('ok   ' if not e5 else 'FAIL ') + 'hidden piece with a body file passes' + ('' if not e5 else f' ({e5})')); ok = ok and not e5
+        r = fresh(); d = json.loads(p.read_text()); d[1]['state'] = 'gone'; p.write_text(json.dumps(d))
+        expect('bad piece state', run(r, [], True), r'bad state .gone. for fake-seed')
         r = fresh(); c = r / 'blawg' / 'data' / 'connections.json'; d = json.loads(c.read_text()); d[0]['state'] = 'draft'; c.write_text(json.dumps(d))
-        expect('draft connection in connections.json', run(r, [], True), r'connection with state draft')
-        r = fresh(); (r / 'blawg' / 'pieces' / 'fake-seed.md').write_text('unapproved fake body')
-        expect('seed body as plain .md', run(r, [], True), r'non-live piece is a plain \.md: blawg/pieces/fake-seed\.md')
+        e6 = run(r, [], True)
+        print(('ok   ' if not e6 else 'FAIL ') + 'draft connection passes' + ('' if not e6 else f' ({e6})')); ok = ok and not e6
+        r = fresh(); (r / 'blawg' / 'pieces' / 'fake-seed.md').write_text('orphan fake body')
+        expect('body file without body:true', run(r, [], True), r'blawg/pieces/fake-seed\.md has no piece with body:true')
+        r = fresh(); (r / 'blawg' / 'data' / 'site.json').write_text(json.dumps({'intro': 5}))
+        expect('site.json bad shape', run(r, [], True), r'site\.json must be')
+        r = fresh(); g = r / 'blawg' / 'data' / 'groups.json'; d = json.loads(g.read_text()); d[0]['hidden'] = 'yes'; g.write_text(json.dumps(d))
+        expect('hidden is not true', run(r, [], True), r'hidden must be true or absent')
         r = fresh(); (r / 'blawg' / 'img').mkdir(); (r / 'blawg' / 'img' / 'Fake Photo.JPG').write_bytes(b'\xff\xd8')
         expect('filename not plain', run(r, [], True), r'filename is not plain')
         r = fresh(); (r / 'blawg' / 'art').mkdir(); (r / 'blawg' / 'art' / 'fake.webp').write_bytes(b'RIFF')
         expect('.webp exists', run(r, [], True), r'\.webp file')
-        r = fresh(); (r / 'blawg' / 'data' / 'drafts.enc').write_text(json.dumps({'pieces': [{'title': 'plain'}]}))
-        expect('drafts.enc not encrypted', run(r, [], True), r'drafts\.enc is not the encrypted envelope')
         r = fresh(); cs = tmp / 'cs.json'
         cs.write_text(json.dumps({'changeset': 1, 'author': 'warb', 'ops': [
             {'op': 'update', 'kind': 'piece', 'id': 'nope', 'set': {'desc': 'x'}},
@@ -391,7 +398,7 @@ def selftest():
         d[0]['quotes'] = {'fake-live': 'Not in the body.'}; c.write_text(json.dumps(d))
         expect('quote not found verbatim in live body', run(r, [], True), r'not found verbatim')
         d[0]['quotes'] = {'fake-seed': 'unpublished words'}; c.write_text(json.dumps(d))
-        expect('live connection quoting a piece with no public body', run(r, [], True), r'has no public body')
+        expect('live connection quoting a piece with no public body', run(r, [], True), r'has no body file')
         qcs = tmp / 'quotes.json'
         qcs.write_text(json.dumps({'changeset': 1, 'ops': [{'op': 'update', 'kind': 'connection', 'id': 'lk-001', 'set': {'quotes': {'fake-live': 'nope, not there'}}}]}))
         expect('changeset: quote not in live body', check_changeset(qcs, r, []), r'not found verbatim')
@@ -402,11 +409,20 @@ def selftest():
         good.write_text('---\ntitle: Fake new live piece\ngroup: alpha\ntype: Note\nstate: live\n---\nFake body.\n')
         e2 = check_changeset(good, r, held_titles(r)[0])
         print(('ok   ' if not e2 else 'FAIL ') + 'valid .md changeset passes' + ('' if not e2 else f' ({e2})')); ok = ok and not e2
+        gcs = tmp / 'groups.json'
+        gcs.write_text(json.dumps({'changeset': 1, 'ops': [
+            {'op': 'update', 'kind': 'group', 'id': 'alpha', 'set': {'name': 'Fake renamed', 'hidden': True}},
+            {'op': 'create', 'kind': 'group', 'id': 'fake-new', 'set': {'name': 'Fake new'}},
+            {'op': 'update', 'kind': 'site', 'set': {'intro': 'Fake intro.'}}]}))
+        e7 = check_changeset(gcs, r, [])
+        print(('ok   ' if not e7 else 'FAIL ') + 'changeset: group and site ops pass' + ('' if not e7 else f' ({e7})')); ok = ok and not e7
+        gcs.write_text(json.dumps({'changeset': 1, 'ops': [{'op': 'update', 'kind': 'group', 'id': 'nope', 'set': {'colour': 'x'}}, {'op': 'update', 'kind': 'site', 'set': {'title': 'x'}}]}))
+        e8 = check_changeset(gcs, r, [])
+        for name, pat in [('changeset: unknown group', r'unknown group .nope.'), ('changeset: unknown group field', r'unknown group field'), ('changeset: unknown site field', r'unknown site field')]:
+            expect(name, e8, pat)
         leak = tmp / 'leak.md'
         leak.write_text('---\ntitle: Fake held title omega\ngroup: alpha\nstate: live\n---\nx\n')
         expect('changeset carrying a held title', check_changeset(leak, r, held_titles(r)[0]), r'held title #1 appears in this changeset')
-        incs = r / 'blawg' / 'changesets'; incs.mkdir(); (incs / 'pr.json').write_text(json.dumps({'changeset': 1, 'ops': [{'op': 'create', 'kind': 'piece', 'id': 'fake-d', 'set': {'title': 'Fake draft d', 'state': 'draft'}}]}))
-        expect('draft content in a changeset inside the public repo', check_changeset(incs / 'pr.json', r, []), r'draft content in a changeset')
         os.environ.pop('BLAWG_PRIVATE_DIR')
         os.environ['BLAWG_PRIVATE_DIR'] = str(tmp / 'missing')
         r = fresh(); t, s = held_titles(r)

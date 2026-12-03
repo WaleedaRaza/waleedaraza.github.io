@@ -1,24 +1,35 @@
-# Blawg data contract (shared by the reader app B1 and the editor B2/B3)
+# Blawg data contract (shared by the reader and the editor)
 
-All paths are inside the repo. Everything public is plain JSON/Markdown under `blawg/`.
+All paths are inside the repo. Everything is plain JSON or Markdown under `blawg/`.
+The repo is public: anything saved here can be read on GitHub, whether the site shows it or not.
+
+## What the site shows
+A piece is shown when its `state` is `live` and its group does not have `hidden: true`.
+Everything else stays in the files and is not listed.
 
 ## blawg/data/groups.json
-`[{"id":"make","name":"What I make and how","order":1,"accent":"orange"|"teal","art":null|"<artId>"}]`
-12 groups. accent alternates orange/teal by order.
+`[{"id":"make","name":"What I make and how","order":1,"accent":"orange"|"teal","art":null|"<artId>","hidden":true}]`
+`hidden` is present only when the group is hidden. `order` runs 1..N. accent is orange for odd order, teal for even. ids never change.
 
-## blawg/data/pieces.json  (LIVE pieces only, plus seed titles that are public)
-`[{"id":"make-philosophy-of-building-apps","title":"...","desc":"...","group":"make","type":"Principle"|"Question"|"Stance"|"Case study"|"Reaction"|"Log"|"Note"|"Door"|null,"state":"live"|"seed","art":["<artId>",...],"img":null|"blawg/img/<file>.jpg","locked":false,"body":false|true}]`
-- `body:true` means `blawg/pieces/<id>.md` exists and is public.
-- `state:"seed"` = title + desc only, no body yet (the wipe-to-seed state).
+## blawg/data/pieces.json (every piece)
+`[{"id":"make-philosophy-of-building-apps","title":"...","desc":"...","group":"make"|null,"type":"Principle"|"Question"|"Stance"|"Case study"|"Reaction"|"Log"|"Note"|"Door"|null,"state":"live"|"draft"|"seed","art":["<artId>",...],"img":null|"blawg/img/<file>.jpg","locked":false,"body":false|true}]`
+- `state:"live"` = shown. `draft` and `seed` = hidden. The editor writes `draft`; `seed` is the older word for a title with no text.
+- `body:true` means `blawg/pieces/<id>.md` exists.
 - Locked essays: `"locked":true` and `"cipher":"<base64>"` instead of a .md file.
 - ids: lowercase slug `[a-z0-9-]+`, stable, never reused.
 
 ## blawg/pieces/<id>.md
-Plain Markdown body only (no front matter). Only approved/live bodies are ever written here.
+Plain Markdown body only (no front matter). Written for every piece that has text, shown or hidden.
+A link to another piece is `[words](piece:<pieceId>)`. The reader makes it clickable when that piece is shown and prints plain words when it is not.
 
-## blawg/data/connections.json  (his real connections ONLY)
-`[{"id":"lk-001","ends":["<pieceId>","<pieceId>",...],"text":"his words or empty string","label":"" ,"state":"live"}]`
-2+ ends. Today exactly one real connection exists: Libxndr ⇄ Information Age and Knowledgemaxing.
+## blawg/data/connections.json
+`[{"id":"lk-001","ends":["<pieceId>","<pieceId>",...],"text":"his words or empty string","label":"","state":"live"|"draft","quotes":{"<pieceId>":"exact passage"}}]`
+2+ ends. The reader draws a connection when its state is `live` and at least two of its ends are shown.
+`quotes` is optional; each passage must appear verbatim in that piece's .md.
+The editor adds a connection when a body links to another piece.
+
+## blawg/data/site.json
+`{"intro":"<Markdown>"}`: the paragraph under the title. An empty string means no intro.
 
 ## blawg/data/art.json
 `{"library":[{"id":"fallen-tree","name":"Fallen tree","kind":"ascii"|"img","src":"assets/ascii/fallen-tree.js"|"blawg/art/<file>.png"}],
@@ -29,11 +40,6 @@ TV order: piece art > type default > group art > gallery.
 ## blawg/img/ and blawg/art/
 JPG or PNG only, plain lowercase filenames `[a-z0-9-]+\.(jpg|png)`, resized to <=1600px wide and <=400KB before commit. No WebP.
 
-## blawg/data/drafts.enc
-Every draft piece, draft body and draft connection, as ONE encrypted blob:
-`{"v":1,"kdf":"PBKDF2-SHA256","iter":310000,"salt":"<b64>","iv":"<b64>","ct":"<b64 AES-GCM>"}`
-Plaintext inside = `{"pieces":[...same shape + "bodyText"],"connections":[...]}`. Titles included (titles of drafts are private).
-
 ## Changeset (import format; same for the editor's Import, a Claude chat, and Warb PRs)
 ```json
 {"changeset":1,"author":"waleed|claude|warb","note":"optional","ops":[
@@ -43,14 +49,19 @@ Plaintext inside = `{"pieces":[...same shape + "bodyText"],"connections":[...]}`
   {"op":"create","kind":"connection","id":"lk-002","set":{"ends":["a","b"],"text":"...","label":"","state":"draft"}},
   {"op":"update","kind":"connection","id":"lk-002","set":{"state":"live"}},
   {"op":"delete","kind":"connection","id":"lk-002"},
+  {"op":"create","kind":"group","id":"new-group","set":{"name":"...","order":13,"hidden":false}},
+  {"op":"update","kind":"group","id":"make","set":{"name":"...","hidden":true}},
+  {"op":"delete","kind":"group","id":"empty-group"},
+  {"op":"update","kind":"site","set":{"intro":"..."}},
   {"op":"assign","kind":"art","target":"piece|type|group|gallery","key":"<pieceId|type|groupId>","art":["<artId>"]}
 ]}
 ```
 A `.md` file with a front-matter header (`title, group, type, state`, optional `id`, `desc`) is one piece create/update.
 Validation: unknown ids, connection to a deleted/unknown piece, duplicate titles, bad group/type/state, bad filenames → flagged with a reason; nothing applies until the diff is accepted.
 Deleting a piece also deletes connections that would drop below 2 ends (listed in the diff).
+A group can be deleted only when no piece is in it.
 
 ## Privacy (hard rule — repo is public)
 - Held titles and private pieces never enter the repo in any form (data, comments, tests, commit messages, hashes).
-- Draft state and unapproved bodies only ever go into drafts.enc.
-- `tools/blawg/check_public.py` fails the commit/CI if: a held title (read from the gitignored `content-private/` dir when present) appears anywhere under blawg/, a non-live piece's body is a plain .md, a piece with state draft is in pieces.json, a connection with state draft is in connections.json, a filename is not plain, a .webp exists.
+- Nothing in this repo is private. Unfinished text saved by the editor is hidden from the site and readable on GitHub.
+- `tools/blawg/check_public.py` fails the commit/CI if: a held title (read from the gitignored `content-private/` dir when present) appears anywhere under blawg/, a .md under `blawg/pieces/` has no piece with `body:true`, a filename is not plain, a .webp exists, or a data file is malformed.
