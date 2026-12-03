@@ -222,76 +222,153 @@ function updateBadge() {
 }
 function saving(on) { S.saving = on; if (on) $('#save-state').textContent = 'saving…'; else updateBadge(); }
 
+// ---------- text being typed (encrypted, this browser) ----------
+// {pieceId | '__new': {title, desc, body}}: what is in an open form and not saved yet.
+async function readTyping() {
+  try { const env = JSON.parse(localStorage.getItem(C.TYPING_KEY) || 'null'); return env && S.key ? await C.decryptJSON(S.key, env.iv, env.ct) : {}; }
+  catch (e) { return {}; }
+}
+async function writeTyping(map) {
+  if (!S.key) return;
+  if (!Object.keys(map).length) { localStorage.removeItem(C.TYPING_KEY); return; }
+  const { iv, ct } = await C.encryptJSON(S.key, map);
+  try { localStorage.setItem(C.TYPING_KEY, JSON.stringify({ v: 1, iv, ct })); } catch (e) { /* storage full: the text is still on screen */ }
+}
+async function keepTyping(id, fields) { const m = await readTyping(); m[id] = fields; await writeTyping(m); }
+async function dropTyping(id) { const m = await readTyping(); if (id in m) { delete m[id]; await writeTyping(m); } }
+
+// A searchable list of pieces in the modal. Resolves a piece id, or null when cancelled.
+function pickPiece(doc, exceptId) {
+  return new Promise((res) => {
+    $('#modal-body').innerHTML = '<h2>link to which piece?</h2><input id="lp-q" placeholder="search pieces"><div class="picker" id="lp-list" style="margin-top:6px"></div>';
+    $('#modal-buttons').innerHTML = '<button class="ghost" id="lp-cancel">cancel</button>';
+    const done = (v) => { $('#modal').hidden = true; res(v); };
+    const draw = () => {
+      const q = M.norm($('#lp-q').value);
+      const items = doc.pieces.filter((p) => p.id !== exceptId && (!q || M.norm(p.title + ' ' + p.id).includes(q))).slice(0, 60);
+      $('#lp-list').innerHTML = items.map((p) => `<button type="button" class="item" data-id="${h(p.id)}">${h(p.title || p.id)} ${vis(p)}</button>`).join('') || '<p class="dim" style="padding:6px">no match</p>';
+      for (const b of $$('#lp-list .item')) b.onclick = () => done(b.dataset.id);
+    };
+    $('#lp-q').oninput = draw; $('#lp-cancel').onclick = () => done(null);
+    draw(); $('#modal').hidden = false; $('#lp-q').focus();
+  });
+}
+
 // ---------- views ----------
 function go(view) {
+  if (S.flushTyping) { S.flushTyping(); S.flushTyping = null; }
   S.view = view;
   for (const b of $$('#tabs button')) b.classList.toggle('on', b.dataset.view === view);
   updateBadge();
-  ({ pieces: viewPieces, connections: viewConnections, art: viewArt, import: viewImport, unsaved: viewUnsaved, settings: viewSettings })[view]();
+  ({ pieces: viewPieces, connections: viewConnections, art: viewArt, site: viewSite, import: viewImport, unsaved: viewUnsaved, settings: viewSettings })[view]();
 }
 
 const typeOpts = (sel) => `<option value="">(none)</option>` + M.TYPES.map((t) => `<option ${t === sel ? 'selected' : ''}>${h(t)}</option>`).join('');
-const groupOpts = (doc, sel) => `<option value="">(none)</option>` + [...doc.groups].sort((a, b) => a.order - b.order).map((g) => `<option value="${h(g.id)}" ${g.id === sel ? 'selected' : ''}>${h(g.name)}</option>`).join('');
+const groupOpts = (doc, sel) => `<option value="">(none)</option>` + [...doc.groups].sort((a, b) => a.order - b.order).map((g) => `<option value="${h(g.id)}" ${g.id === sel ? 'selected' : ''}>${h(g.name)}${g.hidden ? ' (hidden)' : ''}</option>`).join('');
 const stateOpts = (list, sel) => list.map((s) => `<option ${s === sel ? 'selected' : ''}>${s}</option>`).join('');
 const st = (s) => `<span class="st st-${s}">${s}</span>`;
+const vis = (p) => `<span class="st st-${p.state === 'live' ? 'live' : 'draft'}">${p.state === 'live' ? 'shown' : 'hidden'}</span>`;
 
 // ----- pieces -----
 function viewPieces() {
   const doc = work();
+  const shown = doc.pieces.filter((p) => p.state === 'live').length;
   $('#main').innerHTML = `
   <div class="split">
     <section>
       <div class="row" style="margin-bottom:8px"><input id="p-search" placeholder="search pieces" value="${h(S.q)}" class="grow" style="width:auto"><button class="alt" id="p-new">+ new</button></div>
-      <div class="dim" style="font-size:12px;margin-bottom:6px">${doc.pieces.length} pieces · ${doc.pieces.filter((p) => p.state === 'live').length} live · ${doc.pieces.filter((p) => p.state === 'draft').length} draft</div>
+      <div class="row seg" id="p-filter" style="margin-bottom:6px">${[['all', `all ${doc.pieces.length}`], ['shown', `shown ${shown}`], ['hidden', `hidden ${doc.pieces.length - shown}`]].map(([k, t]) => `<button type="button" data-f="${k}" class="${S.pf === k ? 'on' : ''}">${t}</button>`).join('')}</div>
       <div class="list" id="p-list"></div>
     </section>
     <section id="p-edit"></section>
   </div>`;
+  // text in the open form is put in the typing store before the form is redrawn, so nothing typed is lost
+  const redraw = async () => { if (S.flushTyping) await S.flushTyping(); viewPieces(); };
   const list = () => {
     const q = M.norm(S.q);
-    const items = doc.pieces.filter((p) => !q || M.norm(`${p.title} ${p.id} ${p.desc} ${p.group || ''} ${p.type || ''} ${p.state}`).includes(q));
-    $('#p-list').innerHTML = items.map((p) => `<button class="item ${p.id === S.sel ? 'on' : ''}" data-id="${h(p.id)}">${h(p.title || p.id)} ${st(p.state)}<span class="meta">${h(p.group || '-')} · ${h(p.type || '-')}</span></button>`).join('') || '<p class="dim" style="padding:8px">No pieces yet.</p>';
-    for (const b of $$('#p-list .item')) b.onclick = () => { S.sel = b.dataset.id; viewPieces(); };
+    const items = doc.pieces.filter((p) => (S.pf === 'all' || (S.pf === 'shown') === (p.state === 'live')) && (!q || M.norm(`${p.title} ${p.id} ${p.desc} ${p.group || ''} ${p.type || ''}`).includes(q)));
+    $('#p-list').innerHTML = items.map((p) => `<div class="item-row"><button class="item ${p.id === S.sel ? 'on' : ''}" data-id="${h(p.id)}">${h(p.title || p.id)}<span class="meta">${h(p.group || 'no category')} · ${p.bodyText.trim() ? 'has text' : 'no text'}</span></button><button type="button" class="sw ${p.state === 'live' ? 'on' : ''}" data-id="${h(p.id)}" aria-pressed="${p.state === 'live'}">${p.state === 'live' ? 'shown' : 'hidden'}</button></div>`).join('') || '<p class="dim" style="padding:8px">No pieces here.</p>';
+    for (const b of $$('#p-list .item')) b.onclick = () => { S.sel = b.dataset.id; redraw(); };
+    for (const b of $$('#p-list .sw')) b.onclick = async () => {
+      const p = M.piece(doc, b.dataset.id), show = p.state !== 'live';
+      if (show && !p.group) return notice('Pick a category for this piece before showing it on the site.', true);
+      b.disabled = true;
+      await commitNow([{ op: 'update', kind: 'piece', id: p.id, set: { state: show ? 'live' : 'draft' } }], {}, `${show ? 'Shown' : 'Hidden'}: ${p.title}.`);
+      redraw();
+    };
   };
   list();
   $('#p-search').oninput = (e) => { S.q = e.target.value; list(); };
-  $('#p-new').onclick = () => { S.sel = '__new'; viewPieces(); };
+  for (const b of $$('#p-filter button')) b.onclick = () => { S.pf = b.dataset.f; redraw(); };
+  $('#p-new').onclick = () => { S.sel = '__new'; redraw(); };
   pieceForm(doc);
 }
 
 function pieceForm(doc) {
   const el = $('#p-edit');
+  S.flushTyping = null;
   const isNew = S.sel === '__new';
   const p = isNew ? M.newPiece('') : M.piece(doc, S.sel);
   if (!p) { el.innerHTML = '<p class="dim">Pick a piece on the left, or make a new one.</p>'; return; }
+  const tid = isNew ? '__new' : p.id;
   const imgSrc = (path) => (S.files[path] ? `data:image/${path.endsWith('.png') ? 'png' : 'jpeg'};base64,${S.files[path]}` : new URL('../' + path, location.href).href);
   el.innerHTML = `
   <form id="p-form" autocomplete="off">
-    <div class="row" style="justify-content:space-between"><h2>${isNew ? 'new piece' : h(p.id)}</h2><span>${st(p.state)}</span></div>
+    <div class="row" style="justify-content:space-between"><h2>${isNew ? 'new piece' : h(p.id)}</h2><label style="margin:0"><input type="checkbox" id="f-shown" ${p.state === 'live' ? 'checked' : ''}> show on the site</label></div>
+    <div id="f-restored" class="okbox" hidden>Restored text you were typing that was not saved. <button type="button" class="ghost" id="f-unrestore">discard it</button></div>
     <label>title<input id="f-title" value="${h(p.title)}"></label>
     <label>desc<textarea id="f-desc" rows="2">${h(p.desc)}</textarea></label>
     <div class="grid4">
+      <label>category<select id="f-group">${groupOpts(doc, p.group)}</select></label>
       <label>type<select id="f-type">${typeOpts(p.type)}</select></label>
-      <label>group<select id="f-group">${groupOpts(doc, p.group)}</select></label>
-      <label>state<select id="f-state">${stateOpts(M.STATES, p.state)}</select></label>
       <label>picture<input id="f-img-file" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png"></label>
     </div>
     <div class="row" id="f-img-row">${p.img ? `<img class="thumb" src="${h(imgSrc(p.img))}" alt=""><span class="dim" id="f-img-path">${h(p.img)}</span> <button type="button" class="ghost" id="f-img-clear">remove picture</button>` : '<span class="dim" id="f-img-path">no picture</span>'}</div>
     <input type="hidden" id="f-img" value="${h(p.img || '')}">
     ${p.art.length ? `<p class="dim">art: ${p.art.map(h).join(', ')} <span>(change in art)</span></p>` : ''}
     ${p.locked ? '<p class="dim">This essay is locked: its body is ciphertext and is kept as it is.</p>' : `
+    <div class="row" style="margin-bottom:6px"><button type="button" class="alt" id="f-link" disabled>link to piece</button><span class="dim">select words in the body, then press this</span></div>
     <div class="bodybox">
       <label>body (Markdown)<textarea id="f-body" spellcheck="true">${h(p.bodyText)}</textarea></label>
       <div><div class="dim">preview</div><div class="preview" id="f-preview">${renderMarkdown(p.bodyText)}</div></div>
     </div>`}
     <div class="row" style="margin-top:12px">
-      <button class="primary" type="submit" id="f-save">${isNew ? 'create piece' : 'keep changes'}</button>
+      <button class="primary" type="submit" id="f-save">${isNew ? 'create and save' : 'save'}</button>
       ${isNew ? '' : '<button type="button" id="f-delete">delete piece</button>'}
-      <span class="dim">stacks into unsaved changes; nothing goes live until publish</span>
+      <span class="dim">saves straight to the site</span>
     </div>
   </form>`;
   const body = $('#f-body');
-  if (body) body.oninput = () => { $('#f-preview').innerHTML = renderMarkdown(body.value); };
+  const fields = () => ({ title: $('#f-title').value, desc: $('#f-desc').value, body: body ? body.value : '' });
+  const saved = { title: p.title, desc: p.desc, body: body ? p.bodyText : '' };
+  let timer = null;
+  const flush = async () => { clearTimeout(timer); timer = null; if (!$('#p-form')) return; const f = fields(); if (M.eq(f, saved)) await dropTyping(tid); else await keepTyping(tid, f); };
+  const typed = () => { clearTimeout(timer); timer = setTimeout(flush, 1500); };
+  S.flushTyping = flush;
+  for (const id of ['#f-title', '#f-desc']) $(id).addEventListener('input', typed);
+  if (body) {
+    body.addEventListener('input', () => { $('#f-preview').innerHTML = renderMarkdown(body.value); typed(); });
+    const sel = () => { $('#f-link').disabled = body.selectionStart === body.selectionEnd; };
+    for (const ev of ['select', 'keyup', 'mouseup']) body.addEventListener(ev, sel);
+    $('#f-link').onclick = async () => {
+      const s = body.selectionStart, raw = body.value.slice(s, body.selectionEnd), words = raw.trim();
+      if (!words || /[\[\]\n]/.test(words)) return notice('Select plain words on one line, without square brackets.', true);
+      const id = await pickPiece(doc, isNew ? null : p.id);
+      if (!id) return;
+      const lead = raw.length - raw.trimStart().length;
+      body.setRangeText(`[${words}](piece:${id})`, s + lead, s + lead + words.length, 'end');
+      body.dispatchEvent(new Event('input'));
+      body.focus(); notice('');
+    };
+  }
+  readTyping().then((m) => {
+    const t = m[tid];
+    if (!t || !$('#p-form') || S.sel !== (isNew ? '__new' : p.id) || M.eq(t, saved)) return;
+    $('#f-title').value = t.title; $('#f-desc').value = t.desc;
+    if (body) { body.value = t.body; $('#f-preview').innerHTML = renderMarkdown(t.body); }
+    $('#f-restored').hidden = false;
+    $('#f-unrestore').onclick = async () => { await dropTyping(tid); viewPieces(); };
+  });
   $('#f-img-file').onchange = async (e) => {
     const file = e.target.files[0]; if (!file) return;
     try {
@@ -299,36 +376,43 @@ function pieceForm(doc) {
       const path = uniqueFile('blawg/img/', imageName(file.name, img.mime));
       S.files[path] = C.b64(img.bytes);
       $('#f-img').value = path;
-      $('#f-img-row').innerHTML = `<img class="thumb" src="data:${img.mime};base64,${S.files[path]}" alt=""><span class="dim" id="f-img-path">${h(path)} · ${img.width}px · ${Math.round(img.bytes.length / 1024)}KB (not kept until you press ${isNew ? 'create' : 'keep changes'})</span>`;
+      $('#f-img-row').innerHTML = `<img class="thumb" src="data:${img.mime};base64,${S.files[path]}" alt=""><span class="dim" id="f-img-path">${h(path)} · ${img.width}px · ${Math.round(img.bytes.length / 1024)}KB (not saved until you press ${isNew ? 'create and save' : 'save'})</span>`;
     } catch (err) { notice(err.message, true); }
   };
-  const clr = $('#f-img-clear'); if (clr) clr.onclick = () => { $('#f-img').value = ''; $('#f-img-row').innerHTML = '<span class="dim">no picture (press keep changes)</span>'; };
+  const clr = $('#f-img-clear'); if (clr) clr.onclick = () => { $('#f-img').value = ''; $('#f-img-row').innerHTML = '<span class="dim">no picture (press save)</span>'; };
   $('#p-form').onsubmit = async (e) => {
     e.preventDefault();
-    const set = { title: $('#f-title').value, desc: $('#f-desc').value, type: $('#f-type').value || null, group: $('#f-group').value || null, state: $('#f-state').value, img: $('#f-img').value || null };
+    clearTimeout(timer);
+    const shown = $('#f-shown').checked;
+    const set = { title: $('#f-title').value, desc: $('#f-desc').value, type: $('#f-type').value || null, group: $('#f-group').value || null,
+      state: shown ? 'live' : (isNew || p.state === 'live' ? 'draft' : p.state), img: $('#f-img').value || null };
+    if (shown && !set.group) return notice('Pick a category before showing a piece on the site.', true);
     if (body) set.body = body.value;
+    const text = body ? body.value : p.bodyText;
     const files = {};
     if (set.img && S.files[set.img]) files[set.img] = S.files[set.img];
     if (isNew) {
       if (!set.title.trim()) return notice('A new piece needs a title.', true);
       const id = M.uniquePieceId(doc, set.title);
-      if (await addOps([{ op: 'create', kind: 'piece', id, set }], files)) { S.sel = id; notice(`Created ${id} (unsaved).`); viewPieces(); }
+      if (await commitNow([{ op: 'create', kind: 'piece', id, set }, ...M.linkOps(doc, id, text)], files, `Saved “${set.title}”.`)) { await dropTyping('__new'); S.sel = id; viewPieces(); }
       return;
     }
     const changed = {};
     for (const [k, v] of Object.entries(set)) if (!M.eq(k === 'body' ? p.bodyText : p[k], v)) changed[k] = v;
-    if (!Object.keys(changed).length) return notice('No changes to keep.');
-    if (await addOps([{ op: 'update', kind: 'piece', id: p.id, set: changed }], files)) { notice(`Kept changes to ${p.id} (unsaved): ${Object.keys(changed).join(', ')}.`); viewPieces(); }
+    const links = M.linkOps(doc, p.id, text);
+    if (!Object.keys(changed).length && !links.length) return notice('No changes to save.');
+    const ops = [...(Object.keys(changed).length ? [{ op: 'update', kind: 'piece', id: p.id, set: changed }] : []), ...links];
+    if (await commitNow(ops, files, `Saved “${set.title}”.`)) { await dropTyping(p.id); viewPieces(); }
   };
   const del = $('#f-delete');
   if (del) del.onclick = async () => {
     const trial = M.applyOps(doc, [{ op: 'delete', kind: 'piece', id: p.id }]);
     const cas = trial.results[0].cascaded.filter((c) => c.kind === 'connection');
     const names = cas.map((c) => { const k = M.conn(doc, c.id); return `<li>${h(c.id)}: ${k.ends.map((e) => h(M.piece(doc, e)?.title || e)).join(' ⇄ ')} <span class="dim">(${c.what})</span></li>`; }).join('');
-    const a = await modal(`<h2>Delete “${h(p.title || p.id)}”?</h2>${cas.length ? `<p>These connections go with it:</p><ul id="del-conns">${names}</ul>` : '<p>It has no connections.</p>'}<p class="dim">Unsaved until you publish.</p>`,
+    const a = await modal(`<h2>Delete “${h(p.title || p.id)}”?</h2>${cas.length ? `<p>These connections go with it:</p><ul id="del-conns">${names}</ul>` : '<p>It has no connections.</p>'}<p class="dim">This saves straight to the site.</p>`,
       [{ label: 'cancel', value: 'no', cls: 'ghost' }, { label: 'delete', value: 'yes' }]);
     if (a !== 'yes') return;
-    if (await addOps([{ op: 'delete', kind: 'piece', id: p.id }])) { S.sel = null; notice(`Deleted ${p.id}${cas.length ? ` and ${cas.length} connection change(s)` : ''} (unsaved).`); viewPieces(); }
+    if (await commitNow([{ op: 'delete', kind: 'piece', id: p.id }], {}, `Deleted “${p.title}”.`)) { await dropTyping(p.id); S.sel = null; viewPieces(); }
   };
 }
 
@@ -398,7 +482,7 @@ function connForm(doc) {
       if (at >= 0) shown = h(body.slice(0, at)) + `<mark class="${cls}">${h(q)}</mark>` + h(body.slice(at + q.length));
       const chk = q ? M.quoteCheck(doc, { id: c.id || 'new', ends, quotes: { [id]: q } }) : { errors: [], warnings: [] };
       return `<div class="passage" data-id="${h(id)}">
-        <div class="ptitle ${i === 0 ? 'acc' : 'acc2'}">${h(p?.title || id)} ${p ? st(p.state) : ''}</div>
+        <div class="ptitle ${i === 0 ? 'acc' : 'acc2'}">${h(p?.title || id)} ${p ? vis(p) : ''}</div>
         <div class="qbody" data-id="${h(id)}">${body.trim() ? shown : `<span class="dim">${p?.locked ? 'locked essay: no passage to pick' : 'no body yet'}</span>`}</div>
         <div class="qnow">${q ? `anchored: <mark class="${cls}">${h(q.length > 160 ? q.slice(0, 160) + '\u2026' : q)}</mark>` : '<span class="dim">no passage anchored</span>'}</div>
         ${[...chk.errors.map((m) => `<div class="err">${h(m)}</div>`), ...chk.warnings.map((m) => `<div class="dim">warning: ${h(m)}</div>`)].join('')}
@@ -418,7 +502,7 @@ function connForm(doc) {
   const drawPick = () => {
     const q = M.norm($('#c-search').value);
     const items = doc.pieces.filter((p) => !ends.includes(p.id) && (!q || M.norm(p.title + ' ' + p.id).includes(q))).slice(0, 60);
-    $('#c-pick').innerHTML = items.map((p) => `<button type="button" class="item" data-id="${h(p.id)}">${h(p.title || p.id)} ${st(p.state)}</button>`).join('') || '<p class="dim" style="padding:6px">no match</p>';
+    $('#c-pick').innerHTML = items.map((p) => `<button type="button" class="item" data-id="${h(p.id)}">${h(p.title || p.id)} ${vis(p)}</button>`).join('') || '<p class="dim" style="padding:6px">no match</p>';
     for (const b of $$('#c-pick .item')) b.onclick = () => { ends.push(b.dataset.id); drawEnds(); drawPick(); };
   };
   drawEnds(); drawPick();
@@ -516,7 +600,7 @@ function artForm(doc) {
   <div class="row"><button class="primary" id="a-apply">save assignments</button><button id="a-delete">remove from library</button></div>`;
   const draw = () => {
     const q = M.norm(S.aq);
-    $('#a-pieces').innerHTML = doc.pieces.filter((p) => !q || M.norm(p.title + ' ' + p.id).includes(q)).map((p) => `<label><input type="checkbox" value="${h(p.id)}" ${chosen.has(p.id) ? 'checked' : ''}> ${h(p.title || p.id)} ${st(p.state)}</label>`).join('');
+    $('#a-pieces').innerHTML = doc.pieces.filter((p) => !q || M.norm(p.title + ' ' + p.id).includes(q)).map((p) => `<label><input type="checkbox" value="${h(p.id)}" ${chosen.has(p.id) ? 'checked' : ''}> ${h(p.title || p.id)} ${vis(p)}</label>`).join('');
     for (const cb of $$('#a-pieces input')) cb.onchange = () => { cb.checked ? chosen.add(cb.value) : chosen.delete(cb.value); $('#a-count').textContent = `(${chosen.size} ticked)`; };
   };
   draw();
@@ -724,6 +808,70 @@ function viewUnsaved() {
     if (a !== 'yes') return;
     S.ops = []; S.files = {}; S.conflicts = []; S.resolutions = {}; S.dropped = [];
     await persist(); viewUnsaved();
+  };
+}
+
+// ----- site: the intro and the categories -----
+function viewSite() {
+  const doc = work();
+  const rows = [...doc.groups].sort((a, b) => a.order - b.order).map((g) => ({ id: g.id, name: g.name, hidden: !!g.hidden, count: doc.pieces.filter((p) => p.group === g.id).length }));
+  const gone = [];
+  $('#main').innerHTML = `
+  <form id="site-form" autocomplete="off">
+    <h2>intro</h2>
+    <div class="bodybox">
+      <label>the paragraph under the title (Markdown)<textarea id="s-intro" style="min-height:140px">${h(doc.site.intro)}</textarea></label>
+      <div><div class="dim">preview</div><div class="preview" id="s-intro-preview" style="min-height:140px">${renderMarkdown(doc.site.intro)}</div></div>
+    </div>
+    <h2 style="margin-top:22px">categories</h2>
+    <div id="s-groups"></div>
+    <div class="row" style="margin-top:8px"><button type="button" class="alt" id="s-add">+ add category</button></div>
+    <div class="row" style="margin-top:16px"><button class="primary" type="submit" id="s-save">save</button><span class="dim">saves straight to the site</span></div>
+  </form>`;
+  $('#s-intro').oninput = (e) => { $('#s-intro-preview').innerHTML = renderMarkdown(e.target.value); };
+  const draw = () => {
+    $('#s-groups').innerHTML = rows.map((r, i) => `
+    <div class="grow-row" data-i="${i}">
+      <span class="dim no">${String(i + 1).padStart(2, '0')}</span>
+      <input class="g-name grow" value="${h(r.name)}" aria-label="category name">
+      <button type="button" class="ghost g-up" ${i ? '' : 'disabled'} aria-label="move up">↑</button>
+      <button type="button" class="ghost g-down" ${i < rows.length - 1 ? '' : 'disabled'} aria-label="move down">↓</button>
+      <button type="button" class="sw g-vis ${r.hidden ? '' : 'on'}" aria-pressed="${!r.hidden}">${r.hidden ? 'hidden' : 'shown'}</button>
+      <button type="button" class="g-del" ${r.count ? 'disabled' : ''} title="${r.count ? `move or delete its ${r.count} piece${r.count > 1 ? 's' : ''} first` : 'delete this category'}">delete${r.count ? ` (${r.count})` : ''}</button>
+    </div>`).join('') || '<p class="dim">No categories.</p>';
+    for (const el of $$('#s-groups .grow-row')) {
+      const i = +el.dataset.i;
+      $('.g-name', el).oninput = (e) => { rows[i].name = e.target.value; };
+      $('.g-up', el).onclick = () => { [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]]; draw(); };
+      $('.g-down', el).onclick = () => { [rows[i + 1], rows[i]] = [rows[i], rows[i + 1]]; draw(); };
+      $('.g-vis', el).onclick = () => { rows[i].hidden = !rows[i].hidden; draw(); };
+      $('.g-del', el).onclick = () => { if (rows[i].id) gone.push(rows[i].id); rows.splice(i, 1); draw(); };
+    }
+  };
+  draw();
+  $('#s-add').onclick = () => { rows.push({ id: null, name: '', hidden: false, count: 0 }); draw(); const ins = $$('#s-groups .g-name'); ins[ins.length - 1].focus(); };
+  $('#site-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const ops = gone.map((id) => ({ op: 'delete', kind: 'group', id }));
+    const taken = new Set(doc.groups.map((g) => g.id));
+    rows.forEach((r, i) => {
+      const g = r.id ? M.group(doc, r.id) : null;
+      if (g) {
+        const set = {};
+        if (r.name.trim() !== g.name) set.name = r.name;
+        if (r.hidden !== !!g.hidden) set.hidden = r.hidden;
+        if (g.order !== i + 1) set.order = i + 1;
+        if (Object.keys(set).length) ops.push({ op: 'update', kind: 'group', id: g.id, set });
+      } else {
+        let id = M.slug(r.name), n = 2;
+        while (taken.has(id)) id = `${M.slug(r.name)}-${n++}`;
+        taken.add(id);
+        ops.push({ op: 'create', kind: 'group', id, set: { name: r.name, order: i + 1, hidden: r.hidden } });
+      }
+    });
+    if ($('#s-intro').value !== doc.site.intro) ops.push({ op: 'update', kind: 'site', set: { intro: $('#s-intro').value } });
+    if (!ops.length) return notice('No changes to save.');
+    if (await commitNow(ops, {}, 'Saved the intro and categories.')) viewSite();
   };
 }
 

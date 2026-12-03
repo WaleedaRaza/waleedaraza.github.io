@@ -105,6 +105,19 @@ pre.out { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(
 #modal .box { background: var(--bg); border: 1px solid var(--acc); padding: 18px; max-width: 520px; width: 100%; }
 #modal-buttons { margin-top: 16px; justify-content: flex-end; }
 
+.item-row { display: flex; align-items: stretch; border-bottom: 1px solid var(--faint); }
+.item-row .item { flex: 1 1 auto; min-width: 0; border-bottom: 0; }
+.sw { flex: 0 0 auto; min-width: 68px; border: 0; border-left: 1px solid var(--faint); color: var(--dim); font-size: 12px; padding: 0 10px; }
+.sw.on { color: var(--acc2); }
+.sw:hover { background: rgba(255,255,255,.06); color: var(--fg); }
+.seg { gap: 0; }
+.seg button { border-color: var(--faint); color: var(--dim); padding: 4px 10px; font-size: 12px; }
+.seg button.on { border-color: var(--acc); color: var(--acc); }
+.grow-row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.grow-row .no { width: 2em; }
+.grow-row .sw { border: 1px solid var(--faint); padding: 8px 10px; }
+.plink { color: var(--acc); text-decoration: underline dotted; cursor: default; }
+
 @media (max-width: 860px) {
   #top { position: static; }
   .split { grid-template-columns: minmax(0, 1fr); }
