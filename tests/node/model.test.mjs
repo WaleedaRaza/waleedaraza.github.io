@@ -116,6 +116,7 @@ test('a connection update still checks the passages it touches', () => {
   const doc = apply(small(), [{ op: 'update', kind: 'connection', id: 'lk-001', set: { ends: ['one', 'two', 'three'] } }]);
   assert.match(errorsOf(doc, [{ op: 'update', kind: 'connection', id: 'lk-001', set: { ends: ['two', 'three'] } }]).join(), /not an end/);
   assert.match(errorsOf(doc, [{ op: 'update', kind: 'connection', id: 'lk-001', set: { quotes: { one: 'words that are not there' } } }]).join(), /not found verbatim/);
+  assert.match(errorsOf(doc, [{ op: 'update', kind: 'connection', id: 'lk-001', set: { quotes: { one: 'first words', two: null } } }]).join(), /non-empty text/);
 });
 
 test('a shown piece can link to a hidden one, and a linked piece can be hidden', () => {

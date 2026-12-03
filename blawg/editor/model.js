@@ -270,7 +270,7 @@ export function applyOp(doc, op, files = {}) {
       const c = { ...clone(have), ...clone(set) };
       // only check the passages this op touches: new or changed ones, and ones whose piece is no longer an end.
       // Unchanged passages on pieces that are still ends are not re-checked.
-      const touched = Object.fromEntries(Object.entries(c.quotes || {}).filter(([pid, q]) => !eq(q, (have.quotes || {})[pid]) || !c.ends.includes(pid)));
+      const touched = Object.fromEntries(Object.entries(c.quotes || {}).filter(([pid, q]) => q !== (have.quotes || {})[pid] || !c.ends.includes(pid)));
       const qc = ('quotes' in set || 'ends' in set) ? quoteCheck(doc, { ...c, quotes: touched }) : { errors: [], warnings: [] };
       if (qc.errors.length) return { errors: qc.errors, cascaded };
       Object.assign(have, clone(set));
