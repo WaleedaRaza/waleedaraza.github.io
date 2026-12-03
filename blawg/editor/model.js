@@ -1,5 +1,5 @@
 // Blawg editor data model: the working document, changeset ops, validation, diff,
-// public/private split and the client-side privacy rules (mirrors tools/blawg/check_public.py).
+// serializing to the repo's plain files and the rules every commit must pass (the file rules of tools/blawg/check_public.py).
 // Pure functions, no DOM.
 
 export const TYPES = ['Principle', 'Question', 'Stance', 'Case study', 'Reaction', 'Log', 'Note', 'Door'];
@@ -268,8 +268,10 @@ export function applyOp(doc, op, files = {}) {
       checkConnSet(doc, set, errors, false);
       if (errors.length) return { errors, cascaded };
       const c = { ...clone(have), ...clone(set) };
-      // only check quotes this op touches (new quotes, or quotes whose end list changed)
-      const qc = ('quotes' in set || 'ends' in set) ? quoteCheck(doc, c) : { errors: [], warnings: [] };
+      // only check the passages this op touches: new or changed ones, and ones whose piece is no longer an end.
+      // Unchanged passages on pieces that are still ends are not re-checked.
+      const touched = Object.fromEntries(Object.entries(c.quotes || {}).filter(([pid, q]) => !eq(q, (have.quotes || {})[pid]) || !c.ends.includes(pid)));
+      const qc = ('quotes' in set || 'ends' in set) ? quoteCheck(doc, { ...c, quotes: touched }) : { errors: [], warnings: [] };
       if (qc.errors.length) return { errors: qc.errors, cascaded };
       Object.assign(have, clone(set));
       return { errors, cascaded, warnings: qc.warnings };
@@ -337,7 +339,7 @@ export function linkOps(doc, pieceId, body) {
     seen.add(id);
     if (doc.connections.some((c) => c.ends.includes(pieceId) && c.ends.includes(id))) continue;
     const cid = nextConnId(doc, taken); taken.push(cid);
-    ops.push({ op: 'create', kind: 'connection', id: cid, set: { ends: [pieceId, id], text: '', label: '', state: 'live', quotes: { [pieceId]: words } } });
+    ops.push({ op: 'create', kind: 'connection', id: cid, set: { ends: [pieceId, id], text: '', label: '', state: 'live', quotes: words.trim() ? { [pieceId]: words } : {} } });
   }
   for (const c of doc.connections) {
     const q = (c.quotes || {})[pieceId];
@@ -436,11 +438,10 @@ export function diff(a, b, cascaded = []) {
     for (const k of keys) if (!eq(a.art.assign[t][k], b.art.assign[t][k])) out.push({ sign: '~', kind: 'assign', id: `${t}:${k}`, label: `${t} default: ${k}`, fields: [{ f: 'art', old: a.art.assign[t][k] ?? null, new: b.art.assign[t][k] ?? null }] });
   }
   if (!eq(a.art.gallery, b.art.gallery)) out.push({ sign: '~', kind: 'assign', id: 'gallery', label: 'gallery', fields: [{ f: 'gallery', old: a.art.gallery, new: b.art.gallery }] });
-  const gf = ['name', 'order', 'hidden'];
   for (const g of b.groups) {
     const o = group(a, g.id);
-    if (!o) out.push({ sign: '+', kind: 'group', id: g.id, label: g.name, fields: fieldDiff({}, g, gf).filter((x) => !eq(x.new, false)) });
-    else { const fs = fieldDiff(o, g, gf); if (fs.length) out.push({ sign: '~', kind: 'group', id: g.id, label: g.name, fields: fs }); }
+    if (!o) out.push({ sign: '+', kind: 'group', id: g.id, label: g.name, fields: fieldDiff({}, g, GROUP_FIELDS).filter((x) => !eq(x.new, false)) });
+    else { const fs = fieldDiff(o, g, GROUP_FIELDS); if (fs.length) out.push({ sign: '~', kind: 'group', id: g.id, label: g.name, fields: fs }); }
   }
   for (const g of a.groups) if (!group(b, g.id)) out.push({ sign: '-', kind: 'group', id: g.id, label: g.name, fields: [] });
   const ia = (a.site || {}).intro || '', ib = (b.site || {}).intro || '';
@@ -456,7 +457,7 @@ export function summarize(entries, fileCount = 0) {
   return parts.join(', ') || 'no changes';
 }
 
-// ---------- public / private split ----------
+// ---------- serialize: every piece is a plain file; hidden pieces are simply not shown by the reader ----------
 // Same layout as the reader's data files (python json.dumps(indent=1, ensure_ascii=False) + newline), so diffs stay small.
 const fmt = (x) => JSON.stringify(x, null, 1) + '\n';
 
@@ -492,7 +493,7 @@ export function serialize(doc) {
   };
 }
 
-// ---------- privacy (same rules as SCHEMA.md "Privacy" / check_public.py, plus draft titles the editor knows) ----------
+// ---------- repo check: the rules every commit must pass (the file rules of tools/blawg/check_public.py) ----------
 export function pathAllowed(p) {
   return typeof p === 'string' && /^blawg\/[a-z0-9][a-z0-9/._-]*$/.test(p) && !p.includes('..') && !p.includes('//') && !p.endsWith('/');
 }
@@ -500,7 +501,7 @@ export function plainName(p) {
   if (p.startsWith('blawg/pieces/')) return /^blawg\/pieces\/[a-z0-9]+(?:-[a-z0-9]+)*\.md$/.test(p);
   if (p.startsWith('blawg/img/')) return IMG_RE.test(p);
   if (p.startsWith('blawg/art/')) return ART_IMG_RE.test(p);
-  if (p.startsWith('blawg/data/')) return /^blawg\/data\/[a-z0-9-]+\.(json|enc)$/.test(p);
+  if (p.startsWith('blawg/data/')) return /^blawg\/data\/[a-z0-9-]+\.json$/.test(p);
   return /^blawg\/[a-z0-9/_-]+(\.[a-z0-9]+)?$/.test(p);
 }
 

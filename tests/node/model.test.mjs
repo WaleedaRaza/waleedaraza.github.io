@@ -89,6 +89,35 @@ test('linkOps: one connection per linked piece, none twice, stale passages clear
   assert.deepEqual(M.linkOps(after, 'one', body), []);
 });
 
+test('linkOps: a link with blank words makes a connection with no passage, and it applies', () => {
+  const doc = small();
+  const body = 'These are the first words of one, and [ ](piece:three).';
+  const ops = M.linkOps(doc, 'one', body);
+  assert.deepEqual(ops, [{ op: 'create', kind: 'connection', id: 'lk-002', set: { ends: ['one', 'three'], text: '', label: '', state: 'live', quotes: {} } }]);
+  const after = apply(doc, [{ op: 'update', kind: 'piece', id: 'one', set: { body } }, ...ops]);
+  assert.deepEqual(after.connections.map((c) => [c.id, c.quotes]), [['lk-001', { one: 'first words' }], ['lk-002', {}]]);
+});
+
+test('linkOps: clearing a stale passage applies even when the other end is stale too', () => {
+  const doc = M.docFromFiles({
+    groups: [{ id: 'alpha', name: 'Alpha', order: 1 }],
+    pieces: [{ id: 'one', title: 'One', group: 'alpha', state: 'live', body: true }, { id: 'two', title: 'Two', group: 'alpha', state: 'live', body: true }],
+    connections: [{ id: 'lk-001', ends: ['one', 'two'], state: 'live', quotes: { one: 'first words', two: 'words two never had' } }],
+    art: null, site: null, bodies: { one: 'These are the first words of one.\n', two: 'Two says something else.\n' },
+  });
+  const body = 'One was rewritten.';
+  const ops = M.linkOps(doc, 'one', body);
+  assert.deepEqual(ops, [{ op: 'update', kind: 'connection', id: 'lk-001', set: { quotes: { two: 'words two never had' } } }]);
+  const after = apply(doc, [{ op: 'update', kind: 'piece', id: 'one', set: { body } }, ...ops]);
+  assert.deepEqual(after.connections[0].quotes, { two: 'words two never had' });
+});
+
+test('a connection update still checks the passages it touches', () => {
+  const doc = apply(small(), [{ op: 'update', kind: 'connection', id: 'lk-001', set: { ends: ['one', 'two', 'three'] } }]);
+  assert.match(errorsOf(doc, [{ op: 'update', kind: 'connection', id: 'lk-001', set: { ends: ['two', 'three'] } }]).join(), /not an end/);
+  assert.match(errorsOf(doc, [{ op: 'update', kind: 'connection', id: 'lk-001', set: { quotes: { one: 'words that are not there' } } }]).join(), /not found verbatim/);
+});
+
 test('a shown piece can link to a hidden one, and a linked piece can be hidden', () => {
   const doc = small();
   assert.deepEqual(errorsOf(doc, [{ op: 'create', kind: 'connection', id: 'lk-002', set: { ends: ['one', 'three'], state: 'live' } }]), []);
@@ -102,6 +131,7 @@ test('repo check: hidden text is allowed; bad names and orphan passages are not'
   assert.match(M.privacyCheck({ ...files, 'blawg/img/Bad Name.webp': { bytes: 10 } }).join('\n'), /not plain[\s\S]*webp/);
   assert.match(M.privacyCheck({ ...files, 'blawg/pieces/one.md': 'changed text\n' }).join('\n'), /passage anchored in "one" is not in its body/);
   assert.match(M.privacyCheck({ ...files, 'blawg/pieces/two.md': 'x\n' }).join('\n'), /has body:false/);
+  assert.match(M.privacyCheck({ ...files, 'blawg/data/drafts.enc': '{}' }).join('\n'), /not plain/);
 });
 
 test('rebase covers categories and the intro', () => {
