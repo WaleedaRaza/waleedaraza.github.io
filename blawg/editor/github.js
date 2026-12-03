@@ -58,7 +58,7 @@ export class GitHub {
 
 const WATCH = (p) => p.startsWith('blawg/') || p.startsWith('assets/ascii/');
 
-// Read the blawg/ state at a branch. Returns {branch, head, tree, shas:{path:sha}, json:{...}, bodies:{id:text}, draftsEnv, files:[...]}
+// Read the blawg/ state at a branch. Returns {branch, head, tree, shas:{path:sha}, json:{...}, bodies:{id:text}, files:[...]}
 export async function loadSnapshot(gh, branch) {
   const head = await gh.getRef(branch);
   if (!head) return null;
@@ -72,14 +72,14 @@ export async function loadSnapshot(gh, branch) {
     connections: await readJSON('blawg/data/connections.json', []),
     art: await readJSON('blawg/data/art.json', null),
     groups: await readJSON('blawg/data/groups.json', []),
+    site: await readJSON('blawg/data/site.json', null),
   };
-  const draftsEnv = await readJSON('blawg/data/drafts.enc', null);
   const bodies = {};
   for (const p of json.pieces) {
     const path = `blawg/pieces/${p.id}.md`;
     if (p.body && shas[path]) bodies[p.id] = await gh.getText(shas[path]);
   }
-  return { branch, head, tree: commit.tree.sha, shas, json, bodies, draftsEnv, files: Object.keys(shas) };
+  return { branch, head, tree: commit.tree.sha, shas, json, bodies, files: Object.keys(shas) };
 }
 
 // Tracked paths: if any of these differ between two snapshots, the remote changed under us.

@@ -22,7 +22,7 @@ export function randomBytes(n) { return crypto.getRandomValues(new Uint8Array(n)
 
 function concat(a, b) { const u = new Uint8Array(a.length + b.length); u.set(a, 0); u.set(b, a.length); return u; }
 
-// Token-vault salt input: random salt + the username, so a wrong username derives a different key.
+// Token-vault salt input: random salt + a fixed name.
 export function vaultSalt(randomSalt, username) {
   return concat(randomSalt, utf8('\u0000blawg-vault\u0000' + username));
 }
@@ -50,6 +50,7 @@ export async function decryptJSON(key, iv, ct) { return JSON.parse(fromUtf8(awai
 // ---- token vault (localStorage) ----
 export const VAULT_KEY = 'blawg.editor.vault';
 export const PENDING_KEY = 'blawg.editor.pending';
+export const TYPING_KEY = 'blawg.editor.typing';
 
 export async function createVault(username, password, secret) {
   const salt = randomBytes(16);
@@ -63,27 +64,6 @@ export async function openVault(env, username, password) {
   const key = await deriveKey(password, vaultSalt(unb64(env.salt), username), env.iter);
   let secret;
   try { secret = await decryptJSON(key, env.iv, env.ct); }
-  catch (e) { throw new Error('Wrong username or password. Nothing was decrypted.'); }
+  catch (e) { throw new Error('Wrong password. Nothing was decrypted.'); }
   return { key, secret };
-}
-export async function resealVault(env, key, secret) {
-  const { iv, ct } = await encryptJSON(key, secret);
-  return { ...env, iv, ct };
-}
-
-// ---- drafts.enc ----
-// Key derives from the password alone with the file's own random salt (separate from the vault salt),
-// so drafts open on any device with the same password.
-export async function draftsKey(password, saltB64, iter = ITER) {
-  const salt = saltB64 ? unb64(saltB64) : randomBytes(16);
-  const key = await deriveKey(password, salt, iter);
-  return { key, salt: b64(salt) };
-}
-export async function sealDrafts(key, saltB64, plain) {
-  const { iv, ct } = await encryptJSON(key, plain);
-  return { v: 1, kdf: 'PBKDF2-SHA256', iter: ITER, salt: saltB64, iv, ct };
-}
-export async function openDrafts(key, env) {
-  try { return await decryptJSON(key, env.iv, env.ct); }
-  catch (e) { throw new Error('drafts.enc could not be opened with this password.'); }
 }

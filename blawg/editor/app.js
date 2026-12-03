@@ -1,5 +1,4 @@
-// Blawg editor UI. Edits text; never writes any. All changes are changeset ops that stack up
-// (encrypted on this device) until Publish makes one commit.
+// Blawg editor UI. Every Save applies the change and makes one commit to main. A change GitHub did not take stays in this browser, encrypted, under "unsaved".
 import * as C from './crypto.js';
 import * as M from './model.js';
 import { renderMarkdown } from './markdown.js';
@@ -11,9 +10,12 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const h = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const short = (v, n = 90) => { const s = typeof v === 'string' ? v : JSON.stringify(v ?? null); return s.length > n ? s.slice(0, n) + '…' : s; };
 
+const VAULT_NAME = 'blawg';   // the vault is keyed on the password and this fixed name; there is no username
+const BRANCH = 'main';
+
 const S = {
   // in-memory only; wiped by signOut()
-  vaultEnv: null, key: null, secret: null, gh: null, draftsKey: null, draftsSalt: null, draftsBroken: false,
+  vaultEnv: null, key: null, secret: null, gh: null, pf: 'all', saving: false,
   snap: null, base: M.emptyDoc(), ops: [], files: {}, readOnly: false, source: '',
   view: 'pieces', sel: null, connSel: null, artSel: null, q: '', cq: '', aq: '',
   importing: null, resolutions: {}, conflicts: [], dropped: [], lastCommit: null,
@@ -54,13 +56,11 @@ function readVault() {
 }
 function showSignIn(msg = '', err = true) {
   $('#top').hidden = true; notice('');
-  const env = readVault();
-  const first = !env;
+  const first = !readVault();
   $('#main').innerHTML = `
   <form class="signin" id="signin-form" autocomplete="off">
     <h1>blawg <span class="acc">/ edit</span></h1>
-    <p class="lead">${first ? 'First time on this device: choose a username and password, and paste your GitHub key once. The key is stored here only encrypted with your password.' : 'Sign in to unlock your GitHub key on this device.'}</p>
-    <label>username<input id="si-user" name="username" autocomplete="username" required></label>
+    <p class="lead">${first ? 'First time in this browser: choose a password and paste your GitHub token once. The token is stored here only, encrypted with your password.' : 'Enter your password.'}</p>
     <label>password<input id="si-pass" type="password" autocomplete="${first ? 'new-password' : 'current-password'}" required></label>
     ${first ? `
     <label>password again<input id="si-pass2" type="password" autocomplete="new-password" required></label>
@@ -68,111 +68,93 @@ function showSignIn(msg = '', err = true) {
     <div class="grid2">
       <label>owner<input id="si-owner" value="WaleedaRaza" required></label>
       <label>repo<input id="si-repo" value="waleedaraza.github.io" required></label>
-      <label>base branch<input id="si-base" value="main" required></label>
-      <label>publish to branch<input id="si-target" value="blawg-review" required></label>
     </div>` : ''}
     <div id="si-msg" class="${err ? 'err' : 'ok'}">${h(msg)}</div>
     <div class="row" style="margin-top:12px">
       <button class="primary" id="si-go" type="submit">${first ? 'save and sign in' : 'sign in'}</button>
-      ${first ? '' : '<button type="button" class="ghost" id="forget">forget this device</button>'}
+      ${first ? '' : '<button type="button" class="ghost" id="forget">forgot password</button>'}
     </div>
   </form>`;
-  $('#si-user').focus();
+  $('#si-pass').focus();
   $('#signin-form').onsubmit = (e) => { e.preventDefault(); first ? firstRun() : signIn(); };
   const f = $('#forget'); if (f) f.onclick = forgetDevice;
 }
 
 async function firstRun() {
-  const user = $('#si-user').value.trim(), pass = $('#si-pass').value, pass2 = $('#si-pass2').value;
+  const pass = $('#si-pass').value, pass2 = $('#si-pass2').value;
   const token = $('#si-token').value.trim();
   const msg = $('#si-msg');
   msg.className = 'err';
-  if (!user || !pass) return (msg.textContent = 'Username and password are needed.');
-  if (pass.length < 10) return (msg.textContent = 'Use a password of at least 10 characters.');
+  if (pass.length < 6) return (msg.textContent = 'Use a password of at least 6 characters.');
   if (pass !== pass2) return (msg.textContent = 'The two passwords differ.');
   if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(token)) return (msg.textContent = 'That does not look like a GitHub token (github_pat_...).');
-  const secret = { v: 1, token, owner: $('#si-owner').value.trim(), repo: $('#si-repo').value.trim(), base: $('#si-base').value.trim(), target: $('#si-target').value.trim() || 'blawg-review', allowMain: false };
-  msg.className = 'ok'; msg.textContent = 'Checking the key with GitHub…';
+  const secret = { v: 2, token, owner: $('#si-owner').value.trim(), repo: $('#si-repo').value.trim() };
+  msg.className = 'ok'; msg.textContent = 'Checking the token with GitHub…';
   const gh = new GitHub(secret);
   try { await gh.repoInfo(); }
   catch (e) {
-    if (e.status) { msg.className = 'err'; msg.textContent = `GitHub refused the key or repo: ${e.message}`; return; }
-    // unreachable: save anyway, it is checked again on publish
+    if (e.status) { msg.className = 'err'; msg.textContent = `GitHub refused the token or repo: ${e.message}`; return; }
+    // unreachable: save anyway, it is checked again on the first save
   }
-  msg.textContent = 'Encrypting the key…';
-  const { env, key } = await C.createVault(user, pass, secret);
+  msg.textContent = 'Encrypting the token…';
+  const { env, key } = await C.createVault(VAULT_NAME, pass, secret);
   localStorage.setItem(C.VAULT_KEY, JSON.stringify(env));
   S.vaultEnv = env; S.key = key; S.secret = secret;
-  await afterUnlock(pass);
+  await afterUnlock();
 }
 
 async function signIn() {
-  const user = $('#si-user').value.trim(), pass = $('#si-pass').value;
+  const pass = $('#si-pass').value;
   const msg = $('#si-msg');
   msg.className = 'ok'; msg.textContent = 'Unlocking…';
   $('#si-go').disabled = true;
   try {
-    const { key, secret } = await C.openVault(readVault(), user, pass);
+    const { key, secret } = await C.openVault(readVault(), VAULT_NAME, pass);
     S.vaultEnv = readVault(); S.key = key; S.secret = secret;
   } catch (e) {
     $('#si-pass').value = '';
-    msg.className = 'err'; msg.textContent = e.message; $('#si-go').disabled = false; return;
+    msg.className = 'err'; msg.textContent = e.message + ' If you cannot remember it, use "forgot password".'; $('#si-go').disabled = false; return;
   }
-  await afterUnlock(pass);
+  await afterUnlock();
 }
 
-async function afterUnlock(password) {
+async function afterUnlock() {
   S.gh = new GitHub(S.secret);
   $('#main').innerHTML = '<p class="dim">Loading the blog files…</p>';
-  await load(password);
-  password = null;
+  await load();
   $('#top').hidden = false;
   go(S.view);
 }
 
 function signOut(msg = 'Signed out. Keys wiped from memory.') {
   if (S.gh) S.gh.wipe();
-  Object.assign(S, { key: null, secret: null, gh: null, draftsKey: null, draftsSalt: null, vaultEnv: null, snap: null, base: M.emptyDoc(), ops: [], files: {}, importing: null, conflicts: [], resolutions: {}, dropped: [] });
+  Object.assign(S, { key: null, secret: null, gh: null, vaultEnv: null, snap: null, base: M.emptyDoc(), ops: [], files: {}, importing: null, conflicts: [], resolutions: {}, dropped: [] });
   invalidate();
   showSignIn(msg, false);
 }
 
 async function forgetDevice() {
-  const a = await modal('<h2>Forget this device?</h2><p>This deletes the encrypted GitHub key and any unsaved changes stored on this device. Published work is not touched.</p>',
-    [{ label: 'cancel', value: 'no', cls: 'ghost' }, { label: 'forget this device', value: 'yes' }]);
+  const a = await modal('<h2>Reset this browser?</h2><p>This deletes the saved GitHub token and any unsaved changes stored in this browser. Nothing on GitHub is touched. You will choose a new password and paste a GitHub token again.</p>',
+    [{ label: 'cancel', value: 'no', cls: 'ghost' }, { label: 'reset this browser', value: 'yes' }]);
   if (a !== 'yes') return;
   for (const k of Object.keys(localStorage)) if (k.startsWith('blawg.editor.')) localStorage.removeItem(k);
-  signOut('This device is forgotten. Nothing of yours is stored here now.');
+  signOut('This browser is reset. Nothing of yours is stored here now.');
 }
 
 // ---------- loading ----------
-async function openDraftsFor(env, password) {
-  if (!env) {
-    if (!S.draftsKey) { const d = await C.draftsKey(password); S.draftsKey = d.key; S.draftsSalt = d.salt; }
-    return null;
-  }
-  if (!S.draftsKey || S.draftsSalt !== env.salt) {
-    if (!password) throw new Error('drafts.enc was re-keyed elsewhere; sign in again.');
-    const d = await C.draftsKey(password, env.salt, env.iter); S.draftsKey = d.key; S.draftsSalt = d.salt;
-  }
-  return C.openDrafts(S.draftsKey, env);
-}
-
-async function docFromSnap(snap, password) {
-  const drafts = await openDraftsFor(snap.draftsEnv, password);
-  const d = M.docFromFiles({ ...snap.json, bodies: snap.bodies, drafts });
+function docFromSnap(snap) {
+  const d = M.docFromFiles({ ...snap.json, bodies: snap.bodies });
   d._knownFiles = snap.files;
   return d;
 }
 
-async function load(password) {
-  S.readOnly = false; S.draftsBroken = false; S.source = '';
+async function load() {
+  S.readOnly = false; S.source = '';
   let snap = null;
   try {
-    snap = await loadSnapshot(S.gh, S.secret.target);
-    if (!snap) snap = await loadSnapshot(S.gh, S.secret.base);
-    if (!snap) throw new Error(`Neither branch "${S.secret.target}" nor "${S.secret.base}" exists.`);
-    S.source = `github ${S.secret.owner}/${S.secret.repo}@${snap.branch}`;
+    snap = await loadSnapshot(S.gh, BRANCH);
+    if (!snap) throw new Error(`Branch "${BRANCH}" does not exist.`);
+    S.source = `github ${S.secret.owner}/${S.secret.repo}@${BRANCH}`;
   } catch (e) {
     // offline / blocked: read the files this page is served with, read-only
     S.readOnly = true;
@@ -180,13 +162,7 @@ async function load(password) {
     S.source = 'this site (read-only: ' + e.message + ')';
   }
   S.snap = snap;
-  try { S.base = await docFromSnap(snap, password); }
-  catch (e) {
-    S.draftsBroken = true; S.readOnly = true;
-    S.base = M.docFromFiles({ ...snap.json, bodies: snap.bodies });
-    S.base._knownFiles = snap.files;
-    notice(e.message + ' Publishing is blocked so drafts are not overwritten.', true);
-  }
+  S.base = docFromSnap(snap);
   await restorePending();
   invalidate();
 }
@@ -196,12 +172,12 @@ async function loadSameOrigin() {
     try { const r = await fetch(new URL(p, location.href), { cache: 'no-store' }); if (!r.ok) return dflt; return await r.json(); }
     catch (e) { return dflt; }
   };
-  const json = { pieces: await get('data/pieces.json', []), connections: await get('data/connections.json', []), art: await get('data/art.json', null), groups: await get('data/groups.json', []) };
+  const json = { pieces: await get('data/pieces.json', []), connections: await get('data/connections.json', []), art: await get('data/art.json', null), groups: await get('data/groups.json', []), site: await get('data/site.json', null) };
   const bodies = {};
   for (const p of json.pieces) if (p.body) {
     try { const r = await fetch(new URL(`pieces/${p.id}.md`, location.href)); if (r.ok) bodies[p.id] = await r.text(); } catch (e) { /* skip */ }
   }
-  return { branch: '(site)', head: null, tree: null, shas: {}, json, bodies, draftsEnv: null, files: [] };
+  return { branch: '(site)', head: null, tree: null, shas: {}, json, bodies, files: [] };
 }
 
 // ---------- pending (encrypted, this device) ----------
@@ -212,7 +188,7 @@ async function persist() {
   const base = M.clone(S.base);
   const { iv, ct } = await C.encryptJSON(S.key, { v: 1, ops: S.ops, files: S.files, base, baseShas: S.snap.shas, baseFiles: S.snap.files, branch: S.snap.branch });
   try { localStorage.setItem(C.PENDING_KEY, JSON.stringify({ v: 1, iv, ct })); }
-  catch (e) { notice('Could not store unsaved changes on this device (storage full?). Publish soon.', true); }
+  catch (e) { notice('Could not store unsaved changes in this browser (storage full?). Save soon.', true); }
 }
 async function restorePending() {
   let env = null;
@@ -241,15 +217,17 @@ async function addOps(ops, files = {}) {
 function updateBadge() {
   const n = M.diff(S.base, work()).length + Object.keys(S.files).length;
   const b = $('#pending-count'); b.textContent = n; b.className = 'badge' + (n ? '' : ' zero');
-  $('#branch-note').textContent = S.source + (S.readOnly ? '' : ` → ${S.secret?.target}`);
+  $('#branch-note').textContent = S.source;
+  if (!S.saving) $('#save-state').textContent = n ? `${n} unsaved` : 'saved';
 }
+function saving(on) { S.saving = on; if (on) $('#save-state').textContent = 'saving…'; else updateBadge(); }
 
 // ---------- views ----------
 function go(view) {
   S.view = view;
   for (const b of $$('#tabs button')) b.classList.toggle('on', b.dataset.view === view);
   updateBadge();
-  ({ pieces: viewPieces, connections: viewConnections, art: viewArt, import: viewImport, publish: viewPublish, settings: viewSettings })[view]();
+  ({ pieces: viewPieces, connections: viewConnections, art: viewArt, import: viewImport, unsaved: viewUnsaved, settings: viewSettings })[view]();
 }
 
 const typeOpts = (sel) => `<option value="">(none)</option>` + M.TYPES.map((t) => `<option ${t === sel ? 'selected' : ''}>${h(t)}</option>`).join('');
@@ -400,7 +378,7 @@ function connForm(doc) {
       <label>label <span class="dim">(optional)</span><input id="c-label" value="${h(c.label)}"></label>
       <label>state<select id="c-state">${stateOpts(M.CONN_STATES, c.state)}</select></label>
     </div>
-    <div class="row"><button class="primary" type="submit" id="c-save">${isNew ? 'create connection' : 'keep changes'}</button>${isNew ? '' : '<button type="button" id="c-delete">delete connection</button>'}</div>
+    <div class="row"><button class="primary" type="submit" id="c-save">${isNew ? 'create connection' : 'save'}</button>${isNew ? '' : '<button type="button" id="c-delete">delete connection</button>'}</div>
   </form>`;
   const drawEnds = () => {
     $('#c-ends').innerHTML = ends.map((e) => `<span class="chip">${h(M.piece(doc, e)?.title || e)}<button type="button" data-id="${h(e)}" aria-label="remove">×</button></span>`).join('') || '<span class="dim">none yet</span>';
@@ -452,19 +430,19 @@ function connForm(doc) {
     if (set.quotes === undefined) Reflect.deleteProperty(set, 'quotes');
     if (isNew) {
       const id = M.nextConnId(doc);
-      if (await addOps([{ op: 'create', kind: 'connection', id, set }])) { S.connSel = id; notice(`Created ${id} (unsaved).`); viewConnections(); }
+      if (await commitNow([{ op: 'create', kind: 'connection', id, set }], {}, `Saved ${id}.`)) { S.connSel = id; viewConnections(); }
       return;
     }
     const changed = {};
     for (const [k, v] of Object.entries(set)) if (!M.eq(k === 'quotes' ? (c.quotes || {}) : c[k], v)) changed[k] = v;
-    if (!Object.keys(changed).length) return notice('No changes to keep.');
-    if (await addOps([{ op: 'update', kind: 'connection', id: c.id, set: changed }])) { notice(`Kept changes to ${c.id} (unsaved).`); viewConnections(); }
+    if (!Object.keys(changed).length) return notice('No changes to save.');
+    if (await commitNow([{ op: 'update', kind: 'connection', id: c.id, set: changed }], {}, `Saved ${c.id}.`)) viewConnections();
   };
   const del = $('#c-delete');
   if (del) del.onclick = async () => {
     const a = await modal(`<h2>Delete connection ${h(c.id)}?</h2><p>${c.ends.map((e) => h(M.piece(doc, e)?.title || e)).join(' ⇄ ')}</p>`, [{ label: 'cancel', value: 'no', cls: 'ghost' }, { label: 'delete', value: 'yes' }]);
     if (a !== 'yes') return;
-    if (await addOps([{ op: 'delete', kind: 'connection', id: c.id }])) { S.connSel = null; viewConnections(); }
+    if (await commitNow([{ op: 'delete', kind: 'connection', id: c.id }], {}, `Deleted ${c.id}.`)) { S.connSel = null; viewConnections(); }
   };
 }
 
@@ -507,13 +485,13 @@ function viewArt() {
     const name = $('#a-name').value.trim() || prepared.path;
     const id = uniqueArtId(doc, M.slug(name));
     const b = C.b64(prepared.bytes);
-    if (await addOps([{ op: 'create', kind: 'art', id, set: { name, kind: 'img', src: prepared.path } }], { [prepared.path]: b })) { S.artSel = id; notice(`Added ${prepared.path} to the library (unsaved).`); viewArt(); }
+    if (await commitNow([{ op: 'create', kind: 'art', id, set: { name, kind: 'img', src: prepared.path } }], { [prepared.path]: b }, `Saved ${prepared.path}.`)) { S.artSel = id; viewArt(); }
   };
   $('#a-add-file').onclick = async () => {
     const src = $('#a-ascii').value; if (!src) return;
     const base = src.split('/').pop().replace(/\.[a-z]+$/, '');
     const id = uniqueArtId(doc, base);
-    if (await addOps([{ op: 'create', kind: 'art', id, set: { name: base.replace(/-/g, ' '), kind: src.endsWith('.js') ? 'ascii' : 'img', src } }])) { S.artSel = id; viewArt(); }
+    if (await commitNow([{ op: 'create', kind: 'art', id, set: { name: base.replace(/-/g, ' '), kind: src.endsWith('.js') ? 'ascii' : 'img', src } }], {}, 'Saved.')) { S.artSel = id; viewArt(); }
   };
   artForm(doc);
 }
@@ -535,7 +513,7 @@ function artForm(doc) {
   <h3>group art</h3>
   <div class="grid4" id="a-groups">${doc.groups.map((g) => `<label><input type="checkbox" value="${h(g.id)}" ${doc.art.assign.group[g.id] === a.id ? 'checked' : ''}> ${h(g.name)}</label>`).join('') || '<span class="dim">no groups</span>'}</div>
   <label><input type="checkbox" id="a-gallery" ${doc.art.gallery.includes(a.id) ? 'checked' : ''}> in the public gallery</label>
-  <div class="row"><button class="primary" id="a-apply">keep assignments</button><button id="a-delete">remove from library</button></div>`;
+  <div class="row"><button class="primary" id="a-apply">save assignments</button><button id="a-delete">remove from library</button></div>`;
   const draw = () => {
     const q = M.norm(S.aq);
     $('#a-pieces').innerHTML = doc.pieces.filter((p) => !q || M.norm(p.title + ' ' + p.id).includes(q)).map((p) => `<label><input type="checkbox" value="${h(p.id)}" ${chosen.has(p.id) ? 'checked' : ''}> ${h(p.title || p.id)} ${st(p.state)}</label>`).join('');
@@ -562,12 +540,12 @@ function artForm(doc) {
     const inG = doc.art.gallery.includes(a.id), wantG = $('#a-gallery').checked;
     if (inG !== wantG) ops.push({ op: 'assign', kind: 'art', target: 'gallery', key: '', art: wantG ? [...doc.art.gallery, a.id] : doc.art.gallery.filter((x) => x !== a.id) });
     if (!ops.length) return notice('No assignment changes.');
-    if (await addOps(ops)) { notice(`Kept ${ops.length} assignment change(s) (unsaved).`); viewArt(); }
+    if (await commitNow(ops, {}, `Saved ${ops.length} assignment change(s).`)) viewArt();
   };
   $('#a-delete').onclick = async () => {
     const n = doc.pieces.filter((p) => p.art.includes(a.id)).length;
     const ans = await modal(`<h2>Remove “${h(a.name)}” from the library?</h2><p>It is unassigned from ${n} essays and every default. The file stays in the repo.</p>`, [{ label: 'cancel', value: 'no', cls: 'ghost' }, { label: 'remove', value: 'yes' }]);
-    if (ans === 'yes' && await addOps([{ op: 'delete', kind: 'art', id: a.id }])) { S.artSel = null; viewArt(); }
+    if (ans === 'yes' && await commitNow([{ op: 'delete', kind: 'art', id: a.id }], {}, 'Removed from the library.')) { S.artSel = null; viewArt(); }
   };
 }
 
@@ -626,7 +604,7 @@ function viewImport() {
       <div class="row"><button class="primary" id="i-accept" ${nerr ? 'disabled' : ''}>accept into unsaved changes</button><button class="ghost" id="i-discard">discard</button></div>`;
     $('#i-accept').onclick = async () => {
       if (!S.importing) return;
-      if (await addOps(S.importing.ops, S.importing.files)) { S.importing = null; notice(`Imported ${ops.length} op(s) into unsaved changes.`); go('publish'); }
+      if (await addOps(S.importing.ops, S.importing.files)) { S.importing = null; notice(`Imported ${ops.length} op(s) into unsaved changes.`); go('unsaved'); }
     };
     $('#i-discard').onclick = () => { S.importing = null; out.innerHTML = ''; $('#i-text').value = ''; };
   };
@@ -659,79 +637,23 @@ async function buildCommit(doc, remoteShas) {
   const deletes = Object.keys(remoteShas).filter((p) => /^blawg\/pieces\/.+\.md$/.test(p) && !(p.slice(13, -3) in ser.md));
   const referenced = new Set([...doc.pieces.map((p) => p.img), ...doc.art.library.map((a) => a.src)]);
   for (const [p, b] of Object.entries(S.files)) if (referenced.has(p)) { writes[p] = C.unb64(b); checkFiles[p] = { bytes: writes[p].length }; }
-  const draftsEnv = await C.sealDrafts(S.draftsKey, S.draftsSalt, ser.drafts);
-  writes[M.PATHS.drafts] = JSON.stringify(draftsEnv) + '\n';
-  checkFiles[M.PATHS.drafts] = writes[M.PATHS.drafts];
   return { writes, deletes, checkFiles };
 }
 
-function commitMessage(entries, nfiles) { return `blawg editor: publish (${M.summarize(entries, nfiles)})`; }
+function commitMessage(entries, nfiles) { return `blawg editor: save (${M.summarize(entries, nfiles)})`; }
 
-function viewPublish() {
-  const doc = work();
-  const entries = M.diff(S.base, doc, workCache.results.flatMap((r) => r.cascaded));
-  const nfiles = Object.keys(S.files).length;
-  const target = S.secret.target;
-  const isMain = target === 'main';
-  const ser = M.serialize(doc);
-  const pre = {};
-  Object.assign(pre, ser.text);
-  for (const [id, t] of Object.entries(ser.md)) pre[M.PATHS.md(id)] = t;
-  for (const [p, b] of Object.entries(S.files)) pre[p] = { bytes: Math.floor(b.length * 0.75) };
-  const priv = M.privacyCheck(pre, doc, [commitMessage(entries, nfiles)]);
-  const invalid = workCache.errorCount;
-  $('#main').innerHTML = `
-  <h2>publish</h2>
-  <p>${entries.length + nfiles ? `<b>${h(M.summarize(entries, nfiles))}</b>` : 'No unsaved changes.'}</p>
-  <p class="dim">One commit to <span class="acc2">${h(S.secret.owner)}/${h(S.secret.repo)}</span> branch <b class="acc" id="pub-target">${h(target)}</b>${target !== S.secret.base ? ` (made from ${h(S.secret.base)} if it does not exist yet)` : ''}. Only files under blawg/ are written. Drafts go only into drafts.enc, encrypted.</p>
-  ${S.dropped.length ? `<div class="errbox">${S.dropped.map((d) => h(d.why)).join('\n')} (these changes were dropped)</div>` : ''}
-  <div class="diff" id="pub-diff">${renderDiff(entries, doc)}${Object.keys(S.files).map((p) => `<div class="e"><span class="sgn s-plus">+</span>file ${h(p)} <span class="dim">${Math.round(S.files[p].length * 0.75 / 1024)}KB</span></div>`).join('')}</div>
-  ${S.conflicts.length ? `<div id="pub-conflicts"><h3>both sides changed these fields</h3><p class="dim">The files changed on GitHub since you loaded them. Everything else was re-applied on top. Pick a side for each:</p>${S.conflicts.map((c) => `
-    <div class="conflict" data-key="${h(c.key)}"><b>${h(c.kind)} ${h(c.id)}</b> · ${h(c.field)}
-      <label><input type="radio" name="cf-${h(c.key)}" value="mine" ${S.resolutions[c.key] === 'mine' ? 'checked' : ''}> mine: ${h(short(c.mine, 200))}</label>
-      <label><input type="radio" name="cf-${h(c.key)}" value="theirs" ${S.resolutions[c.key] === 'theirs' ? 'checked' : ''}> theirs: ${h(short(c.theirs, 200))}</label></div>`).join('')}</div>` : ''}
-  ${priv.length ? `<div class="errbox" id="pub-privacy"><b>Blocked by the privacy check:</b>\n${priv.map(h).join('\n')}</div>` : (entries.length + nfiles ? '<div class="okbox" id="pub-privacy-ok">privacy check passes</div>' : '')}
-  ${invalid ? `<div class="errbox">${invalid} unsaved change(s) no longer apply; discard and redo them.</div>` : ''}
-  ${S.readOnly ? `<div class="errbox">Read-only: ${h(S.draftsBroken ? 'drafts.enc did not open with this password.' : 'GitHub is not reachable from this browser.')}</div>` : ''}
-  ${isMain ? `<div class="conflict"><b>Publishing to main</b> puts this live on the site. ${S.secret.allowMain ? '' : '<span class="err">Commits to main are switched off in settings.</span>'}<label>type <b>main</b> to confirm<input id="pub-main" autocomplete="off"></label></div>` : ''}
-  <div class="row"><button class="primary" id="pub-go" ${(!entries.length && !nfiles) || priv.length || S.readOnly || invalid ? 'disabled' : ''}>publish one commit</button>
-  <button class="ghost" id="pub-discard" ${entries.length + nfiles ? '' : 'disabled'}>discard all unsaved changes</button></div>
-  <div id="pub-result">${S.lastCommit ? `<div class="okbox" id="pub-ok">Published commit ${h(S.lastCommit.sha.slice(0, 7))} to ${h(S.lastCommit.branch)}.</div>` : ''}</div>`;
-  for (const r of $$('#pub-conflicts input[type=radio]')) r.onchange = () => { S.resolutions[r.name.slice(3)] = r.value; };
-  $('#pub-go').onclick = () => publish();
-  $('#pub-discard').onclick = async () => {
-    const a = await modal(`<h2>Discard all unsaved changes?</h2><p>${h(M.summarize(entries, nfiles))}</p>`, [{ label: 'cancel', value: 'no', cls: 'ghost' }, { label: 'discard', value: 'yes' }]);
-    if (a !== 'yes') return;
-    S.ops = []; S.files = {}; S.conflicts = []; S.resolutions = {}; S.dropped = [];
-    await persist(); viewPublish();
-  };
-}
-
-async function publish(retry = 0) {
-  const res = $('#pub-result');
-  const say = (m, err) => { res.innerHTML = `<div class="${err ? 'errbox' : 'okbox'}" id="${err ? 'pub-err' : 'pub-status'}">${h(m)}</div>`; };
-  const target = S.secret.target;
-  if (target === 'main') {
-    if (!S.secret.allowMain) return say('Commits to main are off. Turn them on in settings first.', true);
-    if (($('#pub-main')?.value || '').trim() !== 'main') return say('Type the word main to confirm publishing to main.', true);
-  }
-  if (S.conflicts.length && S.conflicts.some((c) => !S.resolutions[c.key])) return say('Pick mine or theirs for every field both sides changed.', true);
-  $('#pub-go').disabled = true;
+// One commit to main holding every unsaved change.
+// Resolves {ok:true, sha} | {ok:false, conflicts:true} | {ok:false, blocked:[reasons]} | {ok:false, error}
+async function pushToMain(retry = 0) {
+  if (S.readOnly) return { ok: false, error: 'GitHub is not reachable from this browser.' };
+  if (S.conflicts.length && S.conflicts.some((c) => !S.resolutions[c.key])) return { ok: false, conflicts: true };
   try {
-    say('Checking GitHub for changes since you loaded…');
-    let head = await S.gh.getRef(target), exists = !!head;
-    const readBranch = exists ? target : S.secret.base;
-    const remote = await loadSnapshot(S.gh, readBranch);
-    if (!remote) throw new Error(`Base branch "${S.secret.base}" does not exist.`);
-    head = remote.head;
-    if (changedPaths(S.snap.shas, remote.shas).length || (S.snap.branch !== remote.branch && S.snap.branch !== '(site)')) {
-      const newBase = await docFromSnap(remote, null);
+    const remote = await loadSnapshot(S.gh, BRANCH);
+    if (!remote) throw new Error(`Branch "${BRANCH}" does not exist.`);
+    if (changedPaths(S.snap.shas, remote.shas).length) {
+      const newBase = docFromSnap(remote);
       const rb = M.rebase(S.base, newBase, S.ops, S.resolutions);
-      if (rb.conflicts.length) {
-        S.conflicts = rb.conflicts; viewPublish();
-        $('#pub-result').innerHTML = '<div class="errbox" id="pub-err">The files changed on GitHub. Your other changes were re-applied; pick a side for the fields above, then publish again.</div>';
-        return;
-      }
+      if (rb.conflicts.length) { S.conflicts = rb.conflicts; return { ok: false, conflicts: true }; }
       S.base = newBase; S.ops = rb.ops; S.dropped = rb.dropped; S.snap = remote; S.conflicts = []; S.resolutions = {};
       await persist();
     }
@@ -739,52 +661,82 @@ async function publish(retry = 0) {
     if (workCache.errorCount) throw new Error('Some unsaved changes no longer apply to the current files.');
     const entries = M.diff(S.base, doc);
     const nfiles = Object.keys(S.files).length;
-    const message = commitMessage(entries, nfiles);
+    if (!entries.length && !nfiles) { S.ops = []; await persist(); return { ok: true, sha: null }; }
     const { writes, deletes, checkFiles } = await buildCommit(doc, remote.shas);
-    const priv = M.privacyCheck(checkFiles, doc, [message]);
-    if (priv.length) { viewPublish(); return; }
-    say('Writing one commit…');
-    const sha = await commitFiles(S.gh, { branch: target, head, baseTree: remote.tree, writes, deletes, message, create: !exists });
-    if (!exists) { /* branch created by commitFiles */ }
-    S.lastCommit = { sha, branch: target };
+    const blocked = M.privacyCheck(checkFiles);
+    if (blocked.length) return { ok: false, blocked };
+    const sha = await commitFiles(S.gh, { branch: BRANCH, head: remote.head, baseTree: remote.tree, writes, deletes, message: commitMessage(entries, nfiles) });
+    S.lastCommit = { sha, branch: BRANCH };
     S.ops = []; S.files = {}; S.dropped = [];
-    const fresh = await loadSnapshot(S.gh, target);
-    S.snap = fresh; S.base = await docFromSnap(fresh, null);
+    const fresh = await loadSnapshot(S.gh, BRANCH);
+    S.snap = fresh; S.base = docFromSnap(fresh);
     await persist();
-    viewPublish();
+    return { ok: true, sha };
   } catch (e) {
-    if (e.status === 422 && retry < 1) return publish(retry + 1); // ref moved under us: re-check once
-    say(e.message, true);
-    const b = $('#pub-go'); if (b) b.disabled = false;
+    if (e.status === 422 && retry < 1) return pushToMain(retry + 1); // ref moved under us: re-check once
+    return { ok: false, error: e.message };
   }
+}
+
+// Apply ops in this browser, then push them. Resolves false only when validation refused the ops.
+async function commitNow(ops, files = {}, okMsg = 'Saved.') {
+  if (!(await addOps(ops, files))) return false;
+  S.warn = '';
+  saving(true);
+  const r = await pushToMain();
+  saving(false);
+  if (r.ok) notice(okMsg);
+  else if (r.conflicts) notice('Not saved yet: the files changed on GitHub since you loaded them. Open "unsaved" and pick a side for each field.', true);
+  else if (r.blocked) notice('Not saved: ' + r.blocked.join('; '), true);
+  else notice(`Not saved to GitHub: ${r.error} Your change is kept in this browser; open "unsaved" to retry.`, true);
+  return true;
+}
+
+function viewUnsaved() {
+  const doc = work();
+  const entries = M.diff(S.base, doc, workCache.results.flatMap((r) => r.cascaded));
+  const nfiles = Object.keys(S.files).length;
+  const invalid = workCache.errorCount;
+  $('#main').innerHTML = `
+  <h2>unsaved</h2>
+  <p>${entries.length + nfiles ? `<b>${h(M.summarize(entries, nfiles))}</b>` : 'No unsaved changes.'}</p>
+  <p class="dim">Saving makes one commit to <span class="acc2">${h(S.secret.owner)}/${h(S.secret.repo)}</span> branch <b class="acc" id="pub-target">${BRANCH}</b>. Only files under blawg/ are written.</p>
+  ${S.dropped.length ? `<div class="errbox">${S.dropped.map((d) => h(d.why)).join('\n')} (these changes were dropped)</div>` : ''}
+  <div class="diff" id="pub-diff">${renderDiff(entries, doc)}${Object.keys(S.files).map((p) => `<div class="e"><span class="sgn s-plus">+</span>file ${h(p)} <span class="dim">${Math.round(S.files[p].length * 0.75 / 1024)}KB</span></div>`).join('')}</div>
+  ${S.conflicts.length ? `<div id="pub-conflicts"><h3>both sides changed these fields</h3><p class="dim">The files changed on GitHub since you loaded them. Everything else was re-applied on top. Pick a side for each:</p>${S.conflicts.map((c) => `
+    <div class="conflict" data-key="${h(c.key)}"><b>${h(c.kind)} ${h(c.id)}</b> · ${h(c.field)}
+      <label><input type="radio" name="cf-${h(c.key)}" value="mine" ${S.resolutions[c.key] === 'mine' ? 'checked' : ''}> mine: ${h(short(c.mine, 200))}</label>
+      <label><input type="radio" name="cf-${h(c.key)}" value="theirs" ${S.resolutions[c.key] === 'theirs' ? 'checked' : ''}> theirs: ${h(short(c.theirs, 200))}</label></div>`).join('')}</div>` : ''}
+  ${invalid ? `<div class="errbox">${invalid} unsaved change(s) no longer apply; discard and redo them.</div>` : ''}
+  ${S.readOnly ? '<div class="errbox">Read-only: GitHub is not reachable from this browser.</div>' : ''}
+  <div class="row"><button class="primary" id="pub-go" ${(!entries.length && !nfiles) || S.readOnly || invalid ? 'disabled' : ''}>save now</button>
+  <button class="ghost" id="pub-discard" ${entries.length + nfiles ? '' : 'disabled'}>discard all unsaved changes</button></div>
+  <div id="pub-result">${S.lastCommit ? `<div class="okbox" id="pub-ok">Saved commit ${h(S.lastCommit.sha.slice(0, 7))} to ${BRANCH}.</div>` : ''}</div>`;
+  for (const r of $$('#pub-conflicts input[type=radio]')) r.onchange = () => { S.resolutions[r.name.slice(3)] = r.value; };
+  $('#pub-go').onclick = async () => {
+    $('#pub-go').disabled = true; saving(true);
+    const r = await pushToMain();
+    saving(false); viewUnsaved();
+    if (!r.ok) $('#pub-result').innerHTML = `<div class="errbox" id="pub-err">${h(r.conflicts ? 'The files changed on GitHub. Your other changes were re-applied; pick a side for each field above, then save again.' : r.blocked ? 'Not saved: ' + r.blocked.join('; ') : r.error)}</div>`;
+  };
+  $('#pub-discard').onclick = async () => {
+    const a = await modal(`<h2>Discard all unsaved changes?</h2><p>${h(M.summarize(entries, nfiles))}</p>`, [{ label: 'cancel', value: 'no', cls: 'ghost' }, { label: 'discard', value: 'yes' }]);
+    if (a !== 'yes') return;
+    S.ops = []; S.files = {}; S.conflicts = []; S.resolutions = {}; S.dropped = [];
+    await persist(); viewUnsaved();
+  };
 }
 
 // ----- settings -----
 function viewSettings() {
   const s = S.secret;
   $('#main').innerHTML = `
-  <form id="s-form" class="signin" style="margin-top:0">
+  <div class="signin" style="margin-top:0">
     <h2>settings</h2>
-    <p class="dim">Stored on this device inside the encrypted vault.</p>
-    <div class="grid2">
-      <label>owner<input value="${h(s.owner)}" disabled></label>
-      <label>repo<input value="${h(s.repo)}" disabled></label>
-      <label>base branch<input id="s-base" value="${h(s.base)}"></label>
-      <label>publish to branch<input id="s-target" value="${h(s.target)}"></label>
-    </div>
-    <label><input type="checkbox" id="s-main" ${s.allowMain ? 'checked' : ''}> allow publishing to main <span class="dim">(off by default; you still type main each time)</span></label>
-    <div class="row"><button class="primary" type="submit">save settings</button></div>
-    <h2 style="margin-top:28px">this device</h2>
-    <div class="row"><button type="button" class="ghost" id="s-signout">sign out</button><button type="button" id="s-forget">forget this device</button></div>
-  </form>`;
-  $('#s-form').onsubmit = async (e) => {
-    e.preventDefault();
-    S.secret = { ...S.secret, base: $('#s-base').value.trim() || 'main', target: $('#s-target').value.trim() || 'blawg-review', allowMain: $('#s-main').checked };
-    S.vaultEnv = await C.resealVault(S.vaultEnv, S.key, S.secret);
-    localStorage.setItem(C.VAULT_KEY, JSON.stringify(S.vaultEnv));
-    S.gh = new GitHub(S.secret);
-    notice('Settings saved.'); updateBadge();
-  };
+    <p class="dim">Saves go to <span class="acc2">${h(s.owner)}/${h(s.repo)}</span>, branch <b class="acc">${BRANCH}</b>. The GitHub token is stored in this browser only, encrypted with your password.</p>
+    <h2 style="margin-top:28px">this browser</h2>
+    <div class="row"><button type="button" class="ghost" id="s-signout">sign out</button><button type="button" id="s-forget">reset this browser</button></div>
+  </div>`;
   $('#s-signout').onclick = () => signOut();
   $('#s-forget').onclick = forgetDevice;
 }
