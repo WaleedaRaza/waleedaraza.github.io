@@ -1,0 +1,15 @@
+The first time I picked up a PS4 controller was On December 24th 2014(shoutout my dad for driving my brother and I around to get the last PS4 our gamestop had). The next day an elder cousin came over to baptize my first "real console" with good games, and the first thing we played was FIFA 14. I lost by over ten goals. We were Brazil and Germany, and he won with Brazil (if you know their game from that year, you know how cooked this is).
+
+After hours of trolling and ragebaiting me, I made him tell me honestly what it would take to get to his level. He said something along the lines of, "Waleed, you think about pressing X before you pass. I stopped thinking about that hundreds of passes ago. I just naturally do it when needed."
+
+I figured my advantage was having a teacher like him, something he didn't have when he started. So I went into training mode and had fun experimenting with every button, combination and skill move. Eventually, whilst in matches, I realized I was no longer thinking about which trigger to pull or which way to spin the joystick. The controller had simply become an extension of my will.
+
+As I grew up, I recognized this phenomenon everywhere. Thinking about piano keys until you can play the melody you hear in your head. Thinking about programming languages until you see a problem in terms of the ways you could solve it. A camera, a sword, a synthesizer, a pencil, mathematics, an operating system. Think about the tool until you can think through it.
+
+I'd experienced this for years, but it wasn't until I read *Mastery* by Robert Greene that I saw it so deeply codified. Greene explores how we progress from apprenticeship to creative experimentation and eventually develop an intuition within our craft. What fascinates me is how much of what we consciously practice eventually becomes available to us without conscious deliberation.
+
+Imagine a carpenter who's worked with dozens of woods, understands their properties, and is literate in the instruments and techniques used to manipulate them. When he receives an idea, he has a multitude of ways to approach its realization. More interestingly, his familiarity with the craft allows him to conceive of things that otherwise wouldn't have occurred to him. He's no longer thinking through a tool, but through an entire medium.
+
+Whether you're a content creator, a musician, an engineer or a founder, there is something unfortunate about pursuing a craft performatively: being bad at it hurts more than getting better at it excites you. Someone who wants to be perceived as a musician has a fundamentally different relationship with sounding terrible than someone who's fascinated by sound itself. This is why pursuing things earnestly matters bc you can enjoy the apprenticeship rather than resent it.
+
+I find it exciting that there are ideas we haven't had yet simply because we lack just a small percentage of needed literacy to have them. Every instrument we learn to think through expands not only what we can make, but what we can imagine. 
