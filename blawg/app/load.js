@@ -24,7 +24,9 @@
   function stageCY() { return ((-D0.ST + D0.SC) / 2) * 1.5 * L; }
   var MODES = ['left', 'top', 'right', 'bottom', 'L', 'circle'];
   var BASE = window.BLAWG_BASE || '';   /* the old board lives one folder down */
-  function get(name) { return fetch(BASE + 'data/' + name, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(name + ' ' + r.status); return r.json(); }); }
+  /* signed in to edit (app/admin.js): read the files from GitHub itself, so a save shows at once and not a minute later */
+  function get(name) { if (!BASE && window.BlawgFetch) return window.BlawgFetch('data/' + name).then(function (t) { return JSON.parse(t); });
+    return fetch(BASE + 'data/' + name, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(name + ' ' + r.status); return r.json(); }); }
 
   function layout(groups, pieces, conns, art, mode) {
     groups = groups.filter(function (g) { return !g.hidden; }).sort(function (a, b) { return a.order - b.order; });
@@ -113,7 +115,7 @@
     return { L: L, mode: mode, stageK: SK, stageCover: cover, maxd: maxd, uni: { x: ux, y: uy, rho: rho }, content: cb, groups: out_g, pieces: out_p, bridges: out_b, types: ['Principle', 'Question', 'Stance', 'Case study', 'Reaction', 'Log', 'Note', 'Door'], kinds: [], gallery: A.gallery || [] };
   }
   window.BlawgLayout = layout; window.BlawgModes = MODES;
-  Promise.all([get('groups.json'), get('pieces.json'), get('connections.json'), get('art.json').catch(function () { return null; }), get('site.json').catch(function () { return null; })]).then(function (r) {
+  Promise.all([get('groups.json'), get('pieces.json'), get('connections.json'), get('art.json').catch(function () { return null; }), get('site.json').catch(function () { return null; }), get('sections.json').catch(function () { return null; })]).then(function (r) {
     var mode = null; try { mode = localStorage.getItem('blawg-layout'); } catch (e) {}
     if (MODES.indexOf(mode) < 0) mode = window.matchMedia && matchMedia('(max-width: 820px)').matches ? 'top' : 'left';
     window.BlawgRaw = r; var D = layout(r[0], r[1], r[2], r[3], mode), boot = document.getElementById('boot'); if (boot) boot.remove();

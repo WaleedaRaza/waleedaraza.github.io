@@ -1,0 +1,92 @@
+// The reader's home, links and in-page editing, against an in-memory GitHub. node tests/app/reader-edit.js <base url> [shot dir] [chromium|webkit]
+const pw = require('playwright');
+const path = require('path');
+const assert = require('assert');
+const { MockRepo } = require('../editor/mockgh');
+const BASE = process.argv[2], SHOTS = process.argv[3] || '', ENGINE = process.argv[4] || 'chromium';
+const ROOT = path.join(__dirname, '..', '..');
+const ID = 'think-about-the-tool-until-you-think-through-it';
+
+(async () => {
+  const browser = await pw[ENGINE].launch();
+  for (const [name, opts] of [['phone', { viewport: { width: 390, height: 844 }, isMobile: ENGINE !== 'firefox', hasTouch: true }], ['desktop', { viewport: { width: 1440, height: 900 } }]]) {
+    if (ENGINE === 'webkit') delete opts.isMobile, opts.isMobile = name === 'phone';
+    const repo = new MockRepo({ owner: 'WaleedaRaza', repo: 'waleedaraza.github.io', token: 'tok', fixtureDir: [[path.join(ROOT, 'blawg'), 'blawg']] });
+    const ctx = await browser.newContext(opts), page = await ctx.newPage(), errs = [];
+    page.on('pageerror', (e) => errs.push(e.message));
+    await ctx.route('https://api.github.com/**', (r) => repo.handle(r));
+    const shot = async (n) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${ENGINE}-${name}-${n}.png`) }); };
+    const tap = (sel) => (name === 'phone' ? page.tap(sel) : page.click(sel));
+
+    // visitor: home has Home + one button per shown section, with counts
+    await page.goto(BASE); await page.waitForSelector('.snav .sb');
+    assert.equal(await page.locator('.snav .sb').count(), 7);
+    assert.equal(await page.locator('.snav .sb.on span').innerText(), 'Home');
+    assert.ok((await page.locator('.htext').innerText()).includes('welcome'));
+    assert.equal(await page.locator('.adm-pill, .go2.adm').count(), 0);
+    const tvBox = await page.locator('.tv').boundingBox(), navBox = await page.locator('.snav').boundingBox();
+    assert.ok(navBox.y > tvBox.y + tvBox.height - 1, 'buttons sit under the TV');
+    if (name === 'phone') assert.ok(navBox.y + navBox.height < 844, 'all seven buttons are on the first screen of a phone');
+    await page.waitForTimeout(1200); await shot('home');
+    // a section: the words change, its pieces are listed
+    await tap('.snav .sb:nth-child(3)'); await page.waitForSelector('.htext .ghead');
+    assert.equal(await page.locator('.htext .ghead h2').innerText(), 'What I hold true');
+    assert.equal(await page.locator('.htext .prow').count(), 1);
+    assert.ok(!(await page.locator('.htext').innerText()).includes('welcome'));
+    await page.waitForTimeout(500); await shot('section');
+    await tap('.htext .prow'); await page.waitForSelector('.pane .pb a.plink');
+    // the essay: links to pieces that are not out yet still show, and say what they are
+    await page.goto(BASE + '#p=' + ID); await page.waitForSelector('.essay .body a.plink');
+    assert.equal(await page.locator('.essay .body a.plink.off').count(), 6);
+    await tap('.essay .body a.plink.off >> nth=1'); await page.waitForSelector('#peek');
+    assert.ok((await page.locator('#peek').innerText()).toLowerCase().includes('not written yet'));
+    await shot('peek');
+
+    // sign in
+    await page.goto(BASE + '#edit'); await page.waitForSelector('.ax input[type=password]');
+    await page.fill('.ax input[type=password]', 'wrong'); await tap('.ax button[type=submit]');
+    await page.waitForFunction(() => /refused/.test(document.querySelector('.ax .hint').textContent));
+    await page.fill('.ax input[type=password]', 'tok'); await tap('.ax button[type=submit]');
+    await page.waitForSelector('.adm-pill'); await page.waitForSelector('.snav .sb');
+    // write a section intro
+    await tap('.snav .sb:nth-child(3)'); await page.waitForSelector('.htext a.adm');
+    await tap('.htext a.adm >> nth=0'); await page.waitForSelector('.ax textarea');
+    await page.fill('.ax textarea', 'A test intro with a ==marked bit==.');
+    await shot('edit-intro');
+    await tap('.ax .save .go'); await page.waitForSelector('.htext .intro mark', { timeout: 15000 });
+    assert.deepEqual(JSON.parse(repo.readText('main', 'blawg/data/sections.json')).intros, { phil: 'A test intro with a ==marked bit==.' });
+    assert.deepEqual(repo.changedPaths(repo.head('main')), ['blawg/data/sections.json']);
+    // edit the piece: highlight a passage, link another to a piece
+    await page.goto(BASE + '#e=' + ID); await page.waitForSelector('.ax textarea');
+    const sel = async (words) => page.evaluate((w) => { const t = document.querySelector('.ax textarea'), i = t.value.indexOf(w); t.focus(); t.setSelectionRange(i, i + w.length); t.dispatchEvent(new Event('select')); }, words);
+    await sel('an extension of my will'); await tap('.ax .tb .hl');
+    assert.ok((await page.inputValue('.ax textarea')).includes('==an extension of my will=='));
+    assert.equal(await page.locator('.ax .pv mark').innerText(), 'an extension of my will');
+    await sel('My hands took care of the rest'); await tap('.ax .tb .pl'); await page.fill('.ax .pick input', 'true work is play'); await tap('.ax .pick .res button >> nth=0');
+    assert.ok((await page.inputValue('.ax textarea')).includes('[My hands took care of the rest](piece:true-work-is-play)'));
+    await sel('simply became'); await tap('.ax .tb button:nth-child(3)'); await page.fill('.ax .pick input', 'example.com/a'); await tap('.ax .pick button[type=submit]');
+    assert.ok((await page.inputValue('.ax textarea')).includes('[simply became](https://example.com/a)'));
+    await page.waitForTimeout(300); await shot('edit-piece');
+    const before = repo.head('main');
+    await tap('.ax .save .go'); await page.waitForSelector('.essay .body mark', { timeout: 15000 });
+    assert.deepEqual(repo.changedPaths(repo.head('main')), ['blawg/pieces/' + ID + '.md']);
+    assert.equal(repo.commitsAfter('main', before).length, 1);
+    assert.ok(repo.readText('main', 'blawg/pieces/' + ID + '.md').includes('==an extension of my will=='));
+    assert.equal(await page.locator('.essay .body a.xl').count(), 1);
+    await page.waitForTimeout(400); await shot('essay-after');
+    // a new piece, made live, shows in its section and adds one to the count
+    await page.goto(BASE + '#e=@new:make'); await page.waitForSelector('.ax textarea');
+    await page.fill('.ax input[type=text] >> nth=0', 'A test piece'); await page.fill('.ax textarea', 'Hello.'); await page.selectOption('.ax select >> nth=1', 'live');
+    await tap('.ax .save .go'); await page.waitForSelector('.essay h1', { timeout: 15000 });
+    assert.equal(await page.locator('.essay h1').innerText(), 'A test piece');
+    await page.goto(BASE); await page.waitForSelector('.snav .sb');
+    assert.ok((await page.locator('.snav .sb:nth-child(2) em').innerText()).startsWith('1 piece'));
+    // sign out: back to a visitor
+    await page.click('.adm-pill button'); await page.waitForSelector('.snav .sb');
+    assert.equal(await page.locator('.adm-pill, .go2.adm').count(), 0);
+    assert.deepEqual(errs, []);
+    console.log(`ok ${ENGINE} ${name}`);
+    await ctx.close();
+  }
+  await browser.close();
+})().catch((e) => { console.error(e); process.exit(1); });

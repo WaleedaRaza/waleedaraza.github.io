@@ -55,7 +55,22 @@ test('piece: links go through opts.piece; an unresolved link is plain words', ()
   assert.equal(BlawgMD.render('> [x](piece:a)', { piece: () => '#p=a' }), '<blockquote><p><a class="plink" href="#p=a">x</a></p></blockquote>');
 });
 
-test('ordinary links are unchanged', () => {
+test('a web link opens in a new tab and is marked as one', () => {
   const { BlawgMD } = loadReader();
-  assert.equal(BlawgMD.render('[x](https://example.com)'), '<p><a href="https://example.com" target="_blank" rel="noopener">x</a></p>');
+  assert.equal(BlawgMD.render('[x](https://example.com)'), '<p><a class="xl" target="_blank" rel="noopener" href="https://example.com">x</a></p>');
+});
+
+test('==words== is a highlight, and only when it wraps words', () => {
+  const { BlawgMD } = loadReader();
+  assert.equal(BlawgMD.render('a ==b c== d'), '<p>a <mark>b c</mark> d</p>');
+  assert.equal(BlawgMD.render('x==1 and y==2'), '<p>x==1 and y==2</p>');
+  assert.equal(BlawgMD.render('==<b>=='), '<p><mark>&lt;b&gt;</mark></p>');
+});
+
+test('a link to a piece that is not shown still prints as a link; an unknown id prints plain words', () => {
+  const { BlawgMD } = loadReader();
+  const o = { piece: (id) => (id === 'live' ? '#p=live' : null), ghost: (id) => id === 'seed' };
+  assert.equal(BlawgMD.render('[a](piece:live) [b](piece:seed) [c](piece:nope)', o), '<p><a class="plink" href="#p=live">a</a> <a class="plink off" href="#" role="button" data-pk="seed">b</a> c</p>');
+  assert.equal(BlawgMD.render('[c](piece:nope)', { ...o, flag: true }), '<p><span class="pbad" title="no piece has the id nope">c</span></p>');
+  assert.equal(BlawgMD.render('[c](piece:seed)'), '<p>c</p>');
 });
