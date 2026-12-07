@@ -86,5 +86,18 @@
   "quotes": {
    "think-about-the-tool-until-you-think-through-it": "fun to be had in being a beginner"
   }
+ },
+ {
+  "id": "lk-008",
+  "ends": [
+   "abstraction",
+   "think-about-the-tool-until-you-think-through-it"
+  ],
+  "text": "",
+  "label": "",
+  "state": "live",
+  "quotes": {
+   "abstraction": "thinking through your tools"
+  }
  }
 ]
