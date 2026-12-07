@@ -113,7 +113,9 @@ pre.out { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(
 .seg { gap: 0; }
 .seg button { border-color: var(--faint); color: var(--dim); padding: 4px 10px; font-size: 12px; }
 .seg button.on { border-color: var(--acc); color: var(--acc); }
-.grow-row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.grow-row { display: grid; grid-template-columns: 2em minmax(0, 1fr) auto auto auto auto; gap: 8px; align-items: center; margin-bottom: 14px; }
+.grow-row .g-intro { grid-column: 2 / -1; min-height: 72px; }
+@media (max-width: 640px) { .grow-row { grid-template-columns: 2em repeat(4, auto) 1fr; } .grow-row .g-name { grid-column: 2 / -1; } .grow-row .g-up { grid-column: 2; } }
 .grow-row .no { width: 2em; }
 .grow-row .sw { border: 1px solid var(--faint); padding: 8px 10px; }
 .plink { color: var(--acc); text-decoration: underline dotted; cursor: default; }

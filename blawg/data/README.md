@@ -34,7 +34,7 @@ The editor adds a connection when a body links to another piece.
 
 ## blawg/data/sections.json
 `{"intros":{"<groupId>":"<Markdown>"}}`: each section's own intro, shown on the home page when its button is picked. A section with no entry has no intro.
-Written by the reader's edit mode (`#edit`, app/admin.js); edit.html leaves the file alone.
+Edited on the editor page (site tab, the box under each category) and in the reader's edit mode (`#edit`). In a changeset it is the group field `intro`.
 
 ## blawg/data/art.json
 `{"library":[{"id":"fallen-tree","name":"Fallen tree","kind":"ascii"|"img","src":"assets/ascii/fallen-tree.js"|"blawg/art/<file>.png"}],

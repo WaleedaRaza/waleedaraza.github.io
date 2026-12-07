@@ -87,6 +87,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .tv .arr:hover { color: var(--orange); border-color: var(--orange); }
 .tv .arr.l { left: 8px; } .tv .arr.r { right: 8px; }
 @media (max-width: 600px) { .tv .arr { width: 32px; height: 46px; font-size: 20px; background: rgba(0,0,0,.35); border-color: rgba(44,44,61,.6); } .tv .arr.l { left: 4px; } .tv .arr.r { right: 4px; } }
+.tv .exp { position: absolute; top: 8px; right: 8px; z-index: 3; width: 40px; height: 40px; display: grid; place-items: center; font-size: 19px; color: var(--ink); background: rgba(0,0,0,.6); border: 1px solid var(--line2); }
+.tv .exp:hover { color: var(--orange); border-color: var(--orange); }
+#tvwin { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(0,0,0,.96); padding: 54px 12px max(12px, env(safe-area-inset-bottom)); overflow: auto; }
+#tvwin .tvw { width: min(100%, calc((100vh - 130px) * 1.6)); }
+#tvwin .x { position: fixed; top: max(8px, env(safe-area-inset-top)); right: 10px; width: 44px; height: 44px; font-size: 18px; color: var(--ink); border: 1px solid var(--line2); background: #000; }
+#tvwin .x:hover { color: var(--orange); border-color: var(--orange); }
 .tvcap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 10px 2px 0; font: 12px var(--mono); color: var(--ink3); }
 .tvcap b { color: var(--ink); font-weight: 500; font-family: var(--sans); font-size: 15px; }
 .tvcap a { color: var(--orange); }
@@ -353,7 +359,13 @@ window.BLAWG_START = function (D, RAW) {
   /* the art font must be in before a piece is measured and drawn (2s cap so a slow network never blocks the TV) */
   var ARTFONT = (document.fonts && document.fonts.load) ? Promise.race([Promise.all([document.fonts.load('12px "Ascii Art Mono"', 'A█░'), document.fonts.load('12px "Ascii Art Mono"', '♠')]).catch(function () {}), new Promise(function (ok) { setTimeout(ok, 2000); })]) : Promise.resolve();
   function stopArt() { if (LIVE && LIVE.ro) { try { LIVE.ro.disconnect(); } catch (e) {} } if (LIVE && LIVE.sc && LIVE.sc.toggle && !/^Tree\./.test(LIVE.key)) { try { LIVE.sc.toggle(); } catch (e) {} } LIVE = null; }
-  function tv(keys, startAt, withCaption) {
+  /* the TV in a window view: the same art over the whole page, with the arrows; ✕ or Esc closes it and the page's TV carries on from the same piece */
+  function tvWindow(keys, at, done) { var t = tv(keys, at, true, true), x = h('button', { class: 'x', type: 'button', 'aria-label': 'Close the window view', text: '✕' }), ov = h('div', { id: 'tvwin', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Art, window view' }, [x, h('div', { class: 'tvw' }, [t])]);
+    function close() { document.removeEventListener('keydown', key); stopArt(); ov.remove(); document.documentElement.style.overflow = ''; done(t.at()); }
+    function key(e) { if (e.key === 'Escape') close(); }
+    x.onclick = close; ov.addEventListener('click', function (e) { if (e.target === ov) close(); }); document.addEventListener('keydown', key);
+    document.documentElement.style.overflow = 'hidden'; document.body.appendChild(ov); x.focus(); }
+  function tv(keys, startAt, withCaption, inWin) {
     var box = h('div', { class: 'tv' }), scr = h('div', { class: 'screen' }), cap = h('div', { class: 'tvcap' }), at = startAt || 0; box.appendChild(scr);
     function show() { stopArt(); scr.textContent = ''; var key = keys[at];
       if (!key || !CAT || !CAT.get(key)) { scr.appendChild(h('div', { class: 'none', text: 'NO ART YET' })); return; }
@@ -377,9 +389,10 @@ window.BLAWG_START = function (D, RAW) {
       box.addEventListener('pointerup', function (e) { if (x0 == null) return; var dx = e.clientX - x0, dy = e.clientY - y0; x0 = null; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4) { at = (at + (dx < 0 ? 1 : -1) + keys.length) % keys.length; show(); } });
       box.addEventListener('pointercancel', function () { x0 = null; });
       box.addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft') l.onclick(); if (e.key === 'ArrowRight') r.onclick(); }); box.tabIndex = 0; }
+    if (!inWin && keys.length && CAT) { var ex = h('button', { class: 'exp', type: 'button', 'aria-label': 'Open the art in a window view', title: 'Window view', text: '⤢' }); ex.onclick = function () { stopArt(); scr.textContent = ''; tvWindow(keys, at, function (n) { at = n; show(); }); }; box.appendChild(ex); }
     /* refit when the screen changes width (rotating a phone); the art's own resize events don't change it */
-    var fitW = 0, rt; window.addEventListener('resize', function () { if (!document.body.contains(box)) return; clearTimeout(rt); rt = setTimeout(function () { if (document.body.contains(box) && Math.abs(scr.clientWidth - fitW) > 4) show(); }, 250); });
-    var wrap = h('div', null, [box, withCaption ? cap : null]); setTimeout(function () { fitW = scr.clientWidth; show(); }, 0); return wrap; }
+    var fitW = 0, rt; window.addEventListener('resize', function onr() { if (!document.body.contains(box)) { window.removeEventListener('resize', onr); return; } clearTimeout(rt); rt = setTimeout(function () { if (document.body.contains(box) && Math.abs(scr.clientWidth - fitW) > 4) show(); }, 250); });
+    var wrap = h('div', null, [box, withCaption ? cap : null]); wrap.at = function () { return at; }; setTimeout(function () { fitW = scr.clientWidth; show(); }, 0); return wrap; }
 
   /* ── the map: all 12 groups as a still picture; your trail and the open piece lit ── */
   var ND = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]], L = 88, T = L - 9;

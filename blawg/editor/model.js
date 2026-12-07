@@ -20,13 +20,14 @@ export const PATHS = {
   art: 'blawg/data/art.json',
   groups: 'blawg/data/groups.json',
   site: 'blawg/data/site.json',
+  sections: 'blawg/data/sections.json',
   md: (id) => `blawg/pieces/${id}.md`,
 };
 
 const PIECE_FIELDS = ['title', 'desc', 'group', 'type', 'state', 'body', 'img', 'art'];
 const CONN_FIELDS = ['ends', 'text', 'label', 'state', 'quotes'];
 const ART_FIELDS = ['name', 'kind', 'src'];
-const GROUP_FIELDS = ['name', 'order', 'hidden'];
+const GROUP_FIELDS = ['name', 'order', 'hidden', 'intro'];   // intro: the section's own paragraph (kept in sections.json)
 
 export const clone = (x) => JSON.parse(JSON.stringify(x));
 export const eq = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -70,9 +71,10 @@ export function nextConnId(doc, taken = []) {
 
 // ---------- loading ----------
 // files: {groups, pieces, connections, art, site} parsed JSON (or null), bodies {id: markdown}
-export function docFromFiles({ groups, pieces, connections, art, site, bodies = {} }) {
+export function docFromFiles({ groups, pieces, connections, art, site, sections, bodies = {} }) {
+  const intros = (sections && typeof sections.intros === 'object' && sections.intros) || {};
   const doc = emptyDoc();
-  doc.groups = (groups || []).map((g) => ({ id: g.id, name: g.name || g.id, order: g.order ?? 0, accent: g.accent || 'orange', art: g.art ?? null, hidden: !!g.hidden }));
+  doc.groups = (groups || []).map((g) => ({ id: g.id, name: g.name || g.id, order: g.order ?? 0, accent: g.accent || 'orange', art: g.art ?? null, hidden: !!g.hidden, intro: typeof intros[g.id] === 'string' ? intros[g.id] : '' }));
   const a = art || {};
   doc.art.library = (a.library || []).map((x) => ({ id: x.id, name: x.name || x.id, kind: x.kind || 'img', src: x.src }));
   doc.art.assign.type = { ...((a.assign || {}).type || {}) };
@@ -209,10 +211,11 @@ export function applyOp(doc, op, files = {}) {
     }
     if ('order' in set && !Number.isFinite(set.order)) errors.push('order must be a number');
     if ('hidden' in set && typeof set.hidden !== 'boolean') errors.push('hidden must be true or false');
+    if ('intro' in set && typeof set.intro !== 'string') errors.push('intro must be text');
     if (errors.length) return { errors, cascaded };
     const s2 = clone(set); if ('name' in s2) s2.name = s2.name.trim();
     if (have) Object.assign(have, s2);
-    else doc.groups.push({ id: op.id, name: s2.name, order: Number.isFinite(s2.order) ? s2.order : Math.max(0, ...doc.groups.map((g) => g.order)) + 1, accent: 'orange', art: null, hidden: !!s2.hidden });
+    else doc.groups.push({ id: op.id, name: s2.name, order: Number.isFinite(s2.order) ? s2.order : Math.max(0, ...doc.groups.map((g) => g.order)) + 1, accent: 'orange', art: null, hidden: !!s2.hidden, intro: s2.intro || '' });
     return { errors, cascaded };
   }
 
@@ -488,6 +491,7 @@ export function serialize(doc) {
       [PATHS.art]: fmt(art),
       [PATHS.groups]: fmt(groups),
       [PATHS.site]: fmt({ intro: doc.site.intro }),
+      [PATHS.sections]: fmt({ intros: Object.fromEntries([...doc.groups].sort((a, b) => a.order - b.order).filter((g) => (g.intro || '').trim()).map((g) => [g.id, g.intro])) }),
     },
     md,
   };

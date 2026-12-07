@@ -237,7 +237,7 @@ def check_changeset(path, root, titles, warns=None):
             if op['op'] == 'create' and oid in groups: e.append(f'group id {oid!r} already exists')
             if op['op'] in ('update', 'delete') and oid not in groups: e.append(f'unknown group {oid!r}')
             for k in sett:
-                if k not in ('name', 'order', 'hidden'): e.append(f'unknown group field {k!r}')
+                if k not in ('name', 'order', 'hidden', 'intro'): e.append(f'unknown group field {k!r}')
             if op['op'] == 'delete' and any(p.get('group') == oid for p in pieces.values()): e.append(f'group {oid!r} still has pieces')
             if not e:
                 if op['op'] == 'delete': groups.discard(oid)

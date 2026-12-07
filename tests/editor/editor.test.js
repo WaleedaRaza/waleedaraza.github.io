@@ -283,6 +283,10 @@ test('site tab: intro and categories save and survive a reload', async (browser)
   assert.ok(await page.isDisabled(`${row(0)} .g-del`), 'a category with pieces can be deleted');
   await page.click('#s-add');
   await page.fill(`${row(2)} .g-name`, 'Test group gamma');
+  // each category has its own intro: write two, on an existing category and on the new one
+  await page.fill(`${row(0)} .g-intro`, 'Fake beta intro with ==a highlight==.');
+  await page.fill(`${row(2)} .g-intro`, 'Fake gamma intro.');
+  if (process.env.SITE_SHOT) await page.screenshot({ path: process.env.SITE_SHOT });
   assert.match(await noticeAfter(page, () => page.click('#s-save')), /Saved/);
   assert.deepStrictEqual(JSON.parse(repo.readText('main', 'blawg/data/groups.json')), [
     { id: 'beta', name: 'Test group beta', order: 1, accent: 'orange', art: null },
@@ -294,9 +298,17 @@ test('site tab: intro and categories save and survive a reload', async (browser)
   await page.reload(); await signIn(page); await page.waitForSelector('#top:not([hidden])');
   await tab(page, 'site');
   assert.strictEqual(await page.inputValue('#s-intro'), 'Fake intro with **bold**.');
-  // an empty category can be deleted
+  assert.deepStrictEqual(JSON.parse(repo.readText('main', 'blawg/data/sections.json')), { intros: { beta: 'Fake beta intro with ==a highlight==.', 'test-group-gamma': 'Fake gamma intro.' } });
+  assert.strictEqual(await page.inputValue(`${row(0)} .g-intro`), 'Fake beta intro with ==a highlight==.');
+  // edit one intro, clear the other by deleting its (empty) category
+  await page.fill(`${row(0)} .g-intro`, 'Fake beta intro, edited.');
   await page.click(`${row(2)} .g-del`);
   assert.match(await noticeAfter(page, () => page.click('#s-save')), /Saved/);
+  assert.deepStrictEqual(JSON.parse(repo.readText('main', 'blawg/data/sections.json')), { intros: { beta: 'Fake beta intro, edited.' } });
+  // and an emptied intro is removed
+  await page.fill(`${row(0)} .g-intro`, '');
+  assert.match(await noticeAfter(page, () => page.click('#s-save')), /Saved/);
+  assert.deepStrictEqual(JSON.parse(repo.readText('main', 'blawg/data/sections.json')), { intros: {} });
   assert.deepStrictEqual(JSON.parse(repo.readText('main', 'blawg/data/groups.json')).map((g) => g.id), ['beta', 'alpha']);
   await ctx.close();
 });

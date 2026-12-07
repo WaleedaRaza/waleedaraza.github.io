@@ -172,7 +172,7 @@ async function loadSameOrigin() {
     try { const r = await fetch(new URL(p, location.href), { cache: 'no-store' }); if (!r.ok) return dflt; return await r.json(); }
     catch (e) { return dflt; }
   };
-  const json = { pieces: await get('data/pieces.json', []), connections: await get('data/connections.json', []), art: await get('data/art.json', null), groups: await get('data/groups.json', []), site: await get('data/site.json', null) };
+  const json = { pieces: await get('data/pieces.json', []), connections: await get('data/connections.json', []), art: await get('data/art.json', null), groups: await get('data/groups.json', []), site: await get('data/site.json', null), sections: await get('data/sections.json', null) };
   const bodies = {};
   for (const p of json.pieces) if (p.body) {
     try { const r = await fetch(new URL(`pieces/${p.id}.md`, location.href)); if (r.ok) bodies[p.id] = await r.text(); } catch (e) { /* skip */ }
@@ -814,7 +814,7 @@ function viewUnsaved() {
 // ----- site: the intro and the categories -----
 function viewSite() {
   const doc = work();
-  const rows = [...doc.groups].sort((a, b) => a.order - b.order).map((g) => ({ id: g.id, name: g.name, hidden: !!g.hidden, count: doc.pieces.filter((p) => p.group === g.id).length }));
+  const rows = [...doc.groups].sort((a, b) => a.order - b.order).map((g) => ({ id: g.id, name: g.name, hidden: !!g.hidden, intro: g.intro || '', count: doc.pieces.filter((p) => p.group === g.id).length }));
   const gone = [];
   $('#main').innerHTML = `
   <form id="site-form" autocomplete="off">
@@ -824,6 +824,7 @@ function viewSite() {
       <div><div class="dim">preview</div><div class="preview" id="s-intro-preview" style="min-height:140px">${renderMarkdown(doc.site.intro)}</div></div>
     </div>
     <h2 style="margin-top:22px">categories</h2>
+    <p class="dim" style="margin:0 0 10px">Each category has its own intro: the paragraph shown on the blog when its button is picked. Leave it empty for none.</p>
     <div id="s-groups"></div>
     <div class="row" style="margin-top:8px"><button type="button" class="alt" id="s-add">+ add category</button></div>
     <div class="row" style="margin-top:16px"><button class="primary" type="submit" id="s-save">save</button><span class="dim">saves straight to the site</span></div>
@@ -838,10 +839,12 @@ function viewSite() {
       <button type="button" class="ghost g-down" ${i < rows.length - 1 ? '' : 'disabled'} aria-label="move down">↓</button>
       <button type="button" class="sw g-vis ${r.hidden ? '' : 'on'}" aria-pressed="${!r.hidden}">${r.hidden ? 'hidden' : 'shown'}</button>
       <button type="button" class="g-del" ${r.count ? 'disabled' : ''} title="${r.count ? `move or delete its ${r.count} piece${r.count > 1 ? 's' : ''} first` : 'delete this category'}">delete${r.count ? ` (${r.count})` : ''}</button>
+      <textarea class="g-intro" rows="3" aria-label="intro for this category" placeholder="intro for this category (Markdown). ==words== highlights, [words](https://…) links">${h(r.intro)}</textarea>
     </div>`).join('') || '<p class="dim">No categories.</p>';
     for (const el of $$('#s-groups .grow-row')) {
       const i = +el.dataset.i;
       $('.g-name', el).oninput = (e) => { rows[i].name = e.target.value; };
+      $('.g-intro', el).oninput = (e) => { rows[i].intro = e.target.value; };
       $('.g-up', el).onclick = () => { [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]]; draw(); };
       $('.g-down', el).onclick = () => { [rows[i + 1], rows[i]] = [rows[i], rows[i + 1]]; draw(); };
       $('.g-vis', el).onclick = () => { rows[i].hidden = !rows[i].hidden; draw(); };
@@ -849,7 +852,7 @@ function viewSite() {
     }
   };
   draw();
-  $('#s-add').onclick = () => { rows.push({ id: null, name: '', hidden: false, count: 0 }); draw(); const ins = $$('#s-groups .g-name'); ins[ins.length - 1].focus(); };
+  $('#s-add').onclick = () => { rows.push({ id: null, name: '', hidden: false, intro: '', count: 0 }); draw(); const ins = $$('#s-groups .g-name'); ins[ins.length - 1].focus(); };
   $('#site-form').onsubmit = async (e) => {
     e.preventDefault();
     const ops = gone.map((id) => ({ op: 'delete', kind: 'group', id }));
@@ -861,12 +864,13 @@ function viewSite() {
         if (r.name.trim() !== g.name) set.name = r.name;
         if (r.hidden !== !!g.hidden) set.hidden = r.hidden;
         if (g.order !== i + 1) set.order = i + 1;
+        if (r.intro.trim() !== (g.intro || '').trim()) set.intro = r.intro.trim();
         if (Object.keys(set).length) ops.push({ op: 'update', kind: 'group', id: g.id, set });
       } else {
         let id = M.slug(r.name), n = 2;
         while (taken.has(id)) id = `${M.slug(r.name)}-${n++}`;
         taken.add(id);
-        ops.push({ op: 'create', kind: 'group', id, set: { name: r.name, order: i + 1, hidden: r.hidden } });
+        ops.push({ op: 'create', kind: 'group', id, set: { name: r.name, order: i + 1, hidden: r.hidden, ...(r.intro.trim() ? { intro: r.intro.trim() } : {}) } });
       }
     });
     if ($('#s-intro').value !== doc.site.intro) ops.push({ op: 'update', kind: 'site', set: { intro: $('#s-intro').value } });
