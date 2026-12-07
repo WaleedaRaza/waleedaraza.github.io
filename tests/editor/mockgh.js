@@ -70,6 +70,11 @@ class MockRepo {
     this.log.push(`${method} ${p}`);
     let m;
     if (method === 'GET' && p === '') return json(200, { full_name: `${this.owner}/${this.repo}`, permissions: { push: true } });
+    // contents API, raw (the reader's edit mode reads its files this way)
+    if (method === 'GET' && (m = /^\/contents\/(.+)$/.exec(p))) {
+      const b = this.read(url.searchParams.get('ref') || 'main', decodeURIComponent(m[1]));
+      return b ? route.fulfill({ status: 200, contentType: 'text/plain; charset=utf-8', body: b }) : json(404, { message: 'Not Found' });
+    }
     if (method === 'GET' && (m = /^\/git\/ref\/heads\/(.+)$/.exec(p))) {
       const b = decodeURIComponent(m[1]); const s = this.refs.get(b);
       return s ? json(200, { ref: `refs/heads/${b}`, object: { sha: s, type: 'commit' } }) : json(404, { message: 'Not Found' });

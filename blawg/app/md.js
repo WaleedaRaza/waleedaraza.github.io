@@ -1,4 +1,4 @@
-/* A small, safe Markdown renderer for blawg bodies: headings, paragraphs, bold, italic, code, links, images, quotes, lists, rules.
+/* A small, safe Markdown renderer for blawg bodies: headings, paragraphs, bold, italic, ==highlight==, code, links, images, quotes, lists, rules.
    Everything is escaped first; only these constructs become HTML. Links and images accept http(s), relative and # targets only. */
 (function () {
   'use strict';
@@ -10,12 +10,17 @@
     s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (_, a, u) { return '<img alt="' + a + '" src="' + esc(safeUrl(u.replace(/&amp;/g, '&'))) + '" loading="lazy">'; });
     s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (_, a, u) {
       var pm = /^piece:([a-z0-9-]+)$/.exec(u);
-      if (pm) { var ph = o && o.piece ? o.piece(pm[1]) : null; return ph ? '<a class="plink" href="' + esc(ph) + '">' + a + '</a>' : a; }
-      var x = safeUrl(u.replace(/&amp;/g, '&')); return '<a href="' + esc(x) + '"' + (/^https?:/.test(x) ? ' target="_blank" rel="noopener"' : '') + '>' + a + '</a>'; });
+      if (pm) { var ph = o && o.piece ? o.piece(pm[1]) : null; if (ph) return '<a class="plink" href="' + esc(ph) + '">' + a + '</a>';
+        /* a piece that is not out yet: the words still show as a link, and a tap says what it is */
+        if (o && o.ghost && o.ghost(pm[1])) return '<a class="plink off" href="#" role="button" data-pk="' + pm[1] + '">' + a + '</a>';
+        return o && o.flag ? '<span class="pbad" title="no piece has the id ' + pm[1] + '">' + a + '</span>' : a; }
+      var x = safeUrl(u.replace(/&amp;/g, '&')); return '<a' + (/^https?:/.test(x) ? ' class="xl" target="_blank" rel="noopener"' : '') + ' href="' + esc(x) + '">' + a + '</a>'; });
+    s = s.replace(/(^|[^=\w])==([^=\s](?:[^=]*[^=\s])?)==(?![=\w])/g, '$1<mark>$2</mark>');
     s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>').replace(/(^|\W)_([^_\s][^_]*)_(?=\W|$)/g, '$1<em>$2</em>');
     return s;
   }
-  /* o.piece(id) returns the URL of a shown piece, or nothing: then a [words](piece:id) link is printed as plain words */
+  /* o.piece(id) returns the URL of a shown piece. o.ghost(id) is true for a piece that exists and is not shown: its words print as a
+     link that opens a small card. With neither, the words print plain (o.flag marks them, for the editor). */
   function render(md, o) {
     var lines = String(md || '').replace(/\r\n?/g, '\n').split('\n'), out = [], para = [], list = null, quote = [];
     function flushP() { if (para.length) { out.push('<p>' + inline(para.join(' '), o) + '</p>'); para = []; } }

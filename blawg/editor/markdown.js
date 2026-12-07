@@ -12,6 +12,7 @@ function inline(s) {
     const m = /^piece:([a-z0-9-]+)$/.exec(u);
     return m ? `<a class="plink" title="links to ${m[1]}">${t}</a>` : `<a href="${safeUrl(u)}" rel="noopener">${t}</a>`;
   });
+  s = s.replace(/(^|[^=\w])==([^=\s](?:[^=]*[^=\s])?)==(?![=\w])/g, '$1<mark>$2</mark>');
   s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/__([^_]+)__/g, '<strong>$1</strong>');
   s = s.replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>').replace(/(^|\W)_([^_\s][^_]*)_(?=\W|$)/g, '$1<em>$2</em>');
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${esc(codes[+i])}</code>`);

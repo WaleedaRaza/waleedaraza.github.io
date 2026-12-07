@@ -20,7 +20,8 @@ Everything else stays in the files and is not listed.
 
 ## blawg/pieces/<id>.md
 Plain Markdown body only (no front matter). Written for every piece that has text, shown or hidden.
-A link to another piece is `[words](piece:<pieceId>)`. The reader makes it clickable when that piece is shown and prints plain words when it is not.
+A link to another piece is `[words](piece:<pieceId>)`. When that piece is shown the link opens it. When it exists and is not shown, the words still print as a link, and a tap opens a small card (its title and line when its section is shown). An id no piece has prints plain words.
+`==words==` is a highlight.
 
 ## blawg/data/connections.json
 `[{"id":"lk-001","ends":["<pieceId>","<pieceId>",...],"text":"his words or empty string","label":"","state":"live"|"draft","quotes":{"<pieceId>":"exact passage"}}]`
@@ -30,6 +31,10 @@ The editor adds a connection when a body links to another piece.
 
 ## blawg/data/site.json
 `{"intro":"<Markdown>"}`: the paragraph under the title. An empty string means no intro.
+
+## blawg/data/sections.json
+`{"intros":{"<groupId>":"<Markdown>"}}`: each section's own intro, shown on the home page when its button is picked. A section with no entry has no intro.
+Written by the reader's edit mode (`#edit`, app/admin.js); edit.html leaves the file alone.
 
 ## blawg/data/art.json
 `{"library":[{"id":"fallen-tree","name":"Fallen tree","kind":"ascii"|"img","src":"assets/ascii/fallen-tree.js"|"blawg/art/<file>.png"}],

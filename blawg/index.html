@@ -92,46 +92,41 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .tvcap a { color: var(--orange); }
 .tvcap .n { margin-left: auto; }
 
-/* home: a sidebar with the map button, and a main column with the TV, the tabs and the cards */
-.hgrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 34px; padding-top: 22px; padding-bottom: 60px; }
-@media (min-width: 900px) { .hgrid { grid-template-columns: 236px minmax(0, 1fr); } }
-.side { display: none; }
-@media (min-width: 900px) { .side { display: grid; gap: 14px; align-content: start; position: sticky; top: 80px; } }
-.side .bigmap { display: grid; gap: 8px; width: 100%; padding: 12px; border: 1px solid var(--orange); background: linear-gradient(180deg, rgba(255,107,53,.09), rgba(255,107,53,0) 70%); text-align: left; transition: background .15s; }
-.side .bigmap:hover { background: rgba(255,107,53,.14); }
-.side .bigmap svg { width: 100%; height: auto; max-height: 46vh; display: block; }
-.side .bigmap b { display: flex; justify-content: space-between; color: var(--orange); font: 600 15px var(--sans); }
-.side .bigmap small { color: var(--ink3); font-size: 13px; line-height: 1.35; }
-.side .find { height: 38px; padding: 0 11px; border: 1px solid var(--line2); color: var(--ink3); font: 13px var(--mono); text-align: left; }
-.side .find:hover { border-color: var(--ink3); color: var(--ink2); }
-.side .trail { font: 11.5px var(--mono); color: var(--ink3); }
-.mini .mg0 { fill: none; stroke-width: 9; opacity: .55; }
-.mini .mc { fill: rgba(255,107,53,.28); stroke: none; }
-.mini .mon { opacity: 1; stroke: var(--orange) !important; stroke-width: 14; }
-.mini text { font: 600 150px var(--mono); fill: var(--ink3); text-anchor: middle; dominant-baseline: central; }
-.mini text.on { fill: var(--orange); }
-.hmain { min-width: 0; display: grid; gap: 16px; align-content: start; }
-.hmain h1 { font: 700 clamp(32px, 5vw, 52px)/1 var(--sans); letter-spacing: -.02em; margin: 2px 0 0; }
-.tv.short .screen { aspect-ratio: 16 / 7; }
-@media (min-width: 900px) { .tv.short .screen { aspect-ratio: 16 / 6; } }
-@media (max-width: 600px) { .tv.short .screen { aspect-ratio: 16 / 9; } }
-/* tabs: two rows of six, the same two halves as the map */
-.tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
-.tab { display: grid; gap: 3px; align-content: start; min-height: 60px; padding: 8px 9px 9px; border: 1px solid var(--line2); background: var(--card); text-align: left; transition: border-color .12s, background .12s; }
-.tab i { font: 500 11px var(--mono); font-style: normal; color: var(--acc); }
-.tab span { font-size: 13px; line-height: 1.22; color: var(--ink2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.tab:hover { border-color: var(--ink3); }
-.tab:hover span { color: var(--ink); }
-.tab.on { border-color: var(--orange); background: rgba(255,107,53,.1); box-shadow: inset 0 -2px 0 var(--orange); }
-.tab.on i { color: var(--orange); }
-.tab.on span { color: var(--ink); }
-.tab:focus-visible, .card:focus-visible, .side .bigmap:focus-visible, #mapbtn:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
-@media (max-width: 760px) { .tabs { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(6, auto); grid-auto-flow: column; gap: 5px; } .tab { min-height: 0; grid-template-columns: 24px 1fr; align-items: center; padding: 9px 9px; } .tab span { font-size: 13.5px; } }
+/* home: the TV and the seven buttons on one side, the words for the picked button on the other (they run on under the TV when long) */
+.hpage { padding-top: 22px; padding-bottom: 60px; }
+.hpage h1 { font: 700 clamp(30px, 4.6vw, 46px)/1 var(--sans); letter-spacing: -.02em; margin: 4px 0 14px; }
+.hero { display: flow-root; }
+.hleft { margin: 0 0 20px; }
+@media (min-width: 860px) { .hleft { float: left; width: 41%; max-width: 430px; margin: 4px 36px 20px 0; } }
+.navl { display: flex; justify-content: space-between; gap: 10px; margin: 16px 0 7px; font: 500 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink2); }
+.navl em { font-style: normal; color: var(--ink3); letter-spacing: .04em; text-transform: none; }
+.snav { display: grid; gap: 6px; }
+.sb { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto 10px; align-items: center; gap: 4px 9px; min-height: 44px; padding: 7px 11px 7px 12px; border: 1px solid var(--line2); border-left: 3px solid var(--acc, var(--orange)); background: var(--card); text-align: left; transition: background .12s, border-color .12s; }
+.sb i { font: 500 11px var(--mono); font-style: normal; color: var(--acc, var(--orange)); }
+.sb span { font: 500 15px/1.22 var(--sans); color: var(--ink); }
+.sb em { font: 11px var(--mono); font-style: normal; color: var(--ink2); white-space: nowrap; }
+.sb u { text-decoration: none; color: var(--ink3); font-size: 17px; line-height: 1; }
+.sb:hover { border-color: var(--orange); background: #12121c; }
+.sb:hover u { color: var(--orange); }
+.sb.on { background: var(--orange); border-color: var(--orange); }
+.sb.on i, .sb.on span, .sb.on em, .sb.on u { color: #000; }
+.sb.on span { font-weight: 600; }
+.sb:focus-visible, .prow:focus-visible, .seemap:focus-visible, #mapbtn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 859px) { .snav { grid-template-columns: 1fr 1fr; } .sb.hm { grid-column: 1 / -1; } .sb:not(.hm) { grid-template-columns: 20px minmax(0, 1fr); align-items: start; } .sb:not(.hm) em { grid-column: 2; } .sb:not(.hm) u { display: none; } .sb span { font-size: 14.5px; } }
+.htext { min-width: 0; }
+.htext .intro { font: 18px/1.6 var(--serif); margin: 0 0 12px; max-width: none; }
+.htext .intro > :first-child { margin-top: 0; }
+.htext .intro.clamp { max-height: 15.5em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+.more { font: 600 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--orange); padding: 8px 0; }
+.htext .ghead { margin: 0 0 10px; }
+.htext .plist { margin-top: 14px; }
+.plbl { margin: 18px 0 0; font: 500 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink2); }
+.plbl + .plist { margin-top: 7px; }
+.hfoot { clear: both; padding-top: 26px; }
+.hfoot .seemap { margin-top: 0; }
 .ghead { display: flex; align-items: baseline; gap: 12px; margin-top: 8px; scroll-margin-top: 70px; }
 .ghead h2 { margin: 0; font: 600 24px/1.2 var(--sans); text-wrap: balance; }
 .ghead em { margin-left: auto; font: 12px var(--mono); font-style: normal; color: var(--ink3); white-space: nowrap; }
-.gview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
-@media (min-width: 900px) { .gview { grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); } }
 .plist { display: grid; border-top: 1px solid var(--line2); }
 .prow { scroll-margin-top: 72px; display: grid; gap: 2px; width: 100%; padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: left; transition: background .12s; }
 .prow b { font: 500 15.5px/1.28 var(--sans); }
@@ -143,7 +138,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .prow.on b { color: var(--orange); }
 .prow.rd b::after { content: " ✓"; color: var(--ink3); font-size: 12px; }
 .pane { scroll-margin-top: 72px; border: 1px solid var(--line2); background: var(--card); padding: 18px 20px 18px; display: grid; gap: 10px; align-content: start; min-width: 0; }
-@media (min-width: 900px) { .pane { position: sticky; top: 72px; max-height: calc(100vh - 90px); overflow: auto; } }
 .plist .pane { border-color: var(--orange); border-width: 0 0 1px 0; box-shadow: inset 3px 0 0 var(--orange); background: rgba(255,107,53,.04); padding: 4px 14px 16px 15px; }
 .pane .pt { display: flex; align-items: center; gap: 8px; font: 11px var(--mono); color: var(--ink3); letter-spacing: .04em; }
 .pane .pt .sp { margin-left: auto; }
@@ -244,8 +238,20 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .body { font: 20px/1.62 var(--serif); color: #dcdce6; }
 .body h2, .body h3 { font-family: var(--sans); color: var(--ink); }
 .body a { color: var(--orange); text-decoration: underline; text-underline-offset: 3px; }
+.body a.xl::after { content: "\2197"; font: 500 .62em var(--mono); margin-left: 2px; vertical-align: .35em; }
+/* a link to another piece: teal, so it reads apart from a web link. Not out yet: the same, dashed and quieter */
+.body a.plink { color: #6ff0d4; background: rgba(0,212,170,.13); text-decoration-color: var(--teal); padding: 0 .12em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.body a.plink:hover { background: rgba(0,212,170,.28); }
+.body a.plink.off { color: #b9d9d2; background: rgba(0,212,170,.07); text-decoration-style: dashed; }
+.body .pbad { background: rgba(255,60,60,.22); text-decoration: underline wavy #ff5050; }
+#peek { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 50; width: min(92vw, 460px); display: grid; gap: 4px; padding: 13px 44px 14px 15px; background: #0b0b12; border: 1px solid var(--teal); box-shadow: 0 10px 40px rgba(0,0,0,.8); }
+#peek small { font: 500 10.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--teal); }
+#peek b { font: 600 17px/1.25 var(--sans); }
+#peek p { margin: 0; font: 16px/1.4 var(--serif); color: var(--ink2); }
+#peek a { font: 600 12px var(--mono); color: var(--orange); letter-spacing: .06em; text-transform: uppercase; margin-top: 4px; }
+#peek button { position: absolute; top: 6px; right: 6px; width: 34px; height: 34px; color: var(--ink2); font-size: 15px; }
 .body blockquote { margin: 1em 0; padding-left: 16px; border-left: 2px solid var(--teal); color: var(--ink2); }
-.body mark { background: rgba(0,212,170,.18); color: inherit; }
+.body mark { background: rgba(255,107,53,.3); color: #fff; padding: 0 .14em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .pn { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 40px 0 0; }
 .pn a { border: 1px solid var(--line2); padding: 12px 14px; min-height: 64px; }
 .pn a:hover { border-color: var(--orange); }
@@ -264,6 +270,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 footer { border-top: 1px solid var(--line); padding: 22px 18px 40px; text-align: center; font: 12px var(--mono); color: var(--ink3); }
 footer a:hover { color: var(--ink); }
+footer .ed { opacity: .45; margin-left: 8px; }
 #boot { padding: 80px 18px; text-align: center; font: 12px var(--mono); color: var(--ink3); letter-spacing: .2em; text-transform: uppercase; }
 @media (prefers-reduced-motion: reduce) { #menu { transition: none !important; } }
 </style>
@@ -282,8 +289,9 @@ footer a:hover { color: var(--ink); }
 </nav>
 <div id="scrim"></div>
 <main id="view"><div id="boot">Loading</div></main>
-<footer><a href="../">waleedaraza</a> · blawg</footer>
+<footer><a href="../">waleedaraza</a> · blawg <a class="ed" href="#edit" title="Edit (needs the owner's key)" aria-label="Edit">✎</a></footer>
 
+<script src="app/admin.js"></script>
 <script src="../assets/ascii/ascii-field.js"></script>
 <script src="../assets/ascii/catalog.js"></script>
 <script>
@@ -303,7 +311,16 @@ window.BLAWG_START = function (D, RAW) {
   function pref(i) { return '#p=' + encodeURIComponent(P[i].id); }
   function cref(j) { return '#c=' + encodeURIComponent(B[j].id); }
   var SITE = (RAW && RAW[4]) || {};
-  var MDO = { piece: function (id) { return PI[id] != null ? pref(PI[id]) : null; } };
+  /* every piece and group in the files, shown or not: a link to a piece that is not out yet still shows, and says so */
+  var RP = {}, RG = {}; ((RAW && RAW[1]) || []).forEach(function (p) { RP[p.id] = p; }); ((RAW && RAW[0]) || []).forEach(function (g) { RG[g.id] = g; });
+  var SEC = (RAW && RAW[5] && RAW[5].intros) || {}, ADM = !!(window.BlawgAdmin && window.BlawgAdmin.on);
+  var MDO = { piece: function (id) { return PI[id] != null ? pref(PI[id]) : null; }, ghost: function (id) { return !!RP[id]; }, flag: ADM };
+  function getMd(id) { return window.BlawgFetch ? window.BlawgFetch('pieces/' + id + '.md') : fetch('pieces/' + encodeURIComponent(id) + '.md', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }); }
+  function unpeek() { var o = $('peek'); if (o) o.remove(); }
+  document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[data-pk]'); if (!a) { if (!(e.target.closest && e.target.closest('#peek'))) unpeek(); return; }
+    e.preventDefault(); unpeek(); var p = RP[a.getAttribute('data-pk')]; if (!p) return; var g = RG[p.group], open = g && !g.hidden, x = h('button', { type: 'button', 'aria-label': 'Close', text: '✕' }); x.onclick = unpeek;
+    document.body.appendChild(h('div', { id: 'peek', role: 'status' }, [h('small', { text: 'Not written yet' + (open ? ' · ' + g.name : '') }), open ? h('b', { text: p.title }) : h('b', { text: 'A piece that is not out yet.' }), open && p.desc ? h('p', { text: p.desc }) : null,
+      ADM ? h('a', { href: '#e=' + p.id, text: '✎ Write it' }) : null, x])); });
   function introEl() { if (!SITE.intro || !BMD) return null; var e = h('div', { class: 'body intro' }); e.innerHTML = BMD.render(SITE.intro, MDO); return e; }
   if (!G.length) { $('mapbtn').style.display = 'none'; $('menubtn').style.display = 'none'; }
 
@@ -382,21 +399,11 @@ window.BLAWG_START = function (D, RAW) {
     var bk = h('a', { class: 'bk', href: back }, ['\u2190', h('span', { text: 'Back to the blog' })]);
     V.appendChild(h('div', { class: 'backbar wide' }, [h('div', { class: 'in' }, [bk, h('span', { class: 'sp' })])]));
     var bar = V.lastChild.firstChild;
-    MAPPG = window.BlawgMapPage({ G: G, P: P, B: B, GI: GI, h: h, BMD: BMD, MDO: MDO, inGroup: inGroup, linksOf: linksOf, other: other, pad2: pad2, pref: pref, readHere: readHere, markRead: markRead,
+    MAPPG = window.BlawgMapPage({ G: G, P: P, B: B, GI: GI, h: h, BMD: BMD, MDO: MDO, getMd: getMd, inGroup: inGroup, linksOf: linksOf, other: other, pad2: pad2, pref: pref, readHere: readHere, markRead: markRead,
       isRead: function (i) { return !!READ[P[i].id]; }, onPick: function (i) { bk.setAttribute('href', i != null ? readHere(i) : '#'); }, touch: function () { return !(window.matchMedia && window.matchMedia('(hover: hover)').matches); } });
     bar.appendChild(MAPPG.ctl); var w = h('div', { class: 'mapwrap' }, [MAPPG.root]); V.appendChild(w); MAPPG.layout(); MAPPG.pick(cur != null ? cur : null, true);
     window.scrollTo(0, 0); document.title = 'The map \u00b7 Blawg'; }
   $('mapbtn').onclick = function () { gotoMap(); };
-  var LASTW = window.innerWidth < 760; window.addEventListener('resize', function () { var n = window.innerWidth < 760; if (n !== LASTW) { LASTW = n; if (HOME && HOME.sel != null) select(HOME.sel, false); } });
-
-  /* a small picture of the map for the sidebar button: group outlines only, the open tab's group lit */
-  function mini() { var M = mapLayout(true), bb = [1e9, 1e9, -1e9, -1e9]; M.groups.forEach(function (g) { g.cells.forEach(function (c) { var o = px(c[0], c[1]); bb[0] = Math.min(bb[0], o[0] - L); bb[1] = Math.min(bb[1], o[1] - L); bb[2] = Math.max(bb[2], o[0] + L); bb[3] = Math.max(bb[3], o[1] + L); }); });
-    var svg = s('svg', { class: 'mini', viewBox: (bb[0] - 20) + ' ' + (bb[1] - 20) + ' ' + (bb[2] - bb[0] + 40) + ' ' + (bb[3] - bb[1] + 40), 'aria-hidden': 'true' }), parts = {};
-    M.groups.forEach(function (g) { var fill = s('g', { class: 'mc' }); fill.style.display = 'none'; g.cells.forEach(function (c) { var o = px(c[0], c[1]); fill.appendChild(s('polygon', { points: hexPts(L + 1, o[0], o[1]) })); }); svg.appendChild(fill);
-      var e = s('path', { class: 'mg0', d: edgePath(g.cells), style: 'stroke:' + (g.order % 2 ? 'var(--orange)' : 'var(--teal)') }); svg.appendChild(e);
-      var o = px(g.q, g.r), t = s('text', { x: o[0].toFixed(0), y: o[1].toFixed(0) }); t.textContent = pad2(g.order); svg.appendChild(t); parts[g.id] = [fill, e, t]; });
-    svg.light = function (gid) { for (var k in parts) { var on = k === gid; parts[k][0].style.display = on ? '' : 'none'; parts[k][1].classList.toggle('mon', on); parts[k][2].classList.toggle('on', on); } };
-    return svg; }
 
   /* ── pages ── */
   var ROUTE = {};
@@ -405,12 +412,13 @@ window.BLAWG_START = function (D, RAW) {
     w.appendChild(h('div', { class: 'eyebrow', text: 'Waleed Raza · essays' })); w.appendChild(h('h1', { text: 'Blawg' }));
     var intro = introEl(); if (intro) w.appendChild(intro);
     w.appendChild(h('p', { class: 'slot', text: 'Nothing published yet.' })); V.appendChild(w); window.scrollTo(0, 0); }
-  function render() { var m = parse(), V = $('view'), isMap = m.map != null;
+  function render() { var m = parse(), V = $('view'), isMap = m.map != null; unpeek();
+    if ((m.e != null || m.edit != null) && window.BlawgAdmin) { if (MAPPG) { MAPPG.destroy(); MAPPG = null; } stopArt(); V.textContent = ''; ROUTE = {}; HOME = null; window.BlawgAdmin.page(V, m, { h: h, BMD: BMD, RAW: RAW }); return; }
     if (!G.length) { stopArt(); V.textContent = ''; ROUTE = {}; HOME = null; emptyHome(V); return; }
     if (isMap && MAPPG && V.contains(MAPPG.root)) { MAPPG.pick(PI[m.s] != null ? PI[m.s] : null, true); return; }
     if (MAPPG) { MAPPG.destroy(); MAPPG = null; }
     var isHome = !isMap && !(m.p != null && PI[m.p] != null) && !(m.c != null && B.some(function (b) { return b.id === m.c; }));
-    if (isHome && HOME && V.contains(HOME.root)) { var gi = GI[m.g] ? m.g : TAB; if (gi !== TAB) setTab(gi, false); var si = PI[m.s]; if (si != null && P[si].group === gi) select(si, true); else if (GI[m.g]) HOME.head.scrollIntoView({ block: 'start' }); return; }
+    if (isHome && HOME && V.contains(HOME.root)) { var gi = GI[m.g] ? m.g : null; if (gi !== TAB) setTab(gi, true); var si = PI[m.s]; if (si != null && P[si].group === gi) select(si, true); return; }
     stopArt(); V.textContent = ''; ROUTE = {}; HOME = null;
     if (isMap) mapPage(V, m.s);
     else if (m.p != null && PI[m.p] != null) { ROUTE.p = PI[m.p]; essay(V, ROUTE.p); }
@@ -421,65 +429,76 @@ window.BLAWG_START = function (D, RAW) {
     var b = h('button', { class: 'prow' + (READ[p.id] ? ' rd' : ''), type: 'button', 'aria-expanded': 'false' }, [h('b', { text: p.title }), p.desc ? h('small', { text: p.desc }) : null,
       (n || p.art) ? h('span', { class: 'm' }, [n ? h('span', { class: 'ln', text: '⇄ ' + n }) : null, p.art ? h('span', { class: 'ar', text: 'art' }) : null]) : null]);
     b.pi = i; b.onclick = function () { if (HOME.sel === i && HOME.inline) { select(null, false); return; } select(i, false); }; return b; }
-  var HOME = null, TAB = (G[0] || {}).id;
-  function wideHome() { return window.innerWidth >= 900; }
-  function setTab(gid, scroll) { if (!HOME || !GI[gid]) return; TAB = gid; var g = GI[gid], ids = inGroup(gid);
+  var HOME = null, TAB = null;   /* TAB: the picked section's id, or null for Home */
+  function plural(n) { return n + ' piece' + (n === 1 ? '' : 's'); }
+  function mdEl(md, cls) { var e = h('div', { class: 'body intro' + (cls || '') }); e.innerHTML = BMD ? BMD.render(md, MDO) : ''; return e; }
+  function editLink(t, label) { return ADM ? h('a', { class: 'go2 adm', href: '#e=' + t, text: '✎ ' + label }) : null; }
+  /* the words beside the TV change with the picked button: Home shows the blog's intro, a section shows its own intro and its pieces */
+  function setTab(gid, scroll) { if (!HOME) return; if (!GI[gid]) gid = null; TAB = gid; var T = HOME.text, pane = HOME.pane;
     HOME.tabs.forEach(function (t) { var on = t.gid === gid; t.classList.toggle('on', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); t.tabIndex = on ? 0 : -1; });
-    HOME.head.textContent = ''; HOME.head.appendChild(h('h2', { text: g.name })); HOME.head.appendChild(h('em', { text: ids.length + ' piece' + (ids.length === 1 ? '' : 's') }));
-    HOME.list.textContent = ''; HOME.rows = {}; ids.forEach(function (i) { var r = prow(i); HOME.rows[i] = r; HOME.list.appendChild(r); });
-    if (!ids.length) HOME.list.appendChild(h('p', { class: 'slot', text: 'Nothing here yet.' }));
-    if (HOME.mini) HOME.mini.light(gid);
-    HOME.sel = null; select(wideHome() && ids.length ? ids[0] : null, false, true);
-    if (scroll) { var r = HOME.head.getBoundingClientRect(); if (r.top < 60 || r.top > window.innerHeight * .6) HOME.head.scrollIntoView({ block: 'start' }); } }
-  /* show piece i in the reading pane (wide) or open it under its own row (narrow) */
-  function select(i, scroll, quiet) { if (!HOME) return; var pane = HOME.pane; HOME.sel = i; HOME.auto = !!quiet; HOME.inline = !wideHome();
+    if (pane.parentNode) pane.parentNode.removeChild(pane); T.textContent = ''; HOME.rows = {}; HOME.sel = null;
+    if (!gid) {
+      if (SITE.intro) { var it = mdEl(SITE.intro); T.appendChild(it);
+        /* on a phone a long intro shows its start, with a button for the rest, so it never pushes everything off the page */
+        if (window.innerWidth < 860 && it.scrollHeight > 520) { it.classList.add('clamp'); var mb = h('button', { class: 'more', type: 'button', 'aria-expanded': 'false', text: 'Read the rest ↓' }); mb.onclick = function () { it.classList.remove('clamp'); mb.remove(); }; T.appendChild(mb); } }
+      else if (ADM) T.appendChild(h('p', { class: 'slot', text: 'No blog intro yet.' }));
+      var el = editLink('@site', 'Edit this intro'); if (el) T.appendChild(el);
+    } else { var g = GI[gid], ids = inGroup(gid);
+      T.appendChild(h('div', { class: 'ghead' }, [h('h2', { text: g.name }), h('em', { text: plural(ids.length) })]));
+      if (SEC[gid]) T.appendChild(mdEl(SEC[gid])); else if (ADM) T.appendChild(h('p', { class: 'slot', text: 'This section has no intro yet.' }));
+      var e2 = editLink('@g:' + gid, SEC[gid] ? 'Edit this intro' : 'Write this intro'); if (e2) T.appendChild(e2);
+      var list = h('div', { class: 'plist', role: 'tabpanel' }); HOME.list = list;
+      if (ids.length) T.appendChild(h('div', { class: 'plbl', text: ids.length === 1 ? 'The piece in this section' : 'The ' + ids.length + ' pieces in this section' }));
+      ids.forEach(function (i) { var r = prow(i); HOME.rows[i] = r; list.appendChild(r); });
+      if (!ids.length) list.appendChild(h('p', { class: 'slot', text: 'Nothing out in this section yet.' }));
+      T.appendChild(list);
+      if (window.BlawgAdmin && ADM) window.BlawgAdmin.sectionExtras(T, gid, { h: h, RAW: RAW }); }
+    if (scroll) { var r = T.getBoundingClientRect(); if (r.top > window.innerHeight * .62 || r.top < 60) window.scrollBy({ top: r.top - window.innerHeight * .42, behavior: 'smooth' }); } }
+  /* open piece i under its own row */
+  function select(i, scroll, quiet) { if (!HOME) return; var pane = HOME.pane; HOME.sel = i; HOME.auto = !!quiet; HOME.inline = true;
     for (var k in HOME.rows) { var on = +k === i; HOME.rows[k].classList.toggle('on', on); HOME.rows[k].setAttribute('aria-expanded', on ? 'true' : 'false'); }
     pane.textContent = ''; if (pane.parentNode) pane.parentNode.removeChild(pane);
     if (!quiet) { try { history.replaceState(null, '', '#g=' + encodeURIComponent(TAB) + (i != null ? '&s=' + encodeURIComponent(P[i].id) : '')); } catch (e) {} }
-    if (i == null) return;
+    if (i == null || !HOME.rows[i]) return;
     var p = P[i], g = GI[p.group], ids = inGroup(p.group), at = ids.indexOf(i);
     var pv = h('button', { class: 'st', type: 'button', 'aria-label': 'Previous piece', text: '‹' }), nx = h('button', { class: 'st', type: 'button', 'aria-label': 'Next piece', text: '›' });
     pv.onclick = function () { select(ids[(at - 1 + ids.length) % ids.length], true); }; nx.onclick = function () { select(ids[(at + 1) % ids.length], true); };
-    pane.appendChild(h('div', { class: 'pt' }, [h('span', { text: pad2(g.order) + ' · ' + (at + 1) + ' of ' + ids.length }), h('span', { class: 'sp' }), pv, nx]));
-    pane.appendChild(h('h3', { text: p.title })); if (p.desc) pane.appendChild(h('p', { class: 'lede', text: p.desc }));
+    pane.appendChild(h('div', { class: 'pt' }, [h('span', { text: pad2(g.order) + ' · ' + (at + 1) + ' of ' + ids.length }), h('span', { class: 'sp' }), ids.length > 1 ? pv : null, ids.length > 1 ? nx : null]));
     var ls = linksOf(i); if (ls.length) { var ch = h('div', { class: 'chips' }); ls.forEach(function (j) { ch.appendChild(h('a', { class: 'chip', href: cref(j), text: '⇄ ' + P[other(j, i)].title })); }); pane.appendChild(ch); }
     if (p.img) pane.appendChild(h('img', { src: p.img, alt: '', loading: 'lazy' }));
-    var pb = h('div', { class: 'pb' }); pane.appendChild(pb);
+    var pb = h('div', { class: 'pb body' }); pane.appendChild(pb);
     if (p.body && BMD) { pb.appendChild(h('p', { class: 'slot', text: 'Loading…' }));
-      fetch('pieces/' + encodeURIComponent(p.id) + '.md', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (md) { if (HOME && HOME.sel === i) pb.innerHTML = BMD.render(md, MDO); }).catch(function () { pb.textContent = ''; pb.appendChild(h('p', { class: 'slot', text: 'This piece could not load. Try again in a moment.' })); }); }
+      getMd(p.id).then(function (md) { if (HOME && HOME.sel === i) pb.innerHTML = BMD.render(md, MDO); }).catch(function () { pb.textContent = ''; pb.appendChild(h('p', { class: 'slot', text: 'This piece could not load. Try again in a moment.' })); }); }
     else { pb.style.maxHeight = 'none'; pb.style.webkitMaskImage = pb.style.maskImage = 'none'; pb.appendChild(h('p', { class: 'slot', text: 'Not written yet.' })); }
     var mb = h('button', { class: 'go2', type: 'button', text: '⬡ On the map' }); mb.onclick = function () { gotoMap(i); };
-    pane.appendChild(h('div', { class: 'acts' }, [h('a', { class: 'go', href: pref(i), text: '⤢ Open the full essay' }), mb]));
-    if (HOME.inline) { var row = HOME.rows[i]; row.parentNode.insertBefore(pane, row.nextSibling); } else HOME.gview.appendChild(pane);
+    pane.appendChild(h('div', { class: 'acts' }, [h('a', { class: 'go', href: pref(i), text: '⤢ Read the full essay' }), mb, editLink(p.id, 'Edit')]));
+    var row = HOME.rows[i]; row.parentNode.insertBefore(pane, row.nextSibling);
     if (!quiet) { markRead(i); HOME.rows[i].classList.add('rd'); }
-    if (scroll) { var el = HOME.inline ? HOME.rows[i] : pane, r = el.getBoundingClientRect(); if (r.top < 70 || r.top > window.innerHeight - 160) el.scrollIntoView({ block: 'start' }); } }
+    if (scroll) { var r = row.getBoundingClientRect(); if (r.top < 70 || r.top > window.innerHeight - 160) row.scrollIntoView({ block: 'start' }); } }
   function home(V, gid, sid) {
-    var root = h('div', { class: 'wide hgrid' }), side = h('aside', { class: 'side' }), main = h('div', { class: 'hmain' });
-    var mm = mini(), big = h('button', { class: 'bigmap', type: 'button' }, [mm, h('b', null, ['Open the map', h('span', { text: '⤢' })]), h('small', { text: 'All ' + G.length + (G.length === 1 ? ' group' : ' groups') + ', and how the pieces link.' })]);
-    big.onclick = function () { gotoMap(); }; side.appendChild(big);
-    var fb = h('button', { class: 'find', type: 'button', text: 'find a piece…' }); fb.onclick = function () { menuOn(true); setTimeout(function () { $('q').focus(); }, 60); }; side.appendChild(fb);
-    var nRead = Object.keys(READ).filter(function (id) { return PI[id] != null; }).length; side.appendChild(h('div', { class: 'trail', text: nRead ? 'You have read ' + nRead + ' of ' + P.length + '.' : P.length + (P.length === 1 ? ' piece in ' : ' pieces in ') + G.length + (G.length === 1 ? ' group.' : ' groups.') }));
-    main.appendChild(h('div', { class: 'eyebrow', text: 'Waleed Raza · essays' })); main.appendChild(h('h1', { text: 'Blawg' }));
-    var t = tv(GAL, 0, true); t.firstChild.classList.add('short'); main.appendChild(t);
-    var intro = introEl(); if (intro) main.appendChild(intro);
-    var tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'The groups' }), list = [];
-    G.forEach(function (g) { var b = h('button', { class: 'tab', type: 'button', role: 'tab', style: '--acc:' + g.acc, title: g.name }, [h('i', { text: pad2(g.order) }), h('span', { text: g.name })]); b.gid = g.id;
-      b.onclick = function () { setTab(g.id, false); try { history.replaceState(null, '', '#g=' + encodeURIComponent(g.id)); } catch (e) {} }; list.push(b); tabs.appendChild(b); });
-    tabs.addEventListener('keydown', function (e) { var k = list.indexOf(document.activeElement); if (k < 0) return; var n = e.key === 'ArrowRight' ? k + 1 : e.key === 'ArrowLeft' ? k - 1 : -9; if (n === -9) return; n = (n + list.length) % list.length; list[n].focus(); list[n].click(); e.preventDefault(); });
-    main.appendChild(tabs);
-    var head = h('div', { class: 'ghead' }), gview = h('div', { class: 'gview' }), plist = h('div', { class: 'plist', role: 'tabpanel' }), pane = h('section', { class: 'pane', 'aria-live': 'polite' });
-    gview.appendChild(plist); main.appendChild(head); main.appendChild(gview);
-    root.appendChild(side); root.appendChild(main); V.appendChild(root);
-    HOME = { root: root, tabs: list, head: head, list: plist, gview: gview, pane: pane, mini: mm, rows: {}, sel: null };
-    var g0 = GI[gid] ? gid : TAB; setTab(g0, false); var si = PI[sid];
-    if (si != null && P[si].group === g0) { select(si, false, true); HOME.auto = false; var el = HOME.inline ? HOME.rows[si] : head; el.scrollIntoView({ block: 'start' }); }
-    else if (GI[gid]) head.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0); }
+    var root = h('div', { class: 'wide hpage' }), hero = h('div', { class: 'hero' }), left = h('div', { class: 'hleft' }), text = h('div', { class: 'htext', 'aria-live': 'polite' });
+    root.appendChild(h('div', { class: 'eyebrow', text: 'Waleed Raza · essays' })); root.appendChild(h('h1', { text: 'Blawg' }));
+    var t = tv(GAL, 0, true); left.appendChild(t);
+    left.appendChild(h('div', { class: 'navl' }, [h('span', { text: 'Pick a section' }), h('em', { text: plural(P.length) + ' in ' + G.length + ' section' + (G.length === 1 ? '' : 's') })]));
+    var nav = h('div', { class: 'snav', role: 'tablist', 'aria-label': 'Sections' }), list = [];
+    function btn(gid2, cls, style, kids, title) { var b = h('button', { class: 'sb' + cls, type: 'button', role: 'tab', style: style, title: title }, kids); b.gid = gid2;
+      b.onclick = function () { setTab(gid2, true); try { history.replaceState(null, '', gid2 ? '#g=' + encodeURIComponent(gid2) : location.pathname + location.search); } catch (e) {} }; list.push(b); nav.appendChild(b); }
+    btn(null, ' hm', null, [h('i', { text: '⌂' }), h('span', { text: 'Home' }), h('em', { text: 'start here' }), h('u', { text: '›' })], 'Home');
+    G.forEach(function (g) { btn(g.id, '', '--acc:' + g.acc, [h('i', { text: pad2(g.order) }), h('span', { text: g.name }), h('em', { text: plural(inGroup(g.id).length) }), h('u', { text: '›' })], g.name); });
+    nav.addEventListener('keydown', function (e) { var k = list.indexOf(document.activeElement); if (k < 0) return; var n = (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? k + 1 : (e.key === 'ArrowLeft' || e.key === 'ArrowUp') ? k - 1 : -9; if (n === -9) return; n = (n + list.length) % list.length; list[n].focus(); list[n].click(); e.preventDefault(); });
+    left.appendChild(nav); hero.appendChild(left); hero.appendChild(text); root.appendChild(hero);
+    var sm = h('button', { class: 'seemap', type: 'button' }, [h('b', { text: '⬡' }), 'See how the pieces connect on the map']); sm.onclick = function () { gotoMap(); }; root.appendChild(h('div', { class: 'hfoot' }, [sm]));
+    V.appendChild(root);
+    HOME = { root: root, tabs: list, text: text, head: text, list: null, pane: h('section', { class: 'pane', 'aria-live': 'polite' }), rows: {}, sel: null };
+    var g0 = GI[gid] ? gid : null; setTab(g0, false); var si = PI[sid];
+    if (si != null && g0 && P[si].group === g0) { select(si, false, true); HOME.auto = false; HOME.rows[si].scrollIntoView({ block: 'start' }); }
+    else if (g0 && window.innerWidth < 860) text.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0); }
   function essay(V, i) {
     var p = P[i], g = GI[p.group], ids = inGroup(p.group), at = ids.indexOf(i), w = h('article', { class: 'wrap essay', style: '--acc:' + g.acc });
     markRead(i);
     var back = '#g=' + encodeURIComponent(g.id) + '&s=' + encodeURIComponent(p.id);
     V.appendChild(h('div', { class: 'backbar' }, [h('div', { class: 'in' }, [h('a', { class: 'bk', href: back }, ['←', h('span', { text: 'Back to ' + pad2(g.order) + ' · ' + g.name })]), h('span', { class: 'sp' }),
-      h('a', { class: 'st' + (at > 0 ? '' : ' off'), href: at > 0 ? pref(ids[at - 1]) : '#', 'aria-label': 'Previous piece', text: '‹' }), h('a', { class: 'st' + (at < ids.length - 1 ? '' : ' off'), href: at < ids.length - 1 ? pref(ids[at + 1]) : '#', 'aria-label': 'Next piece', text: '›' })])]));
+      ADM ? h('a', { class: 'st', href: '#e=' + p.id, 'aria-label': 'Edit this piece', title: 'Edit this piece', text: '✎' }) : null, h('a', { class: 'st' + (at > 0 ? '' : ' off'), href: at > 0 ? pref(ids[at - 1]) : '#', 'aria-label': 'Previous piece', text: '‹' }), h('a', { class: 'st' + (at < ids.length - 1 ? '' : ' off'), href: at < ids.length - 1 ? pref(ids[at + 1]) : '#', 'aria-label': 'Next piece', text: '›' })])]));
     w.appendChild(h('div', { class: 'crumbs' }, [h('a', { href: back, text: pad2(g.order) + ' · ' + g.name }), p.type ? ' · ' + p.type : '']));
     w.appendChild(h('h1', { text: p.title })); if (p.desc) w.appendChild(h('p', { class: 'lede', text: p.desc }));
     var ls = linksOf(i); if (ls.length) { var lc = h('div', { class: 'lcards' }); ls.forEach(function (j) { var o = other(j, i); lc.appendChild(h('a', { class: 'lcard', href: cref(j) }, [h('b', { text: '⇄ ' + P[o].title }), B[j].text ? h('span', { text: B[j].text }) : h('em', { text: 'the words between these two are coming · open the link' })])); });
@@ -488,7 +507,7 @@ window.BLAWG_START = function (D, RAW) {
     if (p.art) w.appendChild(h('div', { class: 'fig' }, [tv([p.art], 0, false)]));
     var bd = h('div', { class: 'body' }); w.appendChild(bd);
     if (p.body && BMD) { bd.appendChild(h('p', { class: 'slot', text: 'Loading…' })); var want = location.hash;
-      fetch('pieces/' + encodeURIComponent(p.id) + '.md', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (md) { if (location.hash !== want) return; bd.innerHTML = BMD.render(md, MDO); }).catch(function () { bd.textContent = ''; bd.appendChild(h('p', { class: 'slot', text: 'This piece could not load. Try again in a moment.' })); }); }
+      getMd(p.id).then(function (md) { if (location.hash !== want) return; bd.innerHTML = BMD.render(md, MDO); }).catch(function () { bd.textContent = ''; bd.appendChild(h('p', { class: 'slot', text: 'This piece could not load. Try again in a moment.' })); }); }
     else bd.appendChild(h('p', { class: 'slot', text: 'Not written yet.' }));
     var pn = h('div', { class: 'pn' }); pn.appendChild(at > 0 ? h('a', { href: pref(ids[at - 1]) }, [h('small', { text: '← PREVIOUS' }), P[ids[at - 1]].title]) : h('span')); pn.appendChild(at < ids.length - 1 ? h('a', { class: 'nx', href: pref(ids[at + 1]) }, [h('small', { text: 'NEXT →' }), P[ids[at + 1]].title]) : h('span')); w.appendChild(pn);
     var sm = h('button', { class: 'seemap', type: 'button' }, [h('b', { text: '⬡' }), 'See this piece on the map']); sm.onclick = function () { gotoMap(i); }; w.appendChild(sm);

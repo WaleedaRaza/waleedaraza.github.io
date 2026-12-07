@@ -93,9 +93,9 @@
       var ls = E.linksOf(sel); if (ls.length) { var box = h('div', { class: 'mlinks' }, [h('span', { class: 'lb', text: 'Linked to' })]);
         ls.forEach(function (j) { var o = E.other(j, me), b = h('button', { type: 'button', class: 'mlink' }, [h('b', { text: '⇄ ' + P[o].title }), B[j].text ? h('span', { text: B[j].text }) : null]); b.onclick = function () { pick(o); }; box.appendChild(b); }); panel.appendChild(box); }
       if (p.img) panel.appendChild(h('img', { src: p.img, alt: '', loading: 'lazy' }));
-      var pb = h('div', { class: 'pb full' }); panel.appendChild(pb);
+      var pb = h('div', { class: 'pb full body' }); panel.appendChild(pb);
       if (p.body && E.BMD) { pb.appendChild(h('p', { class: 'slot', text: 'Loading…' }));
-        fetch('pieces/' + encodeURIComponent(p.id) + '.md', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (md) { if (alive && sel === me) pb.innerHTML = E.BMD.render(md, E.MDO); }).catch(function () { if (sel !== me) return; pb.textContent = ''; pb.appendChild(h('p', { class: 'slot', text: 'This piece could not load. Try again in a moment.' })); }); }
+        E.getMd(p.id).then(function (md) { if (alive && sel === me) pb.innerHTML = E.BMD.render(md, E.MDO); }).catch(function () { if (sel !== me) return; pb.textContent = ''; pb.appendChild(h('p', { class: 'slot', text: 'This piece could not load. Try again in a moment.' })); }); }
       else pb.appendChild(h('p', { class: 'slot', text: 'Not written yet.' }));
       panel.appendChild(h('div', { class: 'acts' }, [h('a', { class: 'go', href: E.pref(sel), text: '⤢ Open the full essay' }), h('a', { class: 'go2', href: E.readHere(sel), text: 'See it in its group' })]));
       if (!quiet) { E.markRead(sel); if (tiles[sel]) tiles[sel].classList.add('rd'); } }
