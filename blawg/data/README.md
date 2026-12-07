@@ -22,6 +22,7 @@ Everything else stays in the files and is not listed.
 Plain Markdown body only (no front matter). Written for every piece that has text, shown or hidden.
 A link to another piece is `[words](piece:<pieceId>)`. When that piece is shown the link opens it. When it exists and is not shown, the words still print as a link, and a tap opens a small card (its title and line when its section is shown). An id no piece has prints plain words.
 `==words==` is a highlight.
+A picture inside a text is `![words](img/<plain-name>.jpg|png)`: the file is `blawg/img/<plain-name>`. The editors' "insert image" button makes both. Works in bodies, the blog intro and section intros.
 
 ## blawg/data/connections.json
 `[{"id":"lk-001","ends":["<pieceId>","<pieceId>",...],"text":"his words or empty string","label":"","state":"live"|"draft","quotes":{"<pieceId>":"exact passage"}}]`

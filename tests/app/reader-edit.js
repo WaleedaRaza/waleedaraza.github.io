@@ -6,6 +6,7 @@ const { MockRepo } = require('../editor/mockgh');
 const BASE = process.argv[2], SHOTS = process.argv[3] || '', ENGINE = process.argv[4] || 'chromium';
 const ROOT = path.join(__dirname, '..', '..');
 const ID = 'think-about-the-tool-until-you-think-through-it';
+const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const PHIL = '.snav .sb[title="What I hold true"]';
 
 (async () => {
@@ -74,10 +75,18 @@ const PHIL = '.snav .sb[title="What I hold true"]';
     assert.ok((await page.inputValue('.ax textarea')).includes('[My hands took care of the rest](piece:true-work-is-play)'));
     await sel('simply became'); await tap('.ax .tb button:nth-child(3)'); await page.fill('.ax .pick input', 'example.com/a'); await tap('.ax .pick button[type=submit]');
     assert.ok((await page.inputValue('.ax textarea')).includes('[simply became](https://example.com/a)'));
+    // a picture: picked, put at the cursor, shown in the preview, and saved with the text
+    await page.evaluate(() => { const t = document.querySelector('.ax textarea'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); t.dispatchEvent(new Event('select')); });
+    const [fc] = await Promise.all([page.waitForEvent('filechooser'), tap('.ax .tb button:nth-child(4)')]);
+    await fc.setFiles({ name: 'Test Shot 1.PNG', mimeType: 'image/png', buffer: Buffer.from(PNG, 'base64') });
+    await page.waitForFunction(() => /!\[\]\(img\/test-shot-1\.png\)\s*$/.test(document.querySelector('.ax textarea').value));
+    assert.ok((await page.locator('.ax .pv img').getAttribute('src')).startsWith('blob:'));
     await page.waitForTimeout(300); await shot('edit-piece');
     const before = repo.head('main');
     await tap('.ax .save .go'); await page.waitForSelector('.essay .body mark', { timeout: 15000 });
-    assert.deepEqual(repo.changedPaths(repo.head('main')), ['blawg/pieces/' + ID + '.md']);
+    assert.deepEqual(repo.changedPaths(repo.head('main')).sort(), ['blawg/img/test-shot-1.png', 'blawg/pieces/' + ID + '.md']);
+    assert.ok(repo.read('main', 'blawg/img/test-shot-1.png').length > 60);
+    assert.equal(await page.locator('.essay .body img[src="img/test-shot-1.png"]').count(), 1);
     assert.equal(repo.commitsAfter('main', before).length, 1);
     assert.ok(repo.readText('main', 'blawg/pieces/' + ID + '.md').includes('==an extension of my will=='));
     assert.equal(await page.locator('.essay .body a.xl').count(), 1);

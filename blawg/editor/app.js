@@ -327,7 +327,7 @@ function pieceForm(doc) {
     <input type="hidden" id="f-img" value="${h(p.img || '')}">
     ${p.art.length ? `<p class="dim">art: ${p.art.map(h).join(', ')} <span>(change in art)</span></p>` : ''}
     ${p.locked ? '<p class="dim">This essay is locked: its body is ciphertext and is kept as it is.</p>' : `
-    <div class="row" style="margin-bottom:6px"><button type="button" class="alt" id="f-link" disabled>link to piece</button><span class="dim">select words in the body, then press this</span></div>
+    <div class="row" style="margin-bottom:6px"><button type="button" class="alt" id="f-link" disabled>link to piece</button><button type="button" class="alt" id="f-pic">insert image</button><span class="dim">select words, then "link to piece" · "insert image" puts a picture where the cursor is</span></div>
     <div class="bodybox">
       <label>body (Markdown)<textarea id="f-body" spellcheck="true">${h(p.bodyText)}</textarea></label>
       <div><div class="dim">preview</div><div class="preview" id="f-preview">${renderMarkdown(p.bodyText)}</div></div>
@@ -347,7 +347,9 @@ function pieceForm(doc) {
   S.flushTyping = flush;
   for (const id of ['#f-title', '#f-desc']) $(id).addEventListener('input', typed);
   if (body) {
-    body.addEventListener('input', () => { $('#f-preview').innerHTML = renderMarkdown(body.value); typed(); });
+    body.addEventListener('input', () => { $('#f-preview').innerHTML = renderMarkdown(body.value); previewImgs($('#f-preview')); typed(); });
+    previewImgs($('#f-preview'));
+    $('#f-pic').onclick = () => insertImage(body);
     const sel = () => { $('#f-link').disabled = body.selectionStart === body.selectionEnd; };
     for (const ev of ['select', 'keyup', 'mouseup']) body.addEventListener(ev, sel);
     $('#f-link').onclick = async () => {
@@ -389,7 +391,9 @@ function pieceForm(doc) {
     if (shown && !set.group) return notice('Pick a category before showing a piece on the site.', true);
     if (body) set.body = body.value;
     const text = body ? body.value : p.bodyText;
-    const files = {};
+    const tf = textFiles(text);
+    if (tf.missing.length) return notice(`Not saved: the picture ${tf.missing.join(', ')} is not on the site and was not picked in this session. Insert it again.`, true);
+    const files = tf.files;
     if (set.img && S.files[set.img]) files[set.img] = S.files[set.img];
     if (isNew) {
       if (!set.title.trim()) return notice('A new piece needs a title.', true);
@@ -414,6 +418,35 @@ function pieceForm(doc) {
     if (a !== 'yes') return;
     if (await commitNow([{ op: 'delete', kind: 'piece', id: p.id }], {}, `Deleted “${p.title}”.`)) { await dropTyping(p.id); S.sel = null; viewPieces(); }
   };
+}
+
+// ----- pictures inside a text: pick a file, shrink it, put ![](img/name.jpg) at the cursor. The file is saved with the text. -----
+const dataUrl = (path) => `data:image/${path.endsWith('.png') ? 'png' : 'jpeg'};base64,${S.files[path]}`;
+// a preview shows a picture that is not saved yet from this browser's copy
+function previewImgs(el) { for (const im of $$('img', el)) { const p = 'blawg/' + im.getAttribute('src'); if (S.files[p]) im.src = dataUrl(p); } }
+// the picked pictures a text shows, as the files map a save needs; an unknown picture is reported
+function textFiles(...texts) {
+  const files = {}, missing = [];
+  for (const t of texts) for (const p of M.textImages(t)) { if (S.files[p]) files[p] = S.files[p]; else if (!(S.snap?.files || []).includes(p)) missing.push(p.slice(6)); }
+  return { files, missing };
+}
+function insertImage(ta) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.jpg,.jpeg,.png,image/jpeg,image/png';
+  inp.onchange = async () => {
+    const file = inp.files[0]; if (!file) return;
+    try {
+      const img = await prepareImage(file);
+      const path = uniqueFile('blawg/img/', imageName(file.name, img.mime));
+      S.files[path] = C.b64(img.bytes);
+      const s = ta.selectionStart, e = ta.selectionEnd, alt = ta.value.slice(s, e).replace(/[\[\]\n]/g, ' ').trim();
+      const before = ta.value.slice(0, s), after = ta.value.slice(e);
+      const pre = !before || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n', post = !after || after.startsWith('\n\n') ? '' : after.startsWith('\n') ? '\n' : '\n\n';
+      ta.setRangeText(`${pre}![${alt}](${path.slice(6)})${post}`, s, e, 'end');
+      ta.dispatchEvent(new Event('input')); ta.focus();
+      notice(`Picture added: ${path.slice(6)} · ${img.width}px · ${Math.round(img.bytes.length / 1024)}KB. It is saved when you press save.`);
+    } catch (err) { notice(err.message, true); }
+  };
+  inp.click();
 }
 
 function uniqueFile(dir, name) {
@@ -719,7 +752,7 @@ async function buildCommit(doc, remoteShas) {
     if (remoteShas[p] !== await gitBlobSha(C.utf8(text))) writes[p] = text;
   }
   const deletes = Object.keys(remoteShas).filter((p) => /^blawg\/pieces\/.+\.md$/.test(p) && !(p.slice(13, -3) in ser.md));
-  const referenced = new Set([...doc.pieces.map((p) => p.img), ...doc.art.library.map((a) => a.src)]);
+  const referenced = new Set([...doc.pieces.map((p) => p.img), ...doc.art.library.map((a) => a.src), ...M.docTextImages(doc)]);
   for (const [p, b] of Object.entries(S.files)) if (referenced.has(p)) { writes[p] = C.unb64(b); checkFiles[p] = { bytes: writes[p].length }; }
   return { writes, deletes, checkFiles };
 }
@@ -827,9 +860,14 @@ function viewSite() {
     <p class="dim" style="margin:0 0 10px">Each category has its own intro: the paragraph shown on the blog when its button is picked. Leave it empty for none.</p>
     <div id="s-groups"></div>
     <div class="row" style="margin-top:8px"><button type="button" class="alt" id="s-add">+ add category</button></div>
+    <div class="row" style="margin-top:16px"><button type="button" class="alt" id="s-pic">insert image</button><span class="dim">into the intro box you last typed in</span></div>
     <div class="row" style="margin-top:16px"><button class="primary" type="submit" id="s-save">save</button><span class="dim">saves straight to the site</span></div>
   </form>`;
-  $('#s-intro').oninput = (e) => { $('#s-intro-preview').innerHTML = renderMarkdown(e.target.value); };
+  $('#s-intro').oninput = (e) => { $('#s-intro-preview').innerHTML = renderMarkdown(e.target.value); previewImgs($('#s-intro-preview')); };
+  previewImgs($('#s-intro-preview'));
+  let lastBox = null;
+  $('#site-form').addEventListener('focusin', (e) => { if (e.target.matches('#s-intro, .g-intro')) lastBox = e.target; });
+  $('#s-pic').onclick = () => { const t = lastBox && document.contains(lastBox) ? lastBox : $('#s-intro'); insertImage(t); };
   const draw = () => {
     $('#s-groups').innerHTML = rows.map((r, i) => `
     <div class="grow-row" data-i="${i}">
@@ -875,7 +913,9 @@ function viewSite() {
     });
     if ($('#s-intro').value !== doc.site.intro) ops.push({ op: 'update', kind: 'site', set: { intro: $('#s-intro').value } });
     if (!ops.length) return notice('No changes to save.');
-    if (await commitNow(ops, {}, 'Saved the intro and categories.')) viewSite();
+    const tf = textFiles($('#s-intro').value, ...rows.map((r) => r.intro));
+    if (tf.missing.length) return notice(`Not saved: the picture ${tf.missing.join(', ')} is not on the site and was not picked in this session. Insert it again.`, true);
+    if (await commitNow(ops, tf.files, 'Saved the intro and categories.')) viewSite();
   };
 }
 

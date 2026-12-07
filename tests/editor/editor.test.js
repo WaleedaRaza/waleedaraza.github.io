@@ -269,6 +269,37 @@ test('link to piece: the selection becomes a link and one connection is made', a
   await ctx.close();
 });
 
+test('insert image: a picture goes into a body and into an intro, and is saved with the text', async (browser) => {
+  const repo = new MockRepo({ token: TOKEN, fixtureDir: FIX });
+  const { ctx, page } = await open(browser, repo);
+  await firstRun(page);
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  const pick = async (button, name) => { const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click(button)]); await fc.setFiles({ name, mimeType: 'image/png', buffer: png }); };
+  await selectPiece(page, 'test-piece-a');
+  const was = await page.inputValue('#f-body');
+  await page.evaluate(() => { const b = document.querySelector('#f-body'); b.focus(); b.setSelectionRange(b.value.length, b.value.length); });
+  await pick('#f-pic', 'My Photo.png');
+  await page.waitForFunction(() => document.querySelector('#f-body').value.endsWith('![](img/my-photo.png)'));
+  assert.match(await page.getAttribute('#f-preview img', 'src'), /^data:image\/png;base64,/);
+  assert.match(await noticeAfter(page, () => page.click('#f-save')), /Saved/);
+  assert.ok(repo.read('main', 'blawg/img/my-photo.png'), 'the picture was not committed');
+  assert.ok(repo.readText('main', 'blawg/pieces/test-piece-a.md').includes('![](img/my-photo.png)'));
+  assert.deepStrictEqual(repo.changedPaths(repo.head('main')).filter((p) => !p.startsWith('blawg/data/')).sort(), ['blawg/img/my-photo.png', 'blawg/pieces/test-piece-a.md']);
+  checkTree(repo, repo.head('main'));
+  // a second picture with the same name gets its own file; into a category intro this time
+  await tab(page, 'site');
+  await page.click('#s-groups .grow-row[data-i="0"] .g-intro');
+  await pick('#s-pic', 'My Photo.png');
+  await page.waitForFunction(() => document.querySelector('#s-groups .grow-row[data-i="0"] .g-intro').value === '![](img/my-photo-2.png)');
+  assert.match(await noticeAfter(page, () => page.click('#s-save')), /Saved/);
+  assert.ok(repo.read('main', 'blawg/img/my-photo-2.png'));
+  // a picture that is nowhere blocks the save instead of going out broken
+  await selectPiece(page, 'test-piece-a');
+  await page.fill('#f-body', was + '\n\n![](img/not-there.png)');
+  assert.match(await noticeAfter(page, () => page.click('#f-save')), /not-there\.png is not on the site/);
+  await ctx.close();
+});
+
 test('site tab: intro and categories save and survive a reload', async (browser) => {
   const repo = new MockRepo({ token: TOKEN, fixtureDir: FIX });
   const { ctx, page } = await open(browser, repo);
