@@ -58,12 +58,12 @@
     V.appendChild(f); setTimeout(function () { inp.focus(); }, 50); window.scrollTo(0, 0); document.title = 'Edit · Blawg'; }
 
   var MODS = null;
-  function mods() { if (!MODS) MODS = Promise.all([import(new URL('editor/github.js', document.baseURI).href), import(new URL('editor/model.js', document.baseURI).href)]); return MODS; }
+  function mods() { if (!MODS) MODS = Promise.all([import(new URL('editor/github.js', document.baseURI).href), import(new URL('editor/model.js', document.baseURI).href), import(new URL('editor/images.js', document.baseURI).href)]); return MODS; }
   /* the repo as it is right now on main, as the editor's document */
   function snapshot() { return mods().then(function (M) { var GH = M[0], MD = M[1], gh = new GH.GitHub({ token: T, owner: OWNER, repo: REPO });
     return GH.loadSnapshot(gh, BRANCH).then(function (snap) { if (!snap) throw new Error('Branch ' + BRANCH + ' is missing.');
       var doc = MD.docFromFiles({ groups: snap.json.groups, pieces: snap.json.pieces, connections: snap.json.connections, art: snap.json.art, site: snap.json.site, sections: snap.json.sections, bodies: snap.bodies });
-      return { GH: GH, MD: MD, gh: gh, snap: snap, doc: doc }; }); }); }
+      return { GH: GH, MD: MD, IM: M[2], gh: gh, snap: snap, doc: doc }; }); }); }
 
   function editor(V, target, ctx) { css(); var h = ctx.h, BMD = ctx.BMD;
     var kind = target === '@site' ? 'site' : /^@g:/.test(target) ? 'sec' : /^@new:/.test(target) ? 'new' : 'piece', arg = target.replace(/^@(g|new):/, '');
@@ -107,13 +107,25 @@
         q.oninput = fill; fill(); pick.appendChild(h('div', { class: 'row' }, [q, x])); pick.appendChild(res); q.focus(); }
       function pickUrl() { closePick(); pick.className = 'pick'; var q = h('input', { type: 'text', inputmode: 'url', autocorrect: 'off', spellcheck: 'false', placeholder: 'https://…', 'aria-label': 'Web address', autocapitalize: 'off' }), ok = h('button', { type: 'submit', text: 'Add link' }), x = h('button', { type: 'button', text: 'Cancel' }); x.onclick = closePick;
         var f = h('form', { class: 'row' }, [q, ok, x]); f.onsubmit = function (e) { e.preventDefault(); var u = q.value.trim(); if (!u) return; if (!/^(https?:\/\/|mailto:|\/|#)/i.test(u)) u = 'https://' + u; link(u.replace(/\s/g, '%20').replace(/\)/g, '%29'), 'link'); }; pick.appendChild(f); q.focus(); }
+      /* a picture: picked here, shrunk to fit the site's limits, put where the cursor is, and saved with the text */
+      var PICS = {};   /* repo path -> { bytes, url } for pictures picked in this sitting */
+      function pickImage() { closePick(); var inp = h('input', { type: 'file', accept: '.jpg,.jpeg,.png,image/jpeg,image/png' });
+        inp.onchange = function () { var file = inp.files[0]; if (!file) return; status.textContent = 'Preparing the picture…';
+          S.IM.prepareImage(file).then(function (img) { var name = S.IM.imageName(file.name, img.mime), base = name.replace(/\.[a-z]+$/, ''), ext = name.split('.').pop(), path = 'blawg/img/' + name, n = 2;
+            while (S.snap.files.indexOf(path) >= 0 || PICS[path]) path = 'blawg/img/' + base + '-' + (n++) + '.' + ext;
+            PICS[path] = { bytes: img.bytes, url: URL.createObjectURL(new Blob([img.bytes], { type: img.mime })) };
+            var alt = ta.value.slice(a, b).replace(/[\[\]\n]/g, ' ').trim(), before = ta.value.slice(0, a), after = ta.value.slice(b);
+            var pre = !before || /\n\n$/.test(before) ? '' : /\n$/.test(before) ? '\n' : '\n\n', post = !after || /^\n\n/.test(after) ? '' : /^\n/.test(after) ? '\n' : '\n\n';
+            put(a, b, pre + '![' + alt + '](' + path.slice(6) + ')' + post); status.textContent = 'Picture added (' + Math.round(img.bytes.length / 1024) + ' KB). It is saved when you save.';
+          }).catch(function (er) { status.textContent = er && er.message ? er.message : 'Could not use that picture.'; }); };
+        inp.click(); }
       var tb = h('div', { class: 'tb' });
-      [['Highlight', 'hl', function () { wrap('==', '==', 'highlight'); }], ['Link to a piece', 'pl', pickPiece], ['Web link', '', pickUrl], ['Bold', '', function () { wrap('**', '**', 'bold'); }], ['Italic', '', function () { wrap('*', '*', 'italic'); }], ['Heading', '', function () { linePrefix('## '); }], ['Quote', '', function () { linePrefix('> '); }]]
+      [['Highlight', 'hl', function () { wrap('==', '==', 'highlight'); }], ['Link to a piece', 'pl', pickPiece], ['Web link', '', pickUrl], ['Image', '', pickImage], ['Bold', '', function () { wrap('**', '**', 'bold'); }], ['Italic', '', function () { wrap('*', '*', 'italic'); }], ['Heading', '', function () { linePrefix('## '); }], ['Quote', '', function () { linePrefix('> '); }]]
         .forEach(function (x) { var bt = h('button', { type: 'button', class: x[1], text: x[0] }); bt.addEventListener('mousedown', function (e) { e.preventDefault(); }); bt.onclick = x[2]; tb.appendChild(bt); });
       var live = {}; doc.groups.forEach(function (x) { if (!x.hidden) live[x.id] = 1; });
       var PO = { piece: function (id) { var o = MD.piece(doc, id); return o && o.state === 'live' && live[o.group] ? '#' : null; }, ghost: function (id) { return !!MD.piece(doc, id); }, flag: true };
       function grow() { ta.style.height = 'auto'; ta.style.height = Math.max(300, ta.scrollHeight + 4) + 'px'; }
-      function changed() { pv.innerHTML = BMD.render(ta.value, PO); if (ta.value !== start) ss.set(DK, ta.value); else ss.del(DK); grow(); dirty = true; }
+      function changed() { pv.innerHTML = BMD.render(ta.value, PO); Array.prototype.forEach.call(pv.querySelectorAll('img'), function (im) { var k = PICS['blawg/' + im.getAttribute('src')]; if (k) im.src = k.url; }); if (ta.value !== start) ss.set(DK, ta.value); else ss.del(DK); grow(); dirty = true; }
       ta.addEventListener('input', changed);
       pv.addEventListener('click', function (e) { if (e.target.closest('a')) e.preventDefault(); });
       /* select words in the preview: when that passage is in the text once, the buttons act on it there */
@@ -145,6 +157,8 @@
             if (!errs.length) { ap({ op: cur ? 'update' : 'create', kind: 'piece', id: pid, set: { title: title, desc: fD.value.trim(), group: fG.value || null, state: st, body: body } });
               if (!errs.length) M2.linkOps(d, pid, body).forEach(ap); }
             var gg = M2.group(d, fG.value); dest = st === 'live' && gg && !gg.hidden ? 'p=' + pid : (gg && !gg.hidden ? 'g=' + gg.id : ''); }
+          /* pictures in this text: the ones picked here are written with it; one that is nowhere is an error, not a broken picture on the site */
+          M2.textImages(body).forEach(function (ip) { if (PICS[ip]) { if (N.snap.files.indexOf(ip) < 0) writes[ip] = PICS[ip].bytes; } else if (N.snap.files.indexOf(ip) < 0) errs.push('the picture ' + ip.slice(6) + ' is not on the site; insert it again'); });
           if (errs.length) throw new Error(errs.join('; '));
           var after = M2.serialize(d); Object.keys(after.text).forEach(function (k) { if (after.text[k] !== before.text[k]) writes[k] = after.text[k]; });
           Object.keys(after.md).forEach(function (id) { if (after.md[id] !== before.md[id] || !N.snap.shas[M2.PATHS.md(id)]) writes[M2.PATHS.md(id)] = after.md[id]; });

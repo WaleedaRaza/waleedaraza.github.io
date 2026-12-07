@@ -326,6 +326,21 @@ export function applyOps(doc, ops, files = {}) {
   return { doc: d, results, errorCount: results.reduce((n, r) => n + r.errors.length, 0) };
 }
 
+// ---------- pictures inside a text ----------
+// A picture in a body or an intro is ![words](img/<plain-name>.jpg|png): the path as the blog page sees it. Returns repo paths (blawg/img/...).
+const TEXT_IMG_RE = /!\[[^\]]*\]\((img\/[a-z0-9]+(?:-[a-z0-9]+)*\.(?:jpg|png))\)/g;
+export function textImages(text) {
+  const out = [];
+  for (const m of String(text || '').matchAll(TEXT_IMG_RE)) if (!out.includes('blawg/' + m[1])) out.push('blawg/' + m[1]);
+  return out;
+}
+// every picture any text in the document shows
+export function docTextImages(doc) {
+  const out = new Set();
+  for (const t of [doc.site.intro, ...doc.groups.map((g) => g.intro), ...doc.pieces.map((p) => p.bodyText)]) for (const p of textImages(t)) out.add(p);
+  return [...out];
+}
+
 // ---------- links inside a body ----------
 const PIECE_LINK_RE = /\[([^\]]+)\]\(piece:([a-z0-9-]+)\)/g;
 export function pieceLinks(body) {
