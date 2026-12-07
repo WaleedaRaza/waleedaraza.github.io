@@ -1293,7 +1293,7 @@
  },
  {
   "id": "miyamoto-musashi-when-you-know-the-way-broadly-you-supplemen",
-  "title": "Miyamoto Musashi - when you know the way broadly, you supplement it in all things",
+  "title": "Miyamoto Musashi — Knowing the Way Broadly",
   "desc": "A case study of Musashi and the principle I took from him.",
   "group": "from",
   "type": null,
@@ -1301,7 +1301,7 @@
   "art": [],
   "img": null,
   "locked": false,
-  "body": false
+  "body": true
  },
  {
   "id": "jung-a-deep-dive",
