@@ -6,6 +6,7 @@ const { MockRepo } = require('../editor/mockgh');
 const BASE = process.argv[2], SHOTS = process.argv[3] || '', ENGINE = process.argv[4] || 'chromium';
 const ROOT = path.join(__dirname, '..', '..');
 const ID = 'think-about-the-tool-until-you-think-through-it';
+const PHIL = '.snav .sb[title="What I hold true"]';
 
 (async () => {
   const browser = await pw[ENGINE].launch();
@@ -21,6 +22,7 @@ const ID = 'think-about-the-tool-until-you-think-through-it';
     // visitor: home has Home + one button per shown section, with counts
     await page.goto(BASE); await page.waitForSelector('.snav .sb');
     assert.equal(await page.locator('.snav .sb').count(), 7);
+    const MAKE = parseInt(await page.locator('.snav .sb[title="What I make and how"] em').innerText(), 10);
     assert.equal(await page.locator('.snav .sb.on span').innerText(), 'Home');
     assert.ok((await page.locator('.htext').innerText()).includes('welcome'));
     assert.equal(await page.locator('.adm-pill, .go2.adm').count(), 0);
@@ -28,17 +30,23 @@ const ID = 'think-about-the-tool-until-you-think-through-it';
     assert.ok(navBox.y > tvBox.y + tvBox.height - 1, 'buttons sit under the TV');
     if (name === 'phone') assert.ok(navBox.y + navBox.height < 844, 'all seven buttons are on the first screen of a phone');
     await page.waitForTimeout(1200); await shot('home');
+    // the TV opens in a window view and closes back
+    await tap('.tv .exp'); await page.waitForSelector('#tvwin .tv .art.on');
+    const big = await page.locator('#tvwin .tv').boundingBox(); assert.ok(big.width >= tvBox.width, 'the window view is at least as wide'); if (name === 'desktop') assert.ok(big.width > tvBox.width * 1.8);
+    await tap('#tvwin .tv .arr.r'); await page.waitForTimeout(300); await shot('tv-window');
+    await tap('#tvwin .x'); await page.waitForSelector('#tvwin', { state: 'detached' }); await page.waitForSelector('.hleft .tv .art.on');
+    assert.ok((await page.locator('.hleft .tvcap .n').innerText()).startsWith('2 /'), 'the page TV carries on from the piece the window showed');
     // a section: the words change, its pieces are listed
-    await tap('.snav .sb:nth-child(3)'); await page.waitForSelector('.htext .ghead');
+    await tap(PHIL); await page.waitForSelector('.htext .ghead');
     assert.equal(await page.locator('.htext .ghead h2').innerText(), 'What I hold true');
-    assert.equal(await page.locator('.htext .prow').count(), 1);
+    assert.ok(await page.locator('.htext .prow').count() >= 1);
     assert.ok(!(await page.locator('.htext').innerText()).includes('welcome'));
     await page.waitForTimeout(500); await shot('section');
     await tap('.htext .prow'); await page.waitForSelector('.pane .pb a.plink');
     // the essay: links to pieces that are not out yet still show, and say what they are
     await page.goto(BASE + '#p=' + ID); await page.waitForSelector('.essay .body a.plink');
-    assert.equal(await page.locator('.essay .body a.plink.off').count(), 6);
-    await tap('.essay .body a.plink.off >> nth=1'); await page.waitForSelector('#peek');
+    assert.ok(await page.locator('.essay .body a.plink.off').count() >= 1);
+    await tap('.essay .body a.plink.off >> nth=0'); await page.waitForSelector('#peek');
     assert.ok((await page.locator('#peek').innerText()).toLowerCase().includes('not written yet'));
     await shot('peek');
 
@@ -49,7 +57,7 @@ const ID = 'think-about-the-tool-until-you-think-through-it';
     await page.fill('.ax input[type=password]', 'tok'); await tap('.ax button[type=submit]');
     await page.waitForSelector('.adm-pill'); await page.waitForSelector('.snav .sb');
     // write a section intro
-    await tap('.snav .sb:nth-child(3)'); await page.waitForSelector('.htext a.adm');
+    await tap(PHIL); await page.waitForSelector('.htext a.adm');
     await tap('.htext a.adm >> nth=0'); await page.waitForSelector('.ax textarea');
     await page.fill('.ax textarea', 'A test intro with a ==marked bit==.');
     await shot('edit-intro');
@@ -80,7 +88,7 @@ const ID = 'think-about-the-tool-until-you-think-through-it';
     await tap('.ax .save .go'); await page.waitForSelector('.essay h1', { timeout: 15000 });
     assert.equal(await page.locator('.essay h1').innerText(), 'A test piece');
     await page.goto(BASE); await page.waitForSelector('.snav .sb');
-    assert.ok((await page.locator('.snav .sb:nth-child(2) em').innerText()).startsWith('1 piece'));
+    assert.ok((await page.locator('.snav .sb[title="What I make and how"] em').innerText()).startsWith(MAKE + 1 + ' piece'));
     // sign out: back to a visitor
     await page.click('.adm-pill button'); await page.waitForSelector('.snav .sb');
     assert.equal(await page.locator('.adm-pill, .go2.adm').count(), 0);

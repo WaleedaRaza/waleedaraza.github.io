@@ -162,7 +162,9 @@
       if (run) out.push(runKey ? '<span class="k-' + runKey + '">' + run + '</span>' : run);
       if (y < rows - 1) out.push('\n');
     }
-    this.el.innerHTML = out.join('');
+    var html = out.join('');
+    if (html === this._html) return;   // nothing moved: leave the page alone
+    this._html = html; this.el.innerHTML = html;
   };
 
   /* ── Helpers ────────────────────────────────────────────────────────── */
@@ -238,32 +240,47 @@
 
   var prefersReducedMotion = !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-  /* Run a scene: calls render(t, dt) on rAF while visible, pauses offscreen. */
+  /* A finger on the page or a scroll in progress: every scene holds still until it ends, so the page itself stays quick on a phone. */
+  var holdUntil = 0, COARSE = !!(global.matchMedia && global.matchMedia('(pointer: coarse)').matches);
+  function hold() { holdUntil = (global.performance ? performance.now() : Date.now()) + 280; }
+  if (global.addEventListener) ['touchstart', 'touchmove', 'scroll', 'wheel'].forEach(function (ev) { global.addEventListener(ev, hold, { passive: true, capture: true }); });
+
+  /* Run a scene: calls render(t, dt) on rAF while visible, pauses offscreen.
+     A scene never takes more than about a fifth of the time: when a frame is slow to draw, frames are spaced further apart.
+     Phones draw at 15 a second at most. A scene whose element has left the page stops by itself. */
   function animate(el, render, opts) {
     opts = opts || {};
     var fps = opts.fps || 30, interval = 1000 / fps;
     // nothing is drawn until the observer says the element is on screen, so a page of many scenes stays cheap
-    var start = null, last = 0, visible = !global.IntersectionObserver, raf = 0, stopped = false;
+    var start = null, last = 0, visible = !global.IntersectionObserver, raf = 0, stopped = false, io = null, seen = false, cost = 0, drawn = false;
     var elapsedBeforePause = 0;
+    function clock() { return global.performance ? performance.now() : Date.now(); }
+    function end() { stopped = true; cancelAnimationFrame(raf); if (io) { try { io.disconnect(); } catch (e) {} io = null; } }
     function loop(now) {
       if (stopped) return;
+      if (el.isConnected) seen = true; else if (seen || el.isConnected === false && now - born > 5000) { end(); return; }
       raf = requestAnimationFrame(loop);
-      if (!visible || document.hidden) { start = null; return; }
+      /* the first frame is always drawn: until then the element is empty, has no height, and the observer can call it off screen for good */
+      if ((!visible && drawn) || document.hidden) { start = null; return; }
       if (start === null) { start = now - elapsedBeforePause; last = now - interval; }
-      if (now - last < interval) return;
+      if (now < holdUntil && drawn) return;
+      if (now - last < Math.max(interval, COARSE ? 66 : 0, cost * 5)) return;
       var dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       var t = (now - start) / 1000;
       elapsedBeforePause = now - start;
-      if (render(t, dt) === false) stopped = true;
+      var t0 = clock(), r = render(t, dt), ms = clock() - t0; drawn = true;
+      cost = cost ? cost * 0.8 + ms * 0.2 : ms;
+      if (r === false) end();
     }
+    var born = clock();
     if (global.IntersectionObserver) {
-      new IntersectionObserver(function (es) { visible = es[0].isIntersecting; }).observe(el);
+      io = new IntersectionObserver(function (es) { visible = es[es.length - 1].isIntersecting; }); io.observe(el);
     }
     raf = requestAnimationFrame(loop);
     return {
-      restart: function () { start = null; elapsedBeforePause = 0; if (stopped) { stopped = false; raf = requestAnimationFrame(loop); } },
-      stop: function () { stopped = true; cancelAnimationFrame(raf); },
+      restart: function () { start = null; elapsedBeforePause = 0; if (stopped) { stopped = false; if (global.IntersectionObserver && !io) { io = new IntersectionObserver(function (es) { visible = es[es.length - 1].isIntersecting; }); io.observe(el); } raf = requestAnimationFrame(loop); } },
+      stop: end,
       setFps: function (f) { fps = f; interval = 1000 / f; }
     };
   }

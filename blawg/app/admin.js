@@ -3,10 +3,10 @@
    Saving reuses the editor's own model and GitHub code (blawg/editor/), so the files it writes are the same as edit.html's:
    one commit to main, only paths under blawg/.
    What can be edited: a piece (#e=<id>), a new piece in a section (#e=@new:<groupId>), the blog intro (#e=@site),
-   a section's intro (#e=@g:<groupId>, kept in blawg/data/sections.json). */
+   a section's intro (#e=@g:<groupId>, kept in blawg/data/sections.json; the editor page's site tab edits the same text). */
 (function () {
   'use strict';
-  var KEY = 'blawg.admin', OWNER = 'WaleedaRaza', REPO = 'waleedaraza.github.io', BRANCH = 'main', API = 'https://api.github.com', SECTIONS = 'blawg/data/sections.json';
+  var KEY = 'blawg.admin', OWNER = 'WaleedaRaza', REPO = 'waleedaraza.github.io', BRANCH = 'main', API = 'https://api.github.com';
   var ss = { get: function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }, del: function (k) { try { sessionStorage.removeItem(k); } catch (e) {} } };
   var T = ss.get(KEY);
   function api(path, raw, tok) { return fetch(API + '/repos/' + OWNER + '/' + REPO + path, { headers: { Authorization: 'Bearer ' + (tok || T), Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }, cache: 'no-store' }); }
@@ -62,10 +62,8 @@
   /* the repo as it is right now on main, as the editor's document */
   function snapshot() { return mods().then(function (M) { var GH = M[0], MD = M[1], gh = new GH.GitHub({ token: T, owner: OWNER, repo: REPO });
     return GH.loadSnapshot(gh, BRANCH).then(function (snap) { if (!snap) throw new Error('Branch ' + BRANCH + ' is missing.');
-      var doc = MD.docFromFiles({ groups: snap.json.groups, pieces: snap.json.pieces, connections: snap.json.connections, art: snap.json.art, site: snap.json.site, bodies: snap.bodies });
-      var sp = snap.shas[SECTIONS] ? gh.getText(snap.shas[SECTIONS]).then(function (t) { try { return JSON.parse(t); } catch (e) { return {}; } }) : Promise.resolve({});
-      return sp.then(function (sec) { if (!sec || typeof sec !== 'object') sec = {}; if (!sec.intros || typeof sec.intros !== 'object') sec.intros = {}; return { GH: GH, MD: MD, gh: gh, snap: snap, doc: doc, sec: sec }; }); }); }); }
-  var fmt = function (x) { return JSON.stringify(x, null, 1) + '\n'; };
+      var doc = MD.docFromFiles({ groups: snap.json.groups, pieces: snap.json.pieces, connections: snap.json.connections, art: snap.json.art, site: snap.json.site, sections: snap.json.sections, bodies: snap.bodies });
+      return { GH: GH, MD: MD, gh: gh, snap: snap, doc: doc }; }); }); }
 
   function editor(V, target, ctx) { css(); var h = ctx.h, BMD = ctx.BMD;
     var kind = target === '@site' ? 'site' : /^@g:/.test(target) ? 'sec' : /^@new:/.test(target) ? 'new' : 'piece', arg = target.replace(/^@(g|new):/, '');
@@ -75,7 +73,7 @@
       if (kind === 'piece') { p = MD.piece(doc, target); if (!p) { load.textContent = 'No piece has the id “' + target + '”.'; return; } if (p.locked) { load.textContent = 'This piece is locked. Edit it on the editor page.'; return; } label = p.title; back = p.state === 'live' && p.group ? 'p=' + p.id : (p.group ? 'g=' + p.group : ''); }
       if (kind === 'sec' || kind === 'new') { g = MD.group(doc, arg); if (!g) { load.textContent = 'No section has the id “' + arg + '”.'; return; } back = 'g=' + g.id; label = kind === 'sec' ? g.name + ' (intro)' : 'New piece'; }
       if (kind === 'site') label = 'Blog intro';
-      var DK = KEY + '.draft.' + target, start = kind === 'site' ? doc.site.intro : kind === 'sec' ? (S.sec.intros[g.id] || '') : kind === 'piece' ? p.bodyText : '';
+      var DK = KEY + '.draft.' + target, start = kind === 'site' ? doc.site.intro : kind === 'sec' ? (g.intro || '') : kind === 'piece' ? p.bodyText : '';
       var kept = ss.get(DK), text0 = kept != null ? kept : start;
       root.removeChild(load);
       root.appendChild(h('div', { class: 'eyebrow', text: 'Editing · saves straight to the site' }));
@@ -138,7 +136,7 @@
         snapshot().then(function (N) { var d = N.doc, M2 = N.MD, before = M2.serialize(d), writes = {}, deletes = [], errs = [], dest = back, pid = null;
           function ap(op) { var r = M2.applyOp(d, op); (r.errors || []).forEach(function (e) { errs.push(e); }); }
           if (kind === 'site') ap({ op: 'update', kind: 'site', set: { intro: body } });
-          else if (kind === 'sec') { if (!M2.group(d, g.id)) errs.push('that section is gone'); var was = fmt(N.sec); if (body) N.sec.intros[g.id] = body; else delete N.sec.intros[g.id]; if (fmt(N.sec) !== was || !N.snap.shas[SECTIONS]) writes[SECTIONS] = fmt(N.sec); }
+          else if (kind === 'sec') ap({ op: 'update', kind: 'group', id: g.id, set: { intro: body } });
           else { var cur = kind === 'piece' ? M2.piece(d, p.id) : null, st = fS.value;
             if (kind === 'piece' && !cur) errs.push('that piece is gone');
             if (st === 'draft' && cur && cur.state === 'seed' && !body) st = 'seed';
