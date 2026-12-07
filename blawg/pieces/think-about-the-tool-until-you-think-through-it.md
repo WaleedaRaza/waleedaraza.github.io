@@ -1,5 +1,3 @@
-# Think About the Tool Until You Think Through It
-
 The better you get at something, the less you have to think about how to do it. This much is intuitive and obv reasonable, but the implications of it are worth exploring, particularly if you're interested in creating things. The tools you become literate in determine not only how you can express your ideas, but also the kinda ideas you can have in the first place.
 
 I first became conscious of this playing FIFA with my cousin in 2014 on my first playstation. After beating me by over ten goals with him as Brazil and myself as Germany, (if yk ball you know why this is egregious) he ragebaited me for hours, but eventually after I begged him to tell me how to improve, he explained something that stuck with me, along the lines of "Waleed, you think about pressing X before you pass. I stopped thinking about that hundreds of passes ago, I remember what I thought like when I knew only what you did, of course I won you [i will not repeat the slur he lovingly used]"
@@ -10,7 +8,7 @@ As I grew up, I recognized this phenomenon elsewhere. Thinking about piano keys 
 
 I'd experienced this for years, but it wasn't until I read [*Mastery* by Robert Greene](piece:mastery-robert-greene) that I saw it so deeply codified. Greene explores the progression from apprenticeship, through creative experimentation, to mastery, where years of accumulated knowledge and experience manifest as intuition.
 
-Imagine a carpenter who's worked with dozens of different woods, understands their properties and is familiar with the various instruments and techniques used to manipulate them. When he receives an idea, he has a multitude of ways to realize it. Conversely, when he encounters an interesting piece of wood, he might [receive an idea precisely because he understands what can be done with it](piece:lens-limited-perception-knowledge-vs-intelligence). He's no longer thinking through an individual tool, but through an entire medium.
+Imagine a carpenter who's worked with dozens of different woods, understands their properties and is familiar with the various instruments and techniques used to manipulate them. When he receives an idea, he has a multitude of ways to realize it. Conversely, when he encounters an interesting piece of wood, he might receive an idea precisely because he understands what can be done with it. He's no longer thinking through an individual tool, but through an entire medium.
 
 Consider the implications of this for whatever it is you want to do. As a filmmaker, your understanding of lighting, composition, color, editing and sound collectively informs what you can conceive of. As a founder, your understanding of technology, markets, design and human behavior allows you to recognize opportunities that others might overlook. The more [literate you become across disciplines](piece:miyamoto-musashi-when-you-know-the-way-broadly-you-supplemen), the more you can draw upon their interplay.
 
