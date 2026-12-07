@@ -8,5 +8,83 @@
   "text": "",
   "label": "",
   "state": "live"
+ },
+ {
+  "id": "lk-002",
+  "ends": [
+   "think-about-the-tool-until-you-think-through-it",
+   "mastery-robert-greene"
+  ],
+  "text": "",
+  "label": "",
+  "state": "live",
+  "quotes": {
+   "think-about-the-tool-until-you-think-through-it": "*Mastery* by Robert Greene"
+  }
+ },
+ {
+  "id": "lk-003",
+  "ends": [
+   "think-about-the-tool-until-you-think-through-it",
+   "lens-limited-perception-knowledge-vs-intelligence"
+  ],
+  "text": "",
+  "label": "",
+  "state": "live",
+  "quotes": {
+   "think-about-the-tool-until-you-think-through-it": "receive an idea precisely because he understands what can be done with it"
+  }
+ },
+ {
+  "id": "lk-004",
+  "ends": [
+   "think-about-the-tool-until-you-think-through-it",
+   "music-and-software-similarities"
+  ],
+  "text": "",
+  "label": "",
+  "state": "live",
+  "quotes": {
+   "think-about-the-tool-until-you-think-through-it": "through an entire medium"
+  }
+ },
+ {
+  "id": "lk-005",
+  "ends": [
+   "think-about-the-tool-until-you-think-through-it",
+   "miyamoto-musashi-when-you-know-the-way-broadly-you-supplemen"
+  ],
+  "text": "",
+  "label": "",
+  "state": "live",
+  "quotes": {
+   "think-about-the-tool-until-you-think-through-it": "literate you become across disciplines"
+  }
+ },
+ {
+  "id": "lk-006",
+  "ends": [
+   "think-about-the-tool-until-you-think-through-it",
+   "earnest-or-cope-philosophical-suicide-as-a-general-pattern"
+  ],
+  "text": "",
+  "label": "",
+  "state": "live",
+  "quotes": {
+   "think-about-the-tool-until-you-think-through-it": "pursuing things earnestly"
+  }
+ },
+ {
+  "id": "lk-007",
+  "ends": [
+   "think-about-the-tool-until-you-think-through-it",
+   "true-work-is-play"
+  ],
+  "text": "",
+  "label": "",
+  "state": "live",
+  "quotes": {
+   "think-about-the-tool-until-you-think-through-it": "fun to be had in being a beginner"
+  }
  }
 ]
