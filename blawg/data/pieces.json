@@ -2152,5 +2152,17 @@
   "img": null,
   "locked": false,
   "body": false
+ },
+ {
+  "id": "abstraction",
+  "title": "Abstraction",
+  "desc": "",
+  "group": null,
+  "type": null,
+  "state": "draft",
+  "art": [],
+  "img": null,
+  "locked": false,
+  "body": false
  }
 ]
