@@ -2140,5 +2140,17 @@
   "img": null,
   "locked": false,
   "body": false
+ },
+ {
+  "id": "mastery-robert-greene",
+  "title": "Mastery — Robert Greene",
+  "desc": "",
+  "group": null,
+  "type": null,
+  "state": "draft",
+  "art": [],
+  "img": null,
+  "locked": false,
+  "body": false
  }
 ]
