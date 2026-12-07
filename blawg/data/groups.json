@@ -1,21 +1,21 @@
 [
  {
-  "id": "make",
-  "name": "What I make and how",
+  "id": "phil",
+  "name": "What I hold true",
   "order": 1,
   "accent": "orange",
   "art": null
  },
  {
-  "id": "phil",
-  "name": "What I hold true",
+  "id": "ans",
+  "name": "Answers",
   "order": 2,
   "accent": "teal",
   "art": null
  },
  {
-  "id": "ans",
-  "name": "Answers",
+  "id": "make",
+  "name": "What I make and how",
   "order": 3,
   "accent": "orange",
   "art": null
