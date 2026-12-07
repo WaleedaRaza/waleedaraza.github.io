@@ -15,7 +15,7 @@
  },
  {
   "id": "ans",
-  "name": "Answers to what people ask me",
+  "name": "Answers",
   "order": 3,
   "accent": "orange",
   "art": null
@@ -46,46 +46,6 @@
   "name": "About me and my path",
   "order": 7,
   "accent": "orange",
-  "art": null,
-  "hidden": true
- },
- {
-  "id": "world",
-  "name": "What's going on in the world and what to do about it",
-  "order": 8,
-  "accent": "teal",
-  "art": null,
-  "hidden": true
- },
- {
-  "id": "holes",
-  "name": "Rabbit holes with a point",
-  "order": 9,
-  "accent": "orange",
-  "art": null,
-  "hidden": true
- },
- {
-  "id": "mkt",
-  "name": "Markets",
-  "order": 10,
-  "accent": "teal",
-  "art": null,
-  "hidden": true
- },
- {
-  "id": "stand",
-  "name": "Where I stand",
-  "order": 11,
-  "accent": "orange",
-  "art": null,
-  "hidden": true
- },
- {
-  "id": "play",
-  "name": "How I play",
-  "order": 12,
-  "accent": "teal",
   "art": null,
   "hidden": true
  }
