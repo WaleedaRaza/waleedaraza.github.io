@@ -1,0 +1,554 @@
+{
+ "Tree.redwood": {
+  "title": "THE REDWOOD",
+  "dir": "tree-redwood",
+  "w": 1200,
+  "h": 1118,
+  "seconds": 12,
+  "loop": false
+ },
+ "LabV2.gargantua": {
+  "title": "GARGANTUA",
+  "dir": "lab-v2-gargantua",
+  "w": 1200,
+  "h": 736,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabV2.dragons": {
+  "title": "WARMPOP",
+  "dir": "lab-v2-dragons",
+  "w": 1200,
+  "h": 800,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.train": {
+  "title": "THE TRAIN",
+  "dir": "lab-batch-train",
+  "w": 1200,
+  "h": 704,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.corridor": {
+  "title": "THE CORRIDOR",
+  "dir": "lab-batch-corridor",
+  "w": 1200,
+  "h": 704,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.gpu": {
+  "title": "GPU",
+  "dir": "lab-batch-gpu",
+  "w": 1200,
+  "h": 544,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabHeaders.sisyphus": {
+  "title": "SISYPHUS",
+  "dir": "lab-headers-sisyphus",
+  "w": 1200,
+  "h": 584,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.paleDot": {
+  "title": "PALE BLUE DOT",
+  "dir": "lab-batch-pale-dot",
+  "w": 1200,
+  "h": 640,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBackgrounds.orangeRoom": {
+  "title": "THE ORANGE ROOM",
+  "dir": "lab-backgrounds-orange-room",
+  "w": 1200,
+  "h": 674,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.currents": {
+  "title": "THE CURRENT",
+  "dir": "lab-batch-currents",
+  "w": 1200,
+  "h": 704,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabObjects.nighthawk": {
+  "title": "F-117",
+  "dir": "lab-objects-nighthawk",
+  "w": 1200,
+  "h": 840,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.dunes": {
+  "title": "ARRAKIS",
+  "dir": "lab-batch-dunes",
+  "w": 1200,
+  "h": 704,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabV2.underwater": {
+  "title": "UNDER THE SURFACE",
+  "dir": "lab-v2-underwater",
+  "w": 1200,
+  "h": 736,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBackgrounds.neonGlass": {
+  "title": "THROUGH GLASS",
+  "dir": "lab-backgrounds-neon-glass",
+  "w": 1200,
+  "h": 674,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.aurora": {
+  "title": "AURORA",
+  "dir": "lab-batch-aurora",
+  "w": 1200,
+  "h": 704,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabHeaders.forever": {
+  "title": "FOREVER",
+  "dir": "lab-headers-forever",
+  "w": 1200,
+  "h": 584,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabHeaders.rivers": {
+  "title": "RIVERS",
+  "dir": "lab-headers-rivers",
+  "w": 1200,
+  "h": 584,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabHeaders.simulation": {
+  "title": "FRAMES",
+  "dir": "lab-headers-simulation",
+  "w": 1200,
+  "h": 584,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.warp": {
+  "title": "WARP",
+  "dir": "lab-batch-warp",
+  "w": 1200,
+  "h": 880,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.eclipse": {
+  "title": "ECLIPSE",
+  "dir": "lab-batch-eclipse",
+  "w": 1200,
+  "h": 1092,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabV2.helmet": {
+  "title": "HELMET",
+  "dir": "lab-v2-helmet",
+  "w": 1200,
+  "h": 1250,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.roots": {
+  "title": "GENEALOGY",
+  "dir": "lab-batch-roots",
+  "w": 1200,
+  "h": 1092,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.ship": {
+  "title": "SHIP AT SEA",
+  "dir": "lab-batch-ship",
+  "w": 1200,
+  "h": 704,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.name": {
+  "title": "WALEED",
+  "dir": "lab-batch-name",
+  "w": 1200,
+  "h": 512,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.watch": {
+  "title": "WATCH",
+  "dir": "lab-batch-watch",
+  "w": 1200,
+  "h": 1280,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.circuit": {
+  "title": "CIRCUIT",
+  "dir": "lab-batch-circuit",
+  "w": 1200,
+  "h": 640,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabHeaders.agents": {
+  "title": "AGENTS",
+  "dir": "lab-headers-agents",
+  "w": 1200,
+  "h": 584,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabHeaders.bridge": {
+  "title": "THE BRIDGE",
+  "dir": "lab-headers-bridge",
+  "w": 1200,
+  "h": 584,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabHeaders.market": {
+  "title": "THE MARKET",
+  "dir": "lab-headers-market",
+  "w": 1200,
+  "h": 584,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabHeaders.sequencer": {
+  "title": "SEQUENCER",
+  "dir": "lab-headers-sequencer",
+  "w": 1200,
+  "h": 584,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.equalizer": {
+  "title": "EQUALIZER",
+  "dir": "lab-batch-equalizer",
+  "w": 1200,
+  "h": 576,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.scope": {
+  "title": "OSCILLOSCOPE",
+  "dir": "lab-batch-scope",
+  "w": 1200,
+  "h": 880,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.rainbows": {
+  "title": "IN RAINBOWS",
+  "dir": "lab-batch-rainbows",
+  "w": 1200,
+  "h": 640,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.pyramid": {
+  "title": "PYRAMID",
+  "dir": "lab-batch-pyramid",
+  "w": 1200,
+  "h": 920,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.smoke": {
+  "title": "SMOKE",
+  "dir": "lab-batch-smoke",
+  "w": 1200,
+  "h": 1250,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.heart": {
+  "title": "HEART",
+  "dir": "lab-batch-heart",
+  "w": 1200,
+  "h": 1200,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabObjects.heart808": {
+  "title": "808s",
+  "dir": "lab-objects-heart808",
+  "w": 1200,
+  "h": 1100,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabObjects.vinyl": {
+  "title": "VINYL",
+  "dir": "lab-objects-vinyl",
+  "w": 1200,
+  "h": 1006,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabHeaders.warb": {
+  "title": "WARB",
+  "dir": "lab-headers-warb",
+  "w": 1200,
+  "h": 1006,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabObjects.pokerChip": {
+  "title": "THE CHIP",
+  "dir": "lab-objects-poker-chip",
+  "w": 1200,
+  "h": 1124,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabObjects.enso": {
+  "title": "ENSO",
+  "dir": "lab-objects-enso",
+  "w": 1200,
+  "h": 1100,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.yinyang": {
+  "title": "YIN YANG",
+  "dir": "lab-batch-yinyang",
+  "w": 1200,
+  "h": 1200,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabScenes.yinYang": {
+  "title": "YIN YANG, BREATHING",
+  "dir": "lab-scenes-yin-yang",
+  "w": 1200,
+  "h": 1100,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabScenes.paths": {
+  "title": "PATHS",
+  "dir": "lab-scenes-paths",
+  "w": 1200,
+  "h": 658,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.life": {
+  "title": "LIFE",
+  "dir": "lab-batch-life",
+  "w": 1200,
+  "h": 880,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.lorenz": {
+  "title": "LORENZ",
+  "dir": "lab-batch-lorenz",
+  "w": 1200,
+  "h": 1092,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.julia": {
+  "title": "JULIA SET",
+  "dir": "lab-batch-julia",
+  "w": 1200,
+  "h": 1092,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.dna": {
+  "title": "DNA",
+  "dir": "lab-batch-dna",
+  "w": 1200,
+  "h": 640,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.bokeh": {
+  "title": "OUT OF FOCUS",
+  "dir": "lab-batch-bokeh",
+  "w": 1200,
+  "h": 704,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBackgrounds.ridgeline": {
+  "title": "RED WEATHER",
+  "dir": "lab-backgrounds-ridgeline",
+  "w": 1200,
+  "h": 674,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBackgrounds.dunes": {
+  "title": "DUNES",
+  "dir": "lab-backgrounds-dunes",
+  "w": 1200,
+  "h": 674,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.galaxy": {
+  "title": "GALAXY",
+  "dir": "lab-batch-galaxy",
+  "w": 1200,
+  "h": 1000,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.clouds": {
+  "title": "ABOVE THE CLOUDS",
+  "dir": "lab-batch-clouds",
+  "w": 1200,
+  "h": 704,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.tunnel": {
+  "title": "TUNNEL",
+  "dir": "lab-batch-tunnel",
+  "w": 1200,
+  "h": 920,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.rings": {
+  "title": "RINGS",
+  "dir": "lab-batch-rings",
+  "w": 1200,
+  "h": 1150,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.lava": {
+  "title": "LAVA",
+  "dir": "lab-batch-lava",
+  "w": 1200,
+  "h": 1250,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBatch.donut": {
+  "title": "DONUT",
+  "dir": "lab-batch-donut",
+  "w": 1200,
+  "h": 1226,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabHeaders.current": {
+  "title": "AGAINST THE CURRENT",
+  "dir": "lab-headers-current",
+  "w": 1200,
+  "h": 584,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabHeaders.cutscene": {
+  "title": "THE CUTSCENE",
+  "dir": "lab-headers-cutscene",
+  "w": 1200,
+  "h": 686,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabHeaders.helmet": {
+  "title": "HELMET, FIRST CUT",
+  "dir": "lab-headers-helmet",
+  "w": 1200,
+  "h": 1124,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabObjects.lightning": {
+  "title": "LIGHTNING",
+  "dir": "lab-objects-lightning",
+  "w": 1200,
+  "h": 1446,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabObjects.paperBoat": {
+  "title": "PAPER BOAT",
+  "dir": "lab-objects-paper-boat",
+  "w": 1200,
+  "h": 920,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabObjects.elevenSum": {
+  "title": "1 + 1 = 11",
+  "dir": "lab-objects-eleven-sum",
+  "w": 1200,
+  "h": 660,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabScenes.luckyBlock": {
+  "title": "LUCKY BLOCK",
+  "dir": "lab-scenes-lucky-block",
+  "w": 1200,
+  "h": 982,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabV2.ball": {
+  "title": "SEVEN STARS",
+  "dir": "lab-v2-ball",
+  "w": 1200,
+  "h": 1200,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabObjects.dragonBall": {
+  "title": "SEVEN STARS, FIRST CUT",
+  "dir": "lab-objects-dragon-ball",
+  "w": 1200,
+  "h": 1056,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabBackgrounds.underwater": {
+  "title": "UNDERWATER",
+  "dir": "lab-backgrounds-underwater",
+  "w": 1200,
+  "h": 674,
+  "seconds": 8,
+  "loop": true
+ },
+ "LabScenes.dragons": {
+  "title": "DRAGONS",
+  "dir": "lab-scenes-dragons",
+  "w": 1200,
+  "h": 760,
+  "seconds": 8,
+  "loop": true
+ },
+ "Tree.oak": {
+  "title": "THE OAK",
+  "dir": "tree-oak",
+  "w": 1200,
+  "h": 660,
+  "seconds": 12,
+  "loop": false
+ }
+}

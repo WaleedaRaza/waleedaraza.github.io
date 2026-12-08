@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- Stage for tools/blawg/render_media.js: mounts one art piece 800px wide and lets the script step it frame by frame (no clock). Not linked from the site. -->
+<meta charset="utf-8"><title>render stage</title>
+<style>
+@font-face { font-family: "Ascii Art Mono"; src: url("../../assets/ascii/fonts/art-mono.woff2") format("woff2"); font-display: block; unicode-range: U+20-7E, U+A0-FF, U+14C, U+3B8, U+2014, U+2022, U+2026, U+2192, U+2248, U+2500-25A1, U+25AA-25AB, U+25B2-25CC, U+25CE-25CF, U+25D4-25D5, U+25E6-25EB, U+25EF, U+25F6; }
+@font-face { font-family: "Ascii Art Mono"; src: url("../../assets/ascii/fonts/art-mono-extra.woff2") format("woff2"); font-display: block; unicode-range: U+2153, U+25A2-25A9, U+25AC-25B1, U+25CD, U+25D0-25D3, U+25D6-25E5, U+25EC-25EE, U+25F0-25F5, U+25F7-25FF, U+2660, U+2663, U+2665-2666; }
+html, body { margin: 0; background: #020204; }
+#s { width: 800px; background: #020204; overflow: hidden; }
+#s pre, #s canvas { margin: 0; display: block; }
+</style>
+<div id="s"></div>
+<script src="../../assets/ascii/ascii-field.js"></script>
+<script>
+/* every scene runs through AsciiField.animate: take its render function and call it by hand, one frame per step */
+var RENDER = null;
+AsciiField.animate = function (el, render) { RENDER = render; return { restart: function () {}, stop: function () {}, setFps: function () {} }; };
+window.step = function (t, dt) { if (RENDER) RENDER(t, dt); };
+window.mountPiece = function (key) {
+  return Promise.all([document.fonts.load('12px "Ascii Art Mono"', 'A\u2588\u2591'), document.fonts.load('12px "Ascii Art Mono"', '\u2660')]).catch(function () {})
+    .then(function () { return AsciiCatalog.mount(key, '../../assets/ascii/'); })
+    .then(function (m) { document.getElementById('s').appendChild(m.el); m.start(); return !!RENDER; });
+};
+</script>
+<script src="../../assets/ascii/catalog.js"></script>

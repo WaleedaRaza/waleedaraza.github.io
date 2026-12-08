@@ -71,3 +71,11 @@ A group can be deleted only when no piece is in it.
 - Held titles and private pieces never enter the repo in any form (data, comments, tests, commit messages, hashes).
 - Nothing in this repo is private. Unfinished text saved by the editor is hidden from the site and readable on GitHub.
 - `tools/blawg/check_public.py` fails the commit/CI if: a held title (read from the gitignored `content-private/` dir when present) appears anywhere under blawg/, a .md under `blawg/pieces/` has no piece with `body:true`, a filename is not plain, a .webp exists, or a data file is malformed.
+
+## TV art (blawg/media)
+
+The blog does not draw the ASCII pieces live. Each piece is a short silent video with a still first frame:
+`blawg/media/<piece>/loop.mp4` (H.264, 1200 px wide, 24 frames a second), `blawg/media/<piece>/poster.jpg`, and
+`blawg/media/index.json` (`{ "<catalog key>": { title, dir, w, h, seconds, loop } }`, in gallery order).
+`node tools/blawg/render_media.js [keys…]` makes them from `assets/ascii/` (it needs Playwright and ffmpeg);
+`--index` only rewrites the index. The live renderer is still used by the old board and the lab pages.

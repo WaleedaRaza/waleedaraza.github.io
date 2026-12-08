@@ -25,8 +25,14 @@
   var MODES = ['left', 'top', 'right', 'bottom', 'L', 'circle'];
   var BASE = window.BLAWG_BASE || '';   /* the old board lives one folder down */
   /* signed in to edit (app/admin.js): read the files from GitHub itself, so a save shows at once and not a minute later */
+  /* One slow or dropped answer must not cost the whole page: every file gets three tries (after 0.5s, then 1.5s), and a try that
+     hangs is given up on after 12 seconds. */
+  function once(url) { var ac = window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(function () { ac.abort(); }, 12000) : 0;
+    return fetch(url, ac ? { cache: 'no-cache', signal: ac.signal } : { cache: 'no-cache' }).then(function (r) { if (!r.ok) { var er = new Error(url + ' ' + r.status); er.status = r.status; throw er; } return r.json(); })
+      .then(function (j) { clearTimeout(tm); return j; }, function (e) { clearTimeout(tm); throw e; }); }
+  function tries(url, n) { return once(url).catch(function (e) { if (n <= 1 || e.status === 404) throw e; return new Promise(function (ok) { setTimeout(ok, n === 3 ? 500 : 1500); }).then(function () { return tries(url, n - 1); }); }); }
   function get(name) { if (!BASE && window.BlawgFetch) return window.BlawgFetch('data/' + name).then(function (t) { return JSON.parse(t); });
-    return fetch(BASE + 'data/' + name, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(name + ' ' + r.status); return r.json(); }); }
+    return tries(BASE + 'data/' + name, 3); }
 
   function layout(groups, pieces, conns, art, mode) {
     groups = groups.filter(function (g) { return !g.hidden; }).sort(function (a, b) { return a.order - b.order; });
@@ -115,10 +121,18 @@
     return { L: L, mode: mode, stageK: SK, stageCover: cover, maxd: maxd, uni: { x: ux, y: uy, rho: rho }, content: cb, groups: out_g, pieces: out_p, bridges: out_b, types: ['Principle', 'Question', 'Stance', 'Case study', 'Reaction', 'Log', 'Note', 'Door'], kinds: [], gallery: A.gallery || [] };
   }
   window.BlawgLayout = layout; window.BlawgModes = MODES;
-  Promise.all([get('groups.json'), get('pieces.json'), get('connections.json'), get('art.json').catch(function () { return null; }), get('site.json').catch(function () { return null; }), get('sections.json').catch(function () { return null; })]).then(function (r) {
-    var mode = null; try { mode = localStorage.getItem('blawg-layout'); } catch (e) {}
-    if (MODES.indexOf(mode) < 0) mode = window.matchMedia && matchMedia('(max-width: 820px)').matches ? 'top' : 'left';
-    window.BlawgRaw = r; var D = layout(r[0], r[1], r[2], r[3], mode), boot = document.getElementById('boot'); if (boot) boot.remove();
-    window.BLAWG_START(D, r);
-  }).catch(function (e) { var boot = document.getElementById('boot'); if (boot) boot.textContent = 'The board could not load. Refresh to try again.'; if (window.console) console.error(e); });
+  function opt(p) { return p.catch(function () { return null; }); }
+  function start() {
+    Promise.all([get('groups.json'), get('pieces.json'), get('connections.json'), opt(get('art.json')), opt(get('site.json')), opt(get('sections.json')), opt(tries(BASE + 'media/index.json', 3))]).then(function (r) {
+      var mode = null; try { mode = localStorage.getItem('blawg-layout'); } catch (e) {}
+      if (MODES.indexOf(mode) < 0) mode = window.matchMedia && matchMedia('(max-width: 820px)').matches ? 'top' : 'left';
+      window.BlawgRaw = r; var D = layout(r[0], r[1], r[2], r[3], mode), boot = document.getElementById('boot'); if (boot) boot.remove();
+      window.BLAWG_START(D, r);
+    }).catch(function (e) { if (window.console) console.error(e); var boot = document.getElementById('boot'); if (!boot) return;
+      /* three tries each have failed: say so, and offer another go without a page refresh */
+      boot.textContent = 'The blog could not load. '; var b = document.createElement('button'); b.type = 'button'; b.id = 'retry'; b.textContent = 'Try again';
+      b.style.cssText = 'font: inherit; letter-spacing: inherit; text-transform: inherit; color: #ff8a3d; background: none; border: 1px solid currentColor; padding: 8px 14px; margin-left: 6px; cursor: pointer;';
+      b.onclick = function () { boot.textContent = 'Loading'; start(); }; boot.appendChild(b); });
+  }
+  start();
 })();
