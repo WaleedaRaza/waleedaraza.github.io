@@ -21,7 +21,21 @@ const PHIL = '.snav .sb[title="What I hold true"]';
     const tap = (sel) => (name === 'phone' ? page.tap(sel) : page.click(sel));
 
     // visitor: home has Home + one button per shown section, with counts
+    if (name === 'phone') {
+      // a data file that fails twice still loads; one that keeps failing offers "Try again", which works once the file answers
+      let fails = 2; await page.route('**/data/pieces.json', (r) => (fails-- > 0 ? r.abort() : r.continue()));
+      await page.goto(BASE); await page.waitForSelector('.snav .sb'); assert.ok(fails <= 0, 'the failed file was asked for again');
+      fails = 3; await page.goto(BASE); await page.waitForSelector('#retry'); await page.click('#retry'); await page.waitForSelector('.snav .sb');
+      await page.unroute('**/data/pieces.json');
+      // the font host never answering must not hold the page back
+      await page.route('https://fonts.googleapis.com/**', () => {}); await page.goto(BASE, { waitUntil: 'commit' }); await page.waitForSelector('.snav .sb', { timeout: 8000 }); await page.unroute('https://fonts.googleapis.com/**');
+    }
     await page.goto(BASE); await page.waitForSelector('.snav .sb');
+    // the TV is a still picture with one video over it: nothing is drawn live, and going through the gallery never keeps more than one
+    await page.waitForSelector('.hleft .tv img.art.on'); await page.waitForSelector('.hleft .tv video', { state: 'attached' });
+    for (let k = 0; k < 6; k++) { await tap('.hleft .tv .arr.r'); await page.waitForTimeout(120); }
+    for (let k = 0; k < 6; k++) { await tap('.hleft .tv .arr.l'); await page.waitForTimeout(120); }
+    assert.deepStrictEqual(await page.evaluate(() => [document.querySelectorAll('video').length, document.querySelectorAll('canvas, .tv pre').length, !!window.AsciiField]), [1, 0, false], 'one video, no live art');
     assert.equal(await page.locator('.snav .sb').count(), 7);
     const MAKE = parseInt(await page.locator('.snav .sb[title="What I make and how"] em').innerText(), 10);
     assert.equal(await page.locator('.snav .sb.on span').innerText(), 'Home');

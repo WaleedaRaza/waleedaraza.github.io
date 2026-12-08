@@ -2,7 +2,10 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Blawg</title>
 <meta name="description" content="Waleed Raza's blawg: essays in groups, and a map of how they connect.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap">
+<!-- the web fonts load on the side: if their host never answers (some work networks), the page still shows, in the device's own fonts -->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap"></noscript>
 <style>
 /* A plain blog in the board's look: TV, two rows of six tabs, cards. The map sits behind one button and opens over the page. */
 :root {
@@ -14,8 +17,6 @@
   --col: 760px;
 }
 /* the art's own font, served from this site. Google's JetBrains Mono leaves out the block and box characters the art is drawn with, so phones were filling them in from a system font with different widths */
-@font-face { font-family: "Ascii Art Mono"; src: url("../assets/ascii/fonts/art-mono.woff2") format("woff2"); font-display: block; unicode-range: U+20-7E, U+A0-FF, U+14C, U+3B8, U+2014, U+2022, U+2026, U+2192, U+2248, U+2500-25A1, U+25AA-25AB, U+25B2-25CC, U+25CE-25CF, U+25D4-25D5, U+25E6-25EB, U+25EF, U+25F6; }
-@font-face { font-family: "Ascii Art Mono"; src: url("../assets/ascii/fonts/art-mono-extra.woff2") format("woff2"); font-display: block; unicode-range: U+2153, U+25A2-25A9, U+25AC-25B1, U+25CD, U+25D0-25D3, U+25D6-25E5, U+25EC-25EE, U+25F0-25F5, U+25F7-25FF, U+2660, U+2663, U+2665-2666; }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 /* the middle ground: black with the portfolio's grain at about half strength, drawn once as a small tile (no full-screen filters) */
@@ -78,10 +79,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* the TV */
 .tv { position: relative; border: 1px solid var(--line2); background: #020204; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-.tv .screen { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; }
-.tv .art { position: absolute; left: 0; top: 0; transform-origin: 0 0; opacity: 0; transition: opacity .3s; will-change: transform; }
+.tv .screen { position: relative; width: 100%; height: 0; padding-top: 56.25%; overflow: hidden; }
+.tv .art { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; display: block; opacity: 0; transition: opacity .3s; pointer-events: none; background: #020204; }
 .tv .art.on { opacity: 1; }
-.tv .art pre, .tv .art canvas { margin: 0; display: block; }
+.tv video.art { background: transparent; }
+.tv .play { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 2; width: 58px; height: 58px; display: grid; place-items: center; font-size: 22px; color: var(--ink); background: rgba(0,0,0,.6); border: 1px solid var(--line2); border-radius: 50%; }
+.tv .play:hover { color: var(--orange); border-color: var(--orange); }
 .tv .none { position: absolute; inset: 0; display: grid; place-items: center; font: 12px var(--mono); color: var(--ink3); letter-spacing: .12em; }
 .tv .arr { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 64px; display: grid; place-items: center; font-size: 26px; color: var(--ink2); background: rgba(0,0,0,.55); border: 1px solid var(--line2); z-index: 2; }
 .tv .arr:hover { color: var(--orange); border-color: var(--orange); }
@@ -299,12 +302,10 @@ footer .ed { opacity: .45; margin-left: 8px; }
 <footer><a href="../">waleedaraza</a> · blawg <a class="ed" href="#edit" title="Edit (needs the owner's key)" aria-label="Edit">✎</a></footer>
 
 <script src="app/admin.js"></script>
-<script src="../assets/ascii/ascii-field.js"></script>
-<script src="../assets/ascii/catalog.js"></script>
 <script>
 window.BLAWG_START = function (D, RAW) {
   'use strict';
-  var G = D.groups, P = D.pieces, B = D.bridges, CAT = window.AsciiCatalog, BMD = window.BlawgMD, S3 = Math.sqrt(3);
+  var G = D.groups, P = D.pieces, B = D.bridges, BMD = window.BlawgMD, S3 = Math.sqrt(3);
   var $ = function (id) { return document.getElementById(id); };
   function h(tag, a, kids) { var e = document.createElement(tag); for (var k in a || {}) { if (a[k] == null) continue; if (k === 'text') e.textContent = a[k]; else if (k === 'class') e.className = a[k]; else e.setAttribute(k, a[k]); } (kids || []).forEach(function (c) { if (c != null) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); }); return e; }
   var NS = 'http://www.w3.org/2000/svg';
@@ -353,13 +354,14 @@ window.BLAWG_START = function (D, RAW) {
       var ul = h('ul'); ids.forEach(function (i) { ul.appendChild(h('li', null, [h('a', { href: pref(i), class: i === cur ? 'cur' : null }, [P[i].title, READ[P[i].id] ? h('span', { class: 'rd', title: 'you have read this' }) : null])])); }); w.appendChild(ul); L.appendChild(w); }); }
   $('mlist').addEventListener('click', function (e) { if (e.target.closest('a')) menuOn(false); });
 
-  /* ── the TV: ASCII art, one at a time, paused when off screen ── */
-  var GAL = (RAW && RAW[3] && RAW[3].gallery && RAW[3].gallery.length ? RAW[3].gallery : (CAT ? CAT.list.map(function (x) { return x.key; }) : [])).filter(function (k) { return CAT && CAT.get(k); });
+  /* ── the TV: each piece is a short silent video (media/<piece>/loop.mp4) over its first frame (poster.jpg).
+     One video at a time; it is let go of when you move on, and paused while it is off screen. Nothing is drawn live. ── */
+  var MEDIA = (RAW && RAW[6]) || {};
+  var GAL = (RAW && RAW[3] && RAW[3].gallery && RAW[3].gallery.length ? RAW[3].gallery : Object.keys(MEDIA)).filter(function (k) { return MEDIA[k]; });
   var ARTUSE = {}; P.forEach(function (p, i) { if (p.art) (ARTUSE[p.art] = ARTUSE[p.art] || []).push(i); });
-  var LIVE = null;
-  /* the art font must be in before a piece is measured and drawn (2s cap so a slow network never blocks the TV) */
-  var ARTFONT = (document.fonts && document.fonts.load) ? Promise.race([Promise.all([document.fonts.load('12px "Ascii Art Mono"', 'A█░'), document.fonts.load('12px "Ascii Art Mono"', '♠')]).catch(function () {}), new Promise(function (ok) { setTimeout(ok, 2000); })]) : Promise.resolve();
-  function stopArt() { if (LIVE && LIVE.ro) { try { LIVE.ro.disconnect(); } catch (e) {} } if (LIVE && LIVE.sc && LIVE.sc.toggle && !/^Tree\./.test(LIVE.key)) { try { LIVE.sc.toggle(); } catch (e) {} } LIVE = null; }
+  var LIVE = null, STILL = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function stopArt() { var L0 = LIVE; LIVE = null; if (!L0) return; if (L0.io) { try { L0.io.disconnect(); } catch (e) {} }
+    if (L0.v) { try { L0.v.pause(); L0.v.removeAttribute('src'); L0.v.load(); } catch (e) {} if (L0.v.parentNode) L0.v.parentNode.removeChild(L0.v); } }
   /* the TV in a window view: the same art over the whole page, with the arrows; ✕ or Esc closes it and the page's TV carries on from the same piece */
   function tvWindow(keys, at, done) { var t = tv(keys, at, true, true), x = h('button', { class: 'x', type: 'button', 'aria-label': 'Close the window view', text: '✕' }), ov = h('div', { id: 'tvwin', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Art, window view' }, [x, h('div', { class: 'tvw' }, [t])]);
     function close() { document.removeEventListener('keydown', key); stopArt(); ov.remove(); document.documentElement.style.overflow = ''; done(t.at()); }
@@ -368,20 +370,28 @@ window.BLAWG_START = function (D, RAW) {
     document.documentElement.style.overflow = 'hidden'; document.body.appendChild(ov); x.focus(); }
   function tv(keys, startAt, withCaption, inWin) {
     var box = h('div', { class: 'tv' }), scr = h('div', { class: 'screen' }), cap = h('div', { class: 'tvcap' }), at = startAt || 0; box.appendChild(scr);
-    function show() { stopArt(); scr.textContent = ''; var key = keys[at];
-      if (!key || !CAT || !CAT.get(key)) { scr.appendChild(h('div', { class: 'none', text: 'NO ART YET' })); return; }
-      fitW = scr.clientWidth; var me = LIVE = { key: key }, lay = h('div', { class: 'art' }), DW = 800; lay.style.width = DW + 'px'; scr.appendChild(lay);
-      ARTFONT.then(function () { return CAT.mount(key, '../assets/ascii/'); }).then(function (m) { if (LIVE !== me) return; lay.appendChild(m.el); me.sc = m.start();
-        /* The art is always drawn 800px wide and never re-laid out. The screen takes the art's shape (between 21:9 and 16:10) and the whole
-           drawing is scaled to sit inside it. This is recomputed whenever the art's own size changes (a late font, a slow first frame),
-           so the result never depends on when it was first measured. */
-        function fit() { if (LIVE !== me) return; var W = scr.clientWidth, dw = lay.offsetWidth, hh = m.el.offsetHeight; if (!W || !dw || hh < 4) return;
-          var H = Math.round(Math.max(W * .43, Math.min(W * .625, hh * W / dw))), k = Math.min(W / dw, H / hh);
-          scr.style.aspectRatio = 'auto'; scr.style.height = H + 'px';
-          lay.style.transform = 'translate(' + Math.round((W - dw * k) / 2) + 'px,' + Math.round((H - hh * k) / 2) + 'px) scale(' + k.toFixed(4) + ')'; lay.classList.add('on'); }
-        [0, 80, 200, 500, 1000, 2000, 4000].forEach(function (t) { setTimeout(fit, t); });
-        if (window.ResizeObserver) { try { me.ro = new ResizeObserver(fit); me.ro.observe(m.el); me.ro.observe(scr); } catch (e) {} } }).catch(function () {});
-      if (withCaption) { cap.textContent = ''; var e = CAT.get(key), used = ARTUSE[key] || []; cap.appendChild(h('b', { text: e.title }));
+    function show() { stopArt(); scr.textContent = ''; var key = keys[at], m = MEDIA[key];
+      if (!m) { scr.appendChild(h('div', { class: 'none', text: 'NO ART YET' })); return; }
+      /* the screen takes the piece's shape, between 21:9 and 16:10; the picture sits whole inside it */
+      scr.style.paddingTop = (Math.max(.43, Math.min(.625, m.h / m.w)) * 100).toFixed(2) + '%';
+      var me = LIVE = { key: key }, base = 'media/' + m.dir + '/', img = h('img', { class: 'art', alt: m.title || '', draggable: 'false', decoding: 'async' }), v = null, btn = null;
+      img.onload = function () { img.classList.add('on'); }; img.src = base + 'poster.jpg'; scr.appendChild(img);
+      function ask(label, sym) { if (LIVE !== me || btn) return; btn = h('button', { class: 'play', type: 'button', 'aria-label': label, title: label, text: sym }); btn.onclick = function () { go(true); }; scr.appendChild(btn); }
+      function unask() { if (btn) { btn.remove(); btn = null; } }
+      function go(byHand) { if (LIVE !== me) return;
+        if (!v) { v = me.v = document.createElement('video'); v.className = 'art'; v.muted = true; v.defaultMuted = true; v.playsInline = true; v.loop = !!m.loop; v.preload = 'auto';
+          v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.setAttribute('disablepictureinpicture', ''); v.setAttribute('disableremoteplayback', ''); v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1;
+          v.addEventListener('playing', function () { if (LIVE === me) { v.classList.add('on'); unask(); } });
+          v.addEventListener('ended', function () { ask('Play it again', '↻'); });
+          v.addEventListener('error', function () { if (LIVE !== me) return; unask(); if (v.parentNode) v.parentNode.removeChild(v); me.v = null; me.dead = true; });   /* no video here: the still picture stays */
+          v.src = base + 'loop.mp4'; scr.insertBefore(v, img.nextSibling); }
+        if (me.dead) return; if (byHand && v.ended) { try { v.currentTime = 0; } catch (e) {} } unask();
+        var pr; try { pr = v.play(); } catch (e) { pr = null; }
+        if (pr && pr.catch) pr.catch(function (er) { if (LIVE === me && !me.dead && er && er.name === 'NotAllowedError') ask('Play', '▶'); }); }   /* a phone saving power won't start a video by itself */
+      if (STILL) ask('Play', '▶');
+      else if (window.IntersectionObserver) { try { me.io = new IntersectionObserver(function (en) { if (LIVE !== me) return; var on = en[en.length - 1].isIntersecting; if (on) { if (!v || !v.ended) go(); } else if (v) { try { v.pause(); } catch (e) {} } }, { threshold: .15 }); me.io.observe(scr); } catch (e) { go(); } }
+      else go();
+      if (withCaption) { cap.textContent = ''; var used = ARTUSE[key] || []; cap.appendChild(h('b', { text: m.title || '' }));
         if (used.length) cap.appendChild(h('span', null, ['from ', h('a', { href: pref(used[0]), text: P[used[0]].title })]));
         if (keys.length > 1) cap.appendChild(h('span', { class: 'n', text: (at + 1) + ' / ' + keys.length + ' · swipe or use the arrows' })); } }
     if (keys.length > 1) { var l = h('button', { class: 'arr l', type: 'button', 'aria-label': 'Previous art', text: '‹' }), r = h('button', { class: 'arr r', type: 'button', 'aria-label': 'Next art', text: '›' });
@@ -390,10 +400,8 @@ window.BLAWG_START = function (D, RAW) {
       box.addEventListener('pointerup', function (e) { if (x0 == null) return; var dx = e.clientX - x0, dy = e.clientY - y0; x0 = null; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4) { at = (at + (dx < 0 ? 1 : -1) + keys.length) % keys.length; show(); } });
       box.addEventListener('pointercancel', function () { x0 = null; });
       box.addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft') l.onclick(); if (e.key === 'ArrowRight') r.onclick(); }); box.tabIndex = 0; }
-    if (!inWin && keys.length && CAT) { var ex = h('button', { class: 'exp', type: 'button', 'aria-label': 'Open the art in a window view', title: 'Window view', text: '⤢' }); ex.onclick = function () { stopArt(); scr.textContent = ''; tvWindow(keys, at, function (n) { at = n; show(); }); }; box.appendChild(ex); }
-    /* refit when the screen changes width (rotating a phone); the art's own resize events don't change it */
-    var fitW = 0, rt; window.addEventListener('resize', function onr() { if (!document.body.contains(box)) { window.removeEventListener('resize', onr); return; } clearTimeout(rt); rt = setTimeout(function () { if (document.body.contains(box) && Math.abs(scr.clientWidth - fitW) > 4) show(); }, 250); });
-    var wrap = h('div', null, [box, withCaption ? cap : null]); wrap.at = function () { return at; }; setTimeout(function () { fitW = scr.clientWidth; show(); }, 0); return wrap; }
+    if (!inWin && keys.length) { var ex = h('button', { class: 'exp', type: 'button', 'aria-label': 'Open the art in a window view', title: 'Window view', text: '⤢' }); ex.onclick = function () { stopArt(); scr.textContent = ''; tvWindow(keys, at, function (n) { at = n; show(); }); }; box.appendChild(ex); }
+    var wrap = h('div', null, [box, withCaption ? cap : null]); wrap.at = function () { return at; }; setTimeout(show, 0); return wrap; }
 
   /* ── the map: all 12 groups as a still picture; your trail and the open piece lit ── */
   var ND = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]], L = 88, T = L - 9;
