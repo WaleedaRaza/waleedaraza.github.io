@@ -691,7 +691,7 @@
  },
  {
   "id": "places-you-dont-see-darwinism",
-  "title": "Places You Don't See Darwinism",
+  "title": "Darwinism is pretty relevant",
   "desc": "Where Darwinism hides in everyday life.",
   "group": "phil",
   "type": null,
@@ -701,7 +701,7 @@
   ],
   "img": null,
   "locked": false,
-  "body": false
+  "body": true
  },
  {
   "id": "pavel-durov-a-deep-dive",
