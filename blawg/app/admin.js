@@ -119,8 +119,11 @@
             put(a, b, pre + '![' + alt + '](' + path.slice(6) + ')' + post); status.textContent = 'Picture added (' + Math.round(img.bytes.length / 1024) + ' KB). It is saved when you save.';
           }).catch(function (er) { status.textContent = er && er.message ? er.message : 'Could not use that picture.'; }); };
         inp.click(); }
+      /* a starter table at the cursor, on lines of its own; it is edited as text */
+      function insTable() { var before = ta.value.slice(0, a), after = ta.value.slice(b), pre = !before || /\n\n$/.test(before) ? '' : /\n$/.test(before) ? '\n' : '\n\n', post = !after || /^\n\n/.test(after) ? '' : /^\n/.test(after) ? '\n' : '\n\n';
+        put(a, b, pre + '| Column | Column |\n|---|---|\n| cell | cell |\n| cell | cell |' + post); status.textContent = 'Table added. Each line is a row; | separates the cells; keep the |---|---| line second.'; }
       var tb = h('div', { class: 'tb' });
-      [['Highlight', 'hl', function () { wrap('==', '==', 'highlight'); }], ['Link to a piece', 'pl', pickPiece], ['Web link', '', pickUrl], ['Image', '', pickImage], ['Bold', '', function () { wrap('**', '**', 'bold'); }], ['Italic', '', function () { wrap('*', '*', 'italic'); }], ['Heading', '', function () { linePrefix('## '); }], ['Quote', '', function () { linePrefix('> '); }]]
+      [['Highlight', 'hl', function () { wrap('==', '==', 'highlight'); }], ['Link to a piece', 'pl', pickPiece], ['Web link', '', pickUrl], ['Image', '', pickImage], ['Table', '', insTable], ['Bold', '', function () { wrap('**', '**', 'bold'); }], ['Italic', '', function () { wrap('*', '*', 'italic'); }], ['Heading', '', function () { linePrefix('## '); }], ['Quote', '', function () { linePrefix('> '); }]]
         .forEach(function (x) { var bt = h('button', { type: 'button', class: x[1], text: x[0] }); bt.addEventListener('mousedown', function (e) { e.preventDefault(); }); bt.onclick = x[2]; tb.appendChild(bt); });
       var live = {}; doc.groups.forEach(function (x) { if (!x.hidden) live[x.id] = 1; });
       var PO = { piece: function (id) { var o = MD.piece(doc, id); return o && o.state === 'live' && live[o.group] ? '#' : null; }, ghost: function (id) { return !!MD.piece(doc, id); }, flag: true };

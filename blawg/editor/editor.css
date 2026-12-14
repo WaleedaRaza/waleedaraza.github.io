@@ -69,6 +69,10 @@ main { padding: 16px; max-width: 1400px; margin: 0 auto; }
 .preview h1, .preview h2, .preview h3 { font-family: var(--mono); }
 .preview blockquote { border-left: 2px solid var(--acc2); margin: 0; padding-left: 12px; color: var(--dim); }
 .preview img { max-width: 100%; }
+.preview .tblw { overflow-x: auto; margin: 1em 0; }
+.preview table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.preview th { font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--acc); }
+.preview td { padding: 8px 10px; vertical-align: top; border-top: 1px solid var(--faint); }
 .preview code, .preview pre { font-family: var(--mono); font-size: 13px; }
 .thumb { max-width: 160px; max-height: 110px; border: 1px solid var(--faint); display: block; margin: 6px 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }

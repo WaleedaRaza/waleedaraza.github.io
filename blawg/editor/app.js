@@ -327,7 +327,7 @@ function pieceForm(doc) {
     <input type="hidden" id="f-img" value="${h(p.img || '')}">
     ${p.art.length ? `<p class="dim">art: ${p.art.map(h).join(', ')} <span>(change in art)</span></p>` : ''}
     ${p.locked ? '<p class="dim">This essay is locked: its body is ciphertext and is kept as it is.</p>' : `
-    <div class="row" style="margin-bottom:6px"><button type="button" class="alt" id="f-link" disabled>link to piece</button><button type="button" class="alt" id="f-pic">insert image</button><span class="dim">select words, then "link to piece" · "insert image" puts a picture where the cursor is</span></div>
+    <div class="row" style="margin-bottom:6px"><button type="button" class="alt" id="f-link" disabled>link to piece</button><button type="button" class="alt" id="f-pic">insert image</button><button type="button" class="alt" id="f-tbl">insert table</button><span class="dim">select words, then "link to piece" · "insert image" puts a picture where the cursor is</span></div>
     <div class="bodybox">
       <label>body (Markdown)<textarea id="f-body" spellcheck="true">${h(p.bodyText)}</textarea></label>
       <div><div class="dim">preview</div><div class="preview" id="f-preview">${renderMarkdown(p.bodyText)}</div></div>
@@ -350,6 +350,7 @@ function pieceForm(doc) {
     body.addEventListener('input', () => { $('#f-preview').innerHTML = renderMarkdown(body.value); previewImgs($('#f-preview')); typed(); });
     previewImgs($('#f-preview'));
     $('#f-pic').onclick = () => insertImage(body);
+    $('#f-tbl').onclick = () => insertTable(body);
     const sel = () => { $('#f-link').disabled = body.selectionStart === body.selectionEnd; };
     for (const ev of ['select', 'keyup', 'mouseup']) body.addEventListener(ev, sel);
     $('#f-link').onclick = async () => {
@@ -429,6 +430,13 @@ function textFiles(...texts) {
   const files = {}, missing = [];
   for (const t of texts) for (const p of M.textImages(t)) { if (S.files[p]) files[p] = S.files[p]; else if (!(S.snap?.files || []).includes(p)) missing.push(p.slice(6)); }
   return { files, missing };
+}
+// a starter table at the cursor, on lines of its own; it is edited as text (each line a row, | between cells, |---|---| second)
+function insertTable(ta) {
+  const s0 = ta.selectionStart, e0 = ta.selectionEnd, before = ta.value.slice(0, s0), after = ta.value.slice(e0);
+  const pre = !before || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n', post = !after || after.startsWith('\n\n') ? '' : after.startsWith('\n') ? '\n' : '\n\n';
+  ta.setRangeText(`${pre}| Column | Column |\n|---|---|\n| cell | cell |\n| cell | cell |${post}`, s0, e0, 'end');
+  ta.dispatchEvent(new Event('input')); ta.focus();
 }
 function insertImage(ta) {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.jpg,.jpeg,.png,image/jpeg,image/png';
@@ -860,7 +868,7 @@ function viewSite() {
     <p class="dim" style="margin:0 0 10px">Each category has its own intro: the paragraph shown on the blog when its button is picked. Leave it empty for none.</p>
     <div id="s-groups"></div>
     <div class="row" style="margin-top:8px"><button type="button" class="alt" id="s-add">+ add category</button></div>
-    <div class="row" style="margin-top:16px"><button type="button" class="alt" id="s-pic">insert image</button><span class="dim">into the intro box you last typed in</span></div>
+    <div class="row" style="margin-top:16px"><button type="button" class="alt" id="s-pic">insert image</button><button type="button" class="alt" id="s-tbl">insert table</button><span class="dim">into the intro box you last typed in</span></div>
     <div class="row" style="margin-top:16px"><button class="primary" type="submit" id="s-save">save</button><span class="dim">saves straight to the site</span></div>
   </form>`;
   $('#s-intro').oninput = (e) => { $('#s-intro-preview').innerHTML = renderMarkdown(e.target.value); previewImgs($('#s-intro-preview')); };
@@ -868,6 +876,7 @@ function viewSite() {
   let lastBox = null;
   $('#site-form').addEventListener('focusin', (e) => { if (e.target.matches('#s-intro, .g-intro')) lastBox = e.target; });
   $('#s-pic').onclick = () => { const t = lastBox && document.contains(lastBox) ? lastBox : $('#s-intro'); insertImage(t); };
+  $('#s-tbl').onclick = () => { const t = lastBox && document.contains(lastBox) ? lastBox : $('#s-intro'); insertTable(t); };
   const draw = () => {
     $('#s-groups').innerHTML = rows.map((r, i) => `
     <div class="grow-row" data-i="${i}">

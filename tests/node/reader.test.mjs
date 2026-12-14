@@ -74,3 +74,23 @@ test('a link to a piece that is not shown still prints as a link; an unknown id 
   assert.equal(BlawgMD.render('[c](piece:nope)', { ...o, flag: true }), '<p><span class="pbad" title="no piece has the id nope">c</span></p>');
   assert.equal(BlawgMD.render('[c](piece:seed)'), '<p>c</p>');
 });
+
+// tables: the same lines render as a table in the reader (app/md.js) and in the editor preview (editor/markdown.js)
+{
+  const { test } = await import('node:test'); const assert = (await import('node:assert')).default; const fs = await import('node:fs'); const vm = await import('node:vm');
+  const { renderMarkdown } = await import('../../blawg/editor/markdown.js');
+  const win = {}; vm.runInNewContext(fs.readFileSync(new URL('../../blawg/app/md.js', import.meta.url), 'utf8'), { window: win });
+  const both = [['reader', (s) => win.BlawgMD.render(s, { piece: () => '#p=x' })], ['editor', renderMarkdown]];
+  const T = 'Before.\n\n| Experiment | What I\'d like to try |\n|---|---|\n| Bridge | Give ==two== people a [record](piece:x) |\n| Short |\n| a \\| b | **c** | extra |\n\nAfter.';
+  for (const [name, r] of both) test('tables: ' + name, () => {
+    const h = r(T);
+    assert.ok(h.includes('<div class="tblw"><table><thead><tr><th>Experiment</th><th>What I&#39;d like to try</th></tr></thead>') || h.includes("<th>What I'd like to try</th>"), h);
+    assert.strictEqual((h.match(/<tr>/g) || []).length, 4); assert.strictEqual((h.match(/<td/g) || []).length, 6, 'short rows are padded, long rows cut');
+    assert.ok(h.includes('<mark>two</mark>') && h.includes('class="plink"') && h.includes('<td>a | b</td>') && h.includes('<strong>c</strong>'));
+    assert.ok(h.includes('<p>Before.</p>') && h.includes('<p>After.</p>') && !h.includes('|---'));
+    assert.ok(r('| a | b |\n|:--|--:|\n| 1 | 2 |').includes('<th style="text-align:right">b</th>'));
+    assert.ok(!r('| just | pipes |\n| no | rule row |').includes('<table'), 'without the |---| row it stays text');
+    assert.ok(!r('a | b\n---\nc').includes('<table'), 'a plain rule is not a table');
+    assert.ok(!r('| <script>x</script> | b |\n|---|---|\n| 1 | 2 |').includes('<script'));
+  });
+}

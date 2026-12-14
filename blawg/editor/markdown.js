@@ -1,5 +1,5 @@
 // Tiny Markdown renderer for the editor preview. Escapes all HTML first; supports
-// headings, paragraphs, **strong**, *em*, `code`, fenced code, links, images, > quotes, lists, ---.
+// headings, paragraphs, **strong**, *em*, `code`, fenced code, links, images, > quotes, lists, ---, | tables |.
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const safeUrl = (u) => (/^(https?:|mailto:|#|\/|\.{0,2}\/|[a-z0-9][a-z0-9._/-]*$)/i.test(u) && !/^javascript:/i.test(u) ? u : '#');
 
@@ -18,6 +18,9 @@ function inline(s) {
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${esc(codes[+i])}</code>`);
 }
 
+const cells = (l) => l.trim().replace(/^\|/, '').replace(/\|$/, '').split(/(?<!\\)\|/).map((c) => c.replace(/\\\|/g, '|').trim());
+const isSep = (l) => l != null && /\|/.test(l) && /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(l);
+
 export function renderMarkdown(src) {
   const lines = String(src || '').replace(/\r\n?/g, '\n').split('\n');
   const out = [];
@@ -28,6 +31,12 @@ export function renderMarkdown(src) {
       const buf = []; i++;
       while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
       i++; out.push(`<pre><code>${esc(buf.join('\n'))}</code></pre>`); continue;
+    }
+    if (/\|/.test(l) && l.trim() && isSep(lines[i + 1]) && cells(l).length === cells(lines[i + 1]).length) {   // a table: head row, |---| row, body rows
+      const head = cells(l), al = cells(lines[i + 1]).map((c) => (/^:-+:$/.test(c) ? 'center' : /-:$/.test(c) ? 'right' : '')), rows = []; i += 2;
+      while (i < lines.length && lines[i].trim() && /\|/.test(lines[i])) rows.push(cells(lines[i++]));
+      const row = (cs, tag) => `<tr>${head.map((_, k) => `<${tag}${al[k] ? ` style="text-align:${al[k]}"` : ''}>${inline(cs[k] || '')}</${tag}>`).join('')}</tr>`;
+      out.push(`<div class="tblw"><table><thead>${row(head, 'th')}</thead><tbody>${rows.map((r) => row(r, 'td')).join('')}</tbody></table></div>`); continue;
     }
     const h = /^(#{1,6})\s+(.*)$/.exec(l);
     if (h) { out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`); i++; continue; }
@@ -46,7 +55,7 @@ export function renderMarkdown(src) {
     }
     if (!l.trim()) { i++; continue; }
     const buf = [lines[i++]];
-    while (i < lines.length && lines[i].trim() && !/^(#{1,6}\s|```|>|\s*([-*+]|\d+[.)])\s+)/.test(lines[i])) buf.push(lines[i++]);
+    while (i < lines.length && lines[i].trim() && !/^(#{1,6}\s|```|>|\s*([-*+]|\d+[.)])\s+)/.test(lines[i]) && !(/\|/.test(lines[i]) && isSep(lines[i + 1]))) buf.push(lines[i++]);
     out.push(`<p>${buf.map(inline).join('<br>')}</p>`);
   }
   return out.join('\n');
