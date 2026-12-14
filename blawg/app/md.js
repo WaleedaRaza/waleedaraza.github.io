@@ -1,4 +1,4 @@
-/* A small, safe Markdown renderer for blawg bodies: headings, paragraphs, bold, italic, ==highlight==, code, links, images, quotes, lists, rules.
+/* A small, safe Markdown renderer for blawg bodies: headings, paragraphs, bold, italic, ==highlight==, code, links, images, quotes, lists, rules, tables.
    Everything is escaped first; only these constructs become HTML. Links and images accept http(s), relative and # targets only. */
 (function () {
   'use strict';
@@ -26,8 +26,19 @@
     function flushP() { if (para.length) { out.push('<p>' + inline(para.join(' '), o) + '</p>'); para = []; } }
     function flushL() { if (list) { out.push('<' + list.t + '>' + list.items.map(function (x) { return '<li>' + inline(x, o) + '</li>'; }).join('') + '</' + list.t + '>'); list = null; } }
     function flushQ() { if (quote.length) { out.push('<blockquote>' + render(quote.join('\n'), o) + '</blockquote>'); quote = []; } }
-    lines.forEach(function (l) {
+    /* a table: a row of cells between | marks, then a |---|---| row, then more rows. Without that second row the lines stay plain text. */
+    function cells(l) { l = l.trim().replace(/^\|/, '').replace(/\|$/, ''); return l.split(/(?<!\\)\|/).map(function (c) { return c.replace(/\\\|/g, '|').trim(); }); }
+    function isSep(l) { return l != null && /\|/.test(l) && /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(l); }
+    function flushT() { if (!tbl) return; var al = tbl.al, n = tbl.head.length;
+      function row(cs, tag) { var o2 = '<tr>'; for (var k = 0; k < n; k++) o2 += '<' + tag + (al[k] ? ' style="text-align:' + al[k] + '"' : '') + '>' + inline(cs[k] || '', o) + '</' + tag + '>'; return o2 + '</tr>'; }
+      out.push('<div class="tblw"><table><thead>' + row(tbl.head, 'th') + '</thead><tbody>' + tbl.rows.map(function (r) { return row(r, 'td'); }).join('') + '</tbody></table></div>'); tbl = null; }
+    var tbl = null, skip = false;
+    lines.forEach(function (l, li) {
       var m;
+      if (skip) { skip = false; return; }
+      if (tbl) { if (l.trim() && /\|/.test(l)) { tbl.rows.push(cells(l)); return; } flushT(); }
+      if (/\|/.test(l) && l.trim() && isSep(lines[li + 1]) && cells(l).length === cells(lines[li + 1]).length) { flushP(); flushL(); flushQ();
+        tbl = { head: cells(l), rows: [], al: cells(lines[li + 1]).map(function (c) { return /^:-+:$/.test(c) ? 'center' : /-:$/.test(c) ? 'right' : ''; }) }; skip = true; return; }
       if (/^>\s?/.test(l)) { flushP(); flushL(); quote.push(l.replace(/^>\s?/, '')); return; } else flushQ();
       if (!l.trim()) { flushP(); flushL(); return; }
       if ((m = l.match(/^(#{1,4})\s+(.*)$/))) { flushP(); flushL(); var n = Math.min(4, m[1].length + 1); out.push('<h' + n + '>' + inline(m[2], o) + '</h' + n + '>'); return; }
@@ -35,7 +46,7 @@
       if ((m = l.match(/^\s*([-*]|\d+\.)\s+(.*)$/))) { flushP(); var t = /\d/.test(m[1]) ? 'ol' : 'ul'; if (!list || list.t !== t) { flushL(); list = { t: t, items: [] }; } list.items.push(m[2]); return; }
       flushL(); para.push(l.trim());
     });
-    flushP(); flushL(); flushQ();
+    flushT(); flushP(); flushL(); flushQ();
     return out.join('\n');
   }
   window.BlawgMD = { render: render, inline: inline };
