@@ -43,7 +43,7 @@
   "desc": "I wanted somewhere my friends and I could play poker for free. I ended up building a multiplayer platform for playing and learning Texas Hold’em, a Rust engine capable of simulating millions of hands and a collection of bots I could train and pit against one another.\n\nI've included quite a bit of the engineering behind PokerAIO, from synchronizing a live multiplayer game across devices to training a heads-up poker strategy over 244 million iterations and evaluating its performance against earlier generations of my bots.\n\nI also discuss what the data collected over the course of thousands of hands affords in the way of personalized education, how my experiments with modeling player behavior influenced the development of Warb and how I now use four agents to run PokerAIO as a one-person company.",
   "group": "make",
   "type": null,
-  "state": "seed",
+  "state": "live",
   "art": [
    "LabObjects.pokerChip"
   ],
