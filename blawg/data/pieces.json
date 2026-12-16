@@ -23,7 +23,7 @@
   ],
   "img": "blawg/img/warb.jpg",
   "locked": false,
-  "body": false
+  "body": true
  },
  {
   "id": "libxndr-a-case-study",
