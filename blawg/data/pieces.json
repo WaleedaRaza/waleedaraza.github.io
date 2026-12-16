@@ -39,8 +39,8 @@
  },
  {
   "id": "pokeraio-a-case-study",
-  "title": "PokerAIO — A Case Study",
-  "desc": "An app I built, told as a case study.",
+  "title": "PokerAIO ",
+  "desc": "Collaborators, Users, acquirers? Most PokerAIO lore is here, currently being worked on by a team(contribution form in contact section), links to other things extrapolated from working on this effort. ",
   "group": "make",
   "type": null,
   "state": "seed",
@@ -49,7 +49,7 @@
   ],
   "img": "blawg/img/pokeraio.jpg",
   "locked": false,
-  "body": false
+  "body": true
  },
  {
   "id": "music-and-software-similarities",

@@ -99,5 +99,57 @@
   "quotes": {
    "abstraction": "thinking through your tools"
   }
+ },
+ {
+  "id": "lk-009",
+  "ends": [
+   "pokeraio-a-case-study",
+   "warb-a-case-study"
+  ],
+  "text": "",
+  "label": "",
+  "state": "live",
+  "quotes": {
+   "pokeraio-a-case-study": "warb"
+  }
+ },
+ {
+  "id": "lk-010",
+  "ends": [
+   "pokeraio-a-case-study",
+   "think-about-the-tool-until-you-think-through-it"
+  ],
+  "text": "",
+  "label": "",
+  "state": "live",
+  "quotes": {
+   "pokeraio-a-case-study": "stop thinking about it"
+  }
+ },
+ {
+  "id": "lk-011",
+  "ends": [
+   "pokeraio-a-case-study",
+   "what-did-ai-do-to-coding-are-swes-cooked-or-are-they-in-thei"
+  ],
+  "text": "",
+  "label": "",
+  "state": "live",
+  "quotes": {
+   "pokeraio-a-case-study": "building software with coding agents"
+  }
+ },
+ {
+  "id": "lk-012",
+  "ends": [
+   "pokeraio-a-case-study",
+   "meaningful-vs-meaningless-startups-tools-and-companies-worth"
+  ],
+  "text": "",
+  "label": "",
+  "state": "live",
+  "quotes": {
+   "pokeraio-a-case-study": "an incentive to come back and play"
+  }
  }
 ]
