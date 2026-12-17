@@ -151,5 +151,31 @@
   "quotes": {
    "pokeraio-a-case-study": "an incentive to come back and play"
   }
+ },
+ {
+  "id": "lk-013",
+  "ends": [
+   "warb-a-case-study",
+   "what-did-ai-do-to-coding-are-swes-cooked-or-are-they-in-thei"
+  ],
+  "text": "",
+  "label": "",
+  "state": "live",
+  "quotes": {
+   "warb-a-case-study": "a change to the software"
+  }
+ },
+ {
+  "id": "lk-014",
+  "ends": [
+   "warb-a-case-study",
+   "ai-models-tier-list"
+  ],
+  "text": "",
+  "label": "",
+  "state": "live",
+  "quotes": {
+   "warb-a-case-study": "compare models"
+  }
  }
 ]
