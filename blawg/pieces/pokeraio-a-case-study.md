@@ -1,93 +1,107 @@
-# PokerAIO — Why I Built My Own Poker Site
+[Play PokerAIO](https://pokeraio.com/)
 
-*Most of the PokerAIO lore is here. The same Rust engine my friends and I play on lets me plug in a solver and simulate millions of hands. I've included how I built the multiplayer game, how I trained the bots and the results of playing them against one another.*
+PokerAIO is a free platform for playing and learning Texas Hold'em. You can host private tables with friends, play against bots of varying difficulty, work through interactive lessons, review your hands and develop a statistical understanding of how you play. No real money is wagered.
 
-*Quite a bit of what I developed for PokerAIO has been useful to me elsewhere. The interface became the basis for a design kit I use on other projects. My experiments with player profiles influenced how I built memory into [warb](piece:warb-a-case-study). I now have four agents in Warb working on PokerAIO.*
+The same engine that runs the multiplayer game can be used to simulate hands, test strategies and evaluate poker bots against one another.
 
-[PokerAIO](https://pokeraio.com/) is a free platform for playing and learning Texas Hold'em. You can host a private table with friends, play against bots, work through interactive lessons and review every hand you play. You don't wager real money.
+The web version is available now. The iOS version is coming soon.
 
-You can play in your browser now. The iOS version is coming soon.
+**Contents**
 
-- [Poker All In One](#poker-all-in-one)
-- [The Rust engine and simulator](#the-rust-engine-and-simulator)
-- [Teaching machines to play](#teaching-machines-to-play)
-- [Designing the experience](#designing-the-experience)
-- [What the data affords](#what-the-data-affords)
-- [PokerAIO and Warb](#pokeraio-and-warb)
-- [Where I want to take it](#where-i-want-to-take-it)
+- Poker All In One
+- The Rust Engine and Simulator
+- Teaching Machines to Play
+- Designing the Experience
+- What the Data Affords
+- PokerAIO and Warb
+- Where I Want to Take It
 
 ## Poker All In One
 
-I wanted somewhere my friends and I could play poker for free. I studied Poker Now, Monopoly Poker, the WSOP and WPT apps, among others. There were things I liked about each. I'd rather play on PokerAIO than on any of them.
+I wanted somewhere my friends and I could play poker for free. I spent quite a bit of time studying PokerNow.club, Monopoly Poker, the WSOP and WPT apps, among others. There were things I liked about each, but none gave me the kind of experience Chess.com provides for chess players. Chess.com gives people an entire platform around the game: different ways to play, lessons, analysis, puzzles, competition and a community of people interested in getting better at it.
 
 If you took real money out of poker, how much of the game would you still be interested in?
 
-In my case, practically all of it. I can spend the better part of an evening discussing a hand that took thirty seconds to play.
+In my case, practically all of it. I can spend the better part of an evening discussing a hand that took thirty seconds to play. I'd like poker to have a platform that does justice to the game of statistics and psychology that it is.
 
-## The Rust engine and simulator
+## The Rust Engine and Simulator
 
-I wrote PokerAIO's engine in Rust and compiled it to WebAssembly. It runs independently of the website. I can plug a solver into it and simulate millions of hands. If a single hand interests me, I can play through it in a terminal, action by action.
+After months of rewrites in JavaScript and TypeScript, I began specifying the rules, permissions and possible state transitions of poker independently of the application. PokerAIO's engine is written in Rust and compiled to WebAssembly, allowing the same implementation to run in a browser sandbox and on the server. A hand can also be played through in a terminal, action by action.
 
 The engine takes the state of a hand and a player's action and returns the new state. It determines which actions are legal, derives the main and side pots from each player's commitments and evaluates all 21 five-card combinations when a player has seven cards to choose from.
 
-I use the same server-side `Table` in the simulator and in a live game. I replace the clock so the simulation can advance through a hand without waiting for timers to expire or animations to finish.
+The simulator and live multiplayer games use the same server-side `Table`. A virtual clock allows the simulator to advance through hands without waiting for players, timers or animations.
 
-In one run on a laptop I simulated 10,000 six-player hands in 35 seconds. The run involved 85,266 commands and over 2,400 disruptions, including rebuys, players sitting out and players leaving the table. I checked that every chip was accounted for throughout the run.
+**Six-player simulation on a laptop**
 
-When I rewrote the multiplayer application in October, I kept almost the entire Rust engine. Previously, a table's state lived in six places and the clients reconstructed the game from roughly 38 kinds of events. Now the server processes actions in order and sends each player a snapshot of the table containing only what they're entitled to see. The browser derives the animations from the differences between snapshots. When a player reconnects, the server sends them the current snapshot.
+| Metric | Result |
+| --- | ---: |
+| Hands simulated | 10,000 |
+| Elapsed time | 35 seconds |
+| Commands processed | 85,266 |
+| Disruptions | 2,400+ |
+| Chip conservation | Maintained throughout |
 
-## Teaching machines to play
+Disruptions included rebuys, players sitting out and players leaving the table.
 
-I started with fairly simple heuristics and subsequently used Monte Carlo simulation to estimate equity. A bot can sample plausible opponent hands and possible remaining cards, evaluate the resulting hands and estimate its share of the pot across those outcomes. The current equity-based bots account for position, pot odds, board texture and observations of opponents' behavior. I can vary their styles and introduce different kinds of mistakes rather than simply give a weaker bot a worse hand.
+The October rewrite of the multiplayer application retained almost the entire Rust engine. Previously, a table's state lived in six places and the clients reconstructed the game from roughly 38 kinds of events. Now a single server-side `Table` owns the state, processes actions in order and sends each player a snapshot containing only what they're entitled to see. The browser derives animations from the differences between snapshots. When a player reconnects, the server sends them the current snapshot.
 
-Shark, in heads-up play, uses a strategy I trained through external-sampling Monte Carlo counterfactual regret minimization (MCCFR). The idea is to repeatedly explore possible play and update the relative frequencies of actions according to how much better or worse alternatives would have performed. The space of possible cards and bet sizes is enormous, so I represent similar hands and selected bet sizes within a smaller game tree. I trained a 100-big-blind heads-up strategy over 244 million iterations in 45 minutes using five Node worker threads on an M2 laptop. At runtime the bot locates its position in that tree and samples an action from the learned strategy. At tables with more than two active players it uses the equity-based approach instead.
+## Teaching Machines to Play
 
-To compare bots, I can deal the same cards twice and swap their positions, reducing the influence of luck on the comparison. Over 12,000 hands per matchup, the new heads-up strategy won roughly 39 to 52 big blinds per 100 hands against three of my earlier bot policies. Those results are specific to the three opponents I tested. Experiments applying the heads-up strategy to multiway play have been inconclusive. I'd like to study other approaches to computational poker and eventually participate in competitions myself.
+Unlike chess, poker is a game of imperfect information. A bot has to make decisions without knowing its opponents' cards or the cards yet to be dealt. The earliest PokerAIO bots used fairly simple heuristics. Subsequent generations use Monte Carlo simulation to estimate equity: sample plausible opponent hands and possible remaining cards, evaluate the resulting hands and estimate the bot's share of the pot across those outcomes. The current equity-based bots account for position, pot odds, board texture and observations of opponents' behavior. Their styles and the kinds of mistakes they make can be varied independently of the cards they're dealt.
 
-## Designing the experience
+Shark, in heads-up play, uses a strategy trained through external-sampling Monte Carlo counterfactual regret minimization (MCCFR). The idea is to repeatedly explore possible play and adjust the relative frequencies of actions according to how much better or worse alternatives would have performed. Similar hands and selected bet sizes are represented within a smaller game tree. A 100-big-blind heads-up strategy was trained over 244 million iterations in 45 minutes using five Node worker threads on an M2 laptop. At runtime, the bot locates its position in the tree and samples an action from the learned strategy. In multiway play it uses the equity-based approach instead.
 
-A table seats 2–10 players, including you. On a desktop I scale the entire table as a unit. On a phone in portrait mode I calculate the position of each seat from the space available around the board. I test both for overlapping seats and for clearance around the community cards.
+To compare two bots, the simulator deals identical cards twice, with the bots exchanging seats for the second hand. This reduces the influence of the cards on the comparison.
 
-I tend to judge an interface by how quickly I can [stop thinking about it](piece:think-about-the-tool-until-you-think-through-it). I want to be able to glance at the table and know who raised, how much they have left and who still has to act.
+**Shark: heads-up evaluation**
 
-The animations vary with the significance of what happened in the hand. Even the sounds are synthesized in the browser.
+| Opponent | Hands played | Net big blinds per 100 hands |
+| --- | ---: | ---: |
+| Rookie | 12,000 | +46.7 |
+| Regular | 12,000 | +51.7 |
+| Previous Shark | 12,000 | +39.4 |
 
-I took the work I'd done on PokerAIO's interface and made a design kit I now use when I'm [building software with coding agents](piece:what-did-ai-do-to-coding-are-swes-cooked-or-are-they-in-thei).
+These results are specific to the opponents tested. Experiments applying the heads-up strategy to multiway play have been inconclusive.
 
-The current platform has six interactive lessons with 41 graded exercises, a placement quiz, a glossary, hand replays, statistics, friends and clans. The replayer lets you see the bots' cards and their explanations for decisions after the hand.
+Computational poker is something I'd like to pursue independently of the platform, both to study other approaches and eventually to participate in competitions myself.
 
-## What the data affords
+## Designing the Experience
 
-I built a system to record every interaction a player had with PokerAIO, both at the table and elsewhere in the app. From the hand history alone I could reconstruct what cards were visible to each player when it was their turn to act, what everybody before them had done and how much of their stack they were willing to commit.
+On desktop, the table scales as a unit, preserving the spatial relationships between seats, cards, bets and controls. On a phone in portrait mode, the position of each seat is calculated from the space available around the board. Both layouts are tested for overlapping seats and clearance around the community cards. Animations vary with the significance of what happened in the hand, and the sounds are synthesized in the browser.
 
-In an earlier version I also built a progression system with 27 ranks, weekly challenges and cosmetics you could unlock. It gave people [an incentive to come back and play](piece:meaningful-vs-meaningless-startups-tools-and-companies-worth). Over a few hundred hands you begin to get a much better idea of how much of what you saw had to do with the player and how much of it had to do with the cards they were dealt.
+The design kit developed for PokerAIO has since become part of my workflow for building other applications. See *Building Software with Coding Agents* for the broader workflow and *Think About the Tool Until You Think Through It* for how I approach interfaces.
 
-Two of the statistics you can see on PokerAIO are how often you voluntarily put money in the pot before the flop (VPIP) and how often you raise preflop (PFR). Suppose you and I both put money in voluntarily a quarter of the time. You might be considerably more selective than I am when you're one of the first people to act, and play considerably more hands than I do when you're last. We'd have the same VPIP.
+The platform has six interactive lessons with 41 graded exercises, a placement quiz, a glossary, hand replays, statistics, friends and clans. The replayer lets you step through a hand and see the bots' cards and their explanations for decisions after it concludes.
 
-If I consistently play too many hands from early position, I'd like PokerAIO to give me a few exercises on which hands to play from there, let me practice against a suitable bot and see what I do the next few hundred times I'm in that position. You could build an entire curriculum around the way somebody actually plays poker. Some of the exercises could be hands they've already played.
+Earlier versions also had a progression system with 27 ranks, weekly challenges, unlockable cosmetics and a public table directory. Much of that was set aside while the multiplayer application was rebuilt. The immediate priority was getting a reliable game into people's hands and developing the rest of the platform with their feedback.
+
+## What the Data Affords
+
+An earlier analytics system recorded player interactions both at the table and elsewhere in the application. From a hand history alone, it's possible to reconstruct what cards were visible to a player when it was their turn to act, what everybody before them had done and how much of their stack they were willing to commit. Over a few hundred hands, it becomes easier to distinguish the tendencies of a player from the effects of the cards they were dealt.
+
+Two of the statistics available in PokerAIO are how often a player voluntarily puts money in the pot before the flop (VPIP) and how often they raise preflop (PFR). Suppose you and I both put money in voluntarily a quarter of the time. You might be considerably more selective than I am when you're one of the first people to act, and play considerably more hands than I do when you're last. We'd have the same VPIP.
+
+If a player consistently plays too many hands from early position, PokerAIO could give them exercises on which hands to play from there, let them practice against a suitable bot and examine their decisions the next few hundred times they're in that position. An entire curriculum could be developed around the way somebody actually plays poker. Some of the exercises could be hands they've already played.
 
 ## PokerAIO and Warb
 
 I experimented with using large language models to reason about player profiles. One problem with keeping a lifetime record of somebody's mistakes is that they may have corrected them months ago. A player could have a perfectly reasonable range from early position today and still look far too loose in their lifetime statistics.
 
-I kept recent observations separate from longer-term assessments and gave the models a way to revise the latter as more hands came in. It occurred to me that very little of the software responsible for that needed to know anything about poker.
+In those experiments, recent observations were kept separate from longer-term assessments, with a mechanism for the models to revise the latter as more hands came in. Very little of the software responsible for that needed to know anything about poker. I was curious how well an agent could come to understand my work if I gave it as much to go on as I had about somebody's poker game. That was one of the experiments that led to Warb.
 
-I stepped away from PokerAIO for a while to develop [warb](piece:warb-a-case-study). I was curious how well an agent could come to know my work if I gave it as much to go on as I had about somebody's poker game. In Warb I can decide which of my notes, tools and previous work each agent has access to and what it should retain from one assignment to the next.
+I now have four agents in Warb working on PokerAIO. One handles marketing and releases, another is packaging the application for iOS and improving its mobile experience, a third works on posts, and a fourth on analytics and new features. Each has its own responsibilities, sources and tools. The infrastructure behind their work is covered in [Warb — A Case Study](piece:warb-a-case-study).
 
-I now run PokerAIO as a one-person, multi-agent company. One of my agents in Warb handles marketing and releases. Another is packaging PokerAIO for iOS and rewriting parts of the application to run better on the phone. A third works on posts and a fourth on LLM analytics and new features. I'd like to run more of them locally as my GPU budget permits.
-
-I've tried modeling the relationships between my agents on communism, colonialism and medieval fealty, among other things. The arrangement that's worked best with Warb's Git integration so far is a religious institution presided over by a pharaoh.
-
-## Where I want to take it
+## Where I Want to Take It
 
 As of December 2026, a couple hundred people have used PokerAIO, around fifteen of them quite extensively. I'm holding off on advertising until the iOS build is available on the App Store.
 
-I'd like to bring back the progression system and the public table directory, introduce ranked play and tournaments, and give people better tools for analyzing their own decisions.
+I'd like to bring back the progression system and the public table directory, introduce ranked play and tournaments, and give people better tools for analyzing their own decisions. The playing and learning experiences should develop together.
 
-I'd also love to let you bring your own bot to the table. Much of what I'd need for that already exists in the simulation environment. You could play thousands of hands against Shark, study the ones you lost, make a few changes to your strategy and have me deal you the same cards again.
+I'd also love to let you bring your own bot to the table. Much of what I'd need for that already exists in the simulation environment. You could play thousands of hands against Shark, study the ones you lost, make a few changes to your strategy and have the simulator deal you the same cards again.
 
-[Play PokerAIO](https://pokeraio.com/play) · [Learn poker](https://pokeraio.com/learn) · [Privacy](https://pokeraio.com/privacy)
+[Play PokerAIO](https://pokeraio.com/)
 
-If you'd like to work on PokerAIO, there's a contribution form under **Contact**. If you're interested in acquiring it, you can reach me there too.
+If you'd like to work on PokerAIO, there's a contribution form under Contact. If you're interested in acquiring it, you can reach me there too.
 
 If you'd like access to private builds or any of the underlying technology before release, contact me directly.
