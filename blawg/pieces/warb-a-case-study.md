@@ -1,70 +1,104 @@
-# Warb
+[Open Warb](https://warbspace.com/)
 
-Warb is a personal knowledgebase and an environment for running agents. It’s my primary coding environment and where I write, study and keep a journal. A project can have its own sources, model conversations and several agents working on different parts of it. They keep working between visits. Sometimes I’ll open Warb to talk through something that came up at work, mention a text or a calendar entry, and find that an agent has already spent time on it.
+Warb is a personal knowledgebase, a workspace for interacting with different models and an environment for running agents. It's my primary coding environment and where I write, study, journal and develop projects. I've used it to conduct research, develop software, trade stocks and buy rare Supreme pieces. Much of the infrastructure behind these operations is the same.
 
-The public app contains a subset of the capabilities in my personal builds. [warbspace.com](https://warbspace.com/)
+The public application contains a subset of the capabilities in my personal and experimental builds.
+
+**Contents**
+
+- Origin
+- Workspace
+- Wultron
+- Agent Runtime and Integrations
+- Models, Context and Inference
+- Architecture
+- Further Work
 
 ## Origin
 
-The first experiment took three folders and a coding agent. One folder held material from my Obsidian vault, another held instructions for reading it, and the third received the agent’s work. Changing the instructions gave the same collection another use. There were thousands of notes to work with, accumulated over more than a decade.
+The first experiment took three folders and a coding agent. One held material from my Obsidian vault, another held instructions for reading it, and the third received the agent's work. Changing the instructions gave the same collection of notes another use. There were thousands of notes to work with, accumulated over more than a decade.
 
-Warb needed a custom data lake once the material extended to emails, PDFs, Google Docs, Word files, images and conversations across model providers. A Chrome extension and an API brought in model chats and messages from Telegram bots. A conversation could continue with another model, keep its history and sit alongside the project it concerned.
+I had to develop a data lake as the material extended to conversations across model providers, emails, Google Docs, Word files, PDFs and images. A Chrome extension and an API brought in model chats and messages from Telegram bots. A conversation started with one model could continue with another, retain its history and exist alongside the project it concerned.
 
-How to organize all of that became a standing job. One agent works on file organization and taxonomy. Another supervises it and presses for better proposals for the underlying data structures. They’ve taken to teasing each other over which of them has two jobs. One early pass through 427 personal notes yielded 26 recurring types. Those types carry different fields and instructions. An agent reading a poker hand needs the positions, stacks and bets. One reading a synth patch needs the oscillators, filter and envelope.
-
-The interface started in a design gallery and developed on top of V1. Warb’s domains appear as planets. Pull a conversation and a document out onto the canvas and you can write beside them. An agent returning with a contribution can fly to the center while the draft is open. The browser version supports the same spatial editing interface as the desktop app. One private build also traded some account security for access in environments where the usual domain was blocked.
+PokerAIO and Libxndr had already given me reasons to explore how models could develop an understanding of somebody from their actions and the information they consume. Warb gave me a much broader collection of data to work with. There is some history to the former experiment in my PokerAIO case study.
 
 ## Workspace
 
-| Component | What it does |
-|---|---|
-| Planet and charter | A planet holds a domain. Its charter sets out what the domain is for and guides the agents assigned to it. |
-| Canvas and Formations | Save an arrangement of documents, conversations, images and editable notes. Each Formation refers to the originals. A correction to a math note carries through to the music and software boards that use it. |
-| Drafter and journal | Capture a thought before it has a title or a home. The Drafter can suggest how to split and file it. The journal gives an event and the later reflection on it their own dates. |
-| Domain agents | Assign jobs, choose models, supply sources and grant tools. Agents can run on schedules, delegate work, form councils and contribute across domains. |
-| Workspace assistant | Consults the vault and work already done by domain agents. It can alert the user to a dispute. Its profiles of the user and of its own conduct are both open to inspection and correction. |
-| Agent hub | Shows active agents, token expenditure and remaining context. Ki and chakra inspired the health bars. |
+Warb organizes knowledge into domains, represented spatially as planets. Each has a charter describing its purpose. Within a domain, objects have types that describe what they contain and how they should be interpreted. An early analysis of 427 of my notes yielded 26 recurring types. These include sources, concepts, principles, ideas, plans, practices, logs and artifacts. Types can have their own fields and instructions; a poker hand and a synthesizer patch warrant quite different representations.
 
-## A day and a month in Warb
+The Drafter is a place to put something before deciding where it belongs. A model can separate several unrelated thoughts, classify them and suggest their destinations. The journal and living log provide a temporal view of the knowledgebase, distinguishing when something happened from when it was written about.
 
-Setup begins with an interview about what the workspace should help with. In Da Vinci mode, music, mathematics and software can each have a charter and an ongoing body of work. Ohtani mode starts with one pursuit. A marathon runner can give training, nutrition and recovery their own domains under the same goal. A charter tells an agent why a particular collection exists. The same training log could serve a runner preparing for a race or a student studying physiology.
+The space between planets is a canvas. A Formation can contain an editable draft, three conversations, two PDFs and an image, arranged however the user wants. Each object retains its identity. The same mathematics note can appear in a Formation for sound synthesis and another for software engineering without making copies of it. When the note changes, both arrangements reflect the change.
 
-Consider the runner’s first week. The morning report draws on what the workspace has received so far. After a run, the runner can record the session and put a longer observation in the journal that evening. If a paragraph in the Drafter touches on both training and recovery, Warb can suggest where its parts belong. An agent already following recovery can contribute. A new agent can also form around a subject as it comes up.
+There are two approaches to setting up a workspace. Da Vinci mode accommodates the breadth of someone's pursuits; Ohtani mode organizes several domains around one pursuit. I've made workspaces for people organizing their assignments, lifting weights and training for a marathon. A marathon workspace might have domains for physiology, nutrition, training and recovery, with records of actual runs available to the agents concerned with each. My own workspace is organized around a much wider set of interests.
 
-A month in, the runner has enough history to judge the reports. Perhaps a daily summary is sufficient for mileage, but a weekly review of recovery needs the journal as well as the training log. Those are separate jobs. Each can have its own schedule, evidence, model and budget. The runner can rehearse the revised review, inspect what it brings back and then schedule it. Someone else could organize the same domains quite differently.
+## Wultron
 
-In my Da Vinci workspace, the philosophy domain runs a standing agora. Agents discuss principles from the reading and bring them up again when a decision elsewhere makes them relevant. The music domain works with mathematics and technology on reference tracks. One assignment may call for a function that approximates a sound, another for a procedure that can be followed in Logic Pro. A Formation can put the reference, the math, the patch and the recording together for the next session.
+Wultron is the main assistant in Warb. You can open a conversation with it about anything, refer to material from any of your domains, or ask it to commission work from other agents. It can produce reports, conduct research and organize councils. You can also have conversations with other models independently of Wultron.
 
-## The agent runtime
+In addition to the knowledgebase you maintain, Wultron develops knowledge of its own conduct and knowledge about you. Harvest Knowledge and You Knowledge provide ways to inspect and correct that understanding. A correction to a factual observation, a preference about how it should approach a subject and a recurring mistake in its reasoning warrant different changes to what it retains.
 
-A job specifies what an agent is responsible for, what it can consult, what it can change and what it owes on delivery. Four agents work on [PokerAIO](piece:pokeraio-a-case-study), covering marketing and releases, iOS packaging, posts, and analytics and new features. A short-lived agent can take a brief assembled from several conversations and retire after delivering it. With Warb open on the PC and the Mac, an agent can spawn a copy on the other machine. That’s a shadow clone.
+The daily report gives Wultron an opportunity to examine the workspace without a specific question from the user. It can surface an observation, something worth investigating or a connection between things you've been working on. Feedback on the report informs subsequent ones.
 
-Agents can also be organized around disagreement. Council members can receive different sources, tools and budgets, write independently, then submit their work for synthesis. Their individual answers survive the final report. If the workspace assistant flags a fight, the user can open the arguments and see what each agent had to go on.
+Domains can develop specialized agents of their own. When a charter is established, agents can emerge around the work described in it. Their responsibilities can be adjusted as the domain develops. Wultron operates across these domains and can consult or commission their agents when a conversation calls for their expertise.
 
-Some agents in the tech domain spend their entire lives looking for bugs in Warb and proposing improvements. They develop competing branches in Git worktrees, form factions and occasionally disobey direct instructions. Of the arrangements I’ve tried for coordinating Git work, the best results came from a religious institution presided over by a pharaoh.
+## Agent Runtime and Integrations
 
-There’s a practical reason to give these agents Warb’s own repository. Sometimes a job needs an operation the application has no way to perform. A coding agent can implement the missing capability and deliver a pull request. Once incorporated, that capability is available to the next agent with the same need. Deciding when a job needs [a change to the software](piece:what-did-ai-do-to-coding-are-swes-cooked-or-are-they-in-thei) is part of directing the agent. Across builds, Warb has connectors for 27 services and an MCP client. Some connectors still need live-account testing. The private build has traded stocks and bought rare Supreme pieces.
+A job in Warb can run once or recur on a schedule. Its configuration determines what the agent does, what it has access to and what survives the run.
 
-## What goes into a model run
+| Configuration | Purpose |
+| --- | --- |
+| Objective | What the agent is responsible for |
+| Trigger and schedule | What initiates the work and when it recurs |
+| Sources | What material the agent can consult |
+| Rules | Instructions and constraints on its work |
+| Integrations | Tools and external services available to it |
+| Model | The intelligence responsible for execution |
+| Deliverable | What the agent is expected to produce |
+| Knowledge and destination | What to retain and where the resulting work belongs |
 
-Working on Warb changed how I prompt. A system instruction, a rule for the whole workspace, a job description and a memory all have different lifetimes and reach. A persona affects how an agent approaches an assignment. The job determines which material it gets for this particular run. A writing skill can carry an editorial preference across drafts. A script makes sense when the same mechanical operation needs doing every time.
+I have four agents working on PokerAIO: one on marketing and releases, another on iOS packaging, a third on posts and a fourth on analytics and new features. They have different responsibilities, sources and tools, but can work from the same collection of project conversations and documents. Another agent could be commissioned to examine a particular issue across all four areas and deliver its findings without becoming a permanent part of the project.
 
-Suppose a writing agent keeps choosing words its author would never use. For one sentence, edit the sentence. For a recurring habit, give the writing skill examples of the diction the author keeps and the diction they consistently cut. Putting that preference in global instructions would also give it to the agent filing PDFs. A capable model can get considerably worse inside a poorly assembled run. Knowing which part to change has been one of the more transferable results of building Warb.
+Across builds, Warb has connectors for 27 services and an MCP client. The same job infrastructure can be used to monitor a marketplace, work on a repository, collect literature or produce a report from financial data. Some integrations still require live-account testing. In my personal builds, agents have executed stock trades and purchased rare Supreme pieces. The difference between these jobs and one reviewing a collection of notes lies largely in the sources, tools and authority afforded to the agent.
 
-Ordinary conversations start with a catalogue of note titles, types and IDs. The model opens the notes it needs. Writing mode also supplies the current draft and guide. Warb records the revisions consulted for an answer and can recover earlier conversations about a note after a rename. Study handles up to 40 million characters by distributing the reading across cheaper models. They return passages and source positions so the primary model can inspect the surrounding text.
+An agent can also commission work from other agents. In a council, members can receive different sources, tools and budgets, work independently and submit their findings for synthesis. Their individual contributions can be retained alongside the resulting report. I've also experimented with agents working on separate Git branches, supervising one another and competing to develop implementations of the same feature. The arrangement that's worked best for some of my Git experiments has been a religious institution presided over by a pharaoh.
 
-API spend has been about $20 in some months and over $250 in others. Continuous jobs consume tokens even on days when the chat stays closed. Much of that work runs on Chinese models. Qwen 4 also runs locally. Spending is tracked centrally. Changing the model assigned to a job preserves the domain’s history, so the same books, instructions and earlier results are available for the next run. That’s how I [compare models](piece:ai-models-tier-list) for work they might keep doing.
+Giving agents access to the repository for Warb itself has been particularly useful. If a job requires an operation that Warb doesn't support, a coding agent can develop that capability and submit a pull request. Once incorporated, the operation is available to other agents. Much of my development of Warb now happens in the environment I'm developing.
+
+## Models, Context and Inference
+
+A model is one component of an agent. The rest of its behavior depends on how the run is assembled: system instructions, workspace rules, the agent's responsibilities, job-specific instructions, skills, conversation history, retrieved knowledge and available tools. These have different scopes and lifetimes. A rule governing an entire workspace may be relevant to every agent; the sources for a particular research assignment may only be relevant to that run. A skill can be shared across jobs, and a deterministic operation can be implemented as a script rather than repeatedly entrusted to a model.
+
+Warb ordinarily supplies a catalogue of note titles, types and IDs rather than the entire knowledgebase. Models can open the objects they need, and the context for a writing session can include the draft, its editorial guide and the conversations that informed it. Reads are recorded against revisions of objects. Study can distribute the reading of up to 40 million characters across cheaper models, returning passages with their positions in the sources for the primary model to investigate. This is a way to examine a large body of material without fitting all of it into one context window.
+
+There is a useful distinction between the cost of reading, reasoning and executing. A model that is good at synthesizing findings may be unnecessarily expensive for examining hundreds of documents. A local model may be sufficient for a recurring classification job. The same job can be assigned to another model without discarding its instructions, sources or accumulated knowledge. This gives me a way to compare models on the work I actually want them to do.
+
+There have been months when my API expenditure exceeded $250 and months when it was around $20. Much of the work runs on Chinese models, and I also run Qwen 4 locally. Warb tracks API expenditure centrally. A scheduled agent consumes resources even if I never open its conversation. At a sufficiently large scale, deciding which model should do which part of a job, how much context to supply and how frequently it should run becomes a considerable part of the engineering.
 
 ## Architecture
 
-The October 2026 build shared a TypeScript and React interface between Electron and the browser. Three.js and WebGPU render the spatial workspace. ProseMirror handles text editing on the canvas. SQLite holds the desktop vault, PostgreSQL holds the server vault, and a Node.js service running Hono on Cloud Run handles sync and model requests. Edits are recorded locally before sync. An agent’s proposed change carries the revision it read, so the application can check it against an edit made while the agent was working.
+The October 2026 build shares a TypeScript and React interface between Electron and the browser. Three.js and WebGPU render the spatial workspace, and ProseMirror handles text editing on the canvas. SQLite holds the desktop vault, PostgreSQL holds the server vault, and a Node.js service using Hono on Cloud Run handles synchronization and model requests.
 
-A review procedure from another stack can be tried on a change whose history is already in the vault. The reviewer can consult the original request, the implementation discussion and a previously rejected approach. If the procedure earns its place, it can become part of the standing job. References for this work include [gstack](https://github.com/garrytan/gstack), [pstack](https://github.com/cursor/plugins/tree/main/pstack), [Matt Pocock’s skills](https://github.com/mattpocock/skills) and [LLM Council](https://github.com/karpathy/llm-council).
+The vault is event-sourced. Moving a note and having an agent append to one are both commands evaluated against the state of the vault. Changes are recorded as events from which that state can be reconstructed. An agent's proposed edit carries the revision it read, allowing the application to account for changes made while the agent was working. When the history of my vault reached roughly 56 MB, I introduced snapshot-based loading so the browser wouldn't have to replay the entire history on startup. The data exists independently of its spatial representation.
 
-## Further work
+I've studied and experimented with gstack, pstack, Matt Pocock's skills and LLM Council, among other approaches to working with agents. Warb provides an environment in which I can try a procedure from another stack on a project whose requirements, implementation discussions and previous work are already in the knowledgebase. A useful procedure can become part of a standing job.
 
-**A knowledgebase for software teams.** Teams already have most of the raw material for a shared Warb workspace. Requirements live in Jira and internal docs, implementation lives in Git, and an increasing amount of engineering judgment lives in coding-editor chats. Pointer already extracts coding-agent sessions from Cursor’s local database. A B2B version could connect sessions developers choose to share to the relevant issues, branches and requirements. Agents could then take standing jobs across the engineering environment. When a requirement changes, one could surface the earlier implementation discussion, identify the affected code and prepare a change for review. A new engineer inheriting an odd exception could recover who needed it and why it survived. WStack is the planned release of reusable runtime components for teams that want to assemble their own setup.
+## Further Work
 
-**A marketplace for chartered domains.** A sound designer could publish the charter, note types, agent assignments and starter Formations used to take a reference track into Logic. A musician installing the domain would supply their own tracks and practices. A coach could do the same for a season of training. What the buyer gets is someone’s working method, including the parts that can already be delegated. The hard part is figuring out how much of that method survives the handoff. A second musician should be able to open the Formation, hear what the procedure produced and use it on a track the author has never heard.
+### A Knowledgebase for Software Teams
 
-**Long-running experiments.** More compute and uninterrupted development time would let several versions of a domain work on the same material for weeks. Music is a good place to start because the results can be heard. Give the agents successive reference tracks and keep the functions, patches, procedures and recordings they produce. An instrument built for the first track might earn its keep on the fourth. A second arrangement of agents might spend far more and leave behind very little worth playing. That’s the experiment I’d fund. At the end there’d be a history of how each arrangement worked, what it cost, and the instruments themselves.
+Requirements live in Jira and internal documents, implementation lives in Git, and an increasing amount of engineering judgment lives in coding-agent conversations. Pointer already extracts sessions from Cursor's local database. A shared workspace could connect the sessions developers choose to share to the relevant issues, branches and requirements. An agent examining a change could recover the original implementation discussion and the alternatives considered at the time. WStack is the planned release of reusable runtime components for people who want to assemble their own environments.
+
+### A Marketplace for Working Methods
+
+A sound designer could publish a domain containing its charter, note types, agent assignments, skills and Formations. Another musician could install it, supply their own reference tracks and use the same procedures to develop patches in Logic. A coach could publish the structure of a training workspace without sharing the records of their athletes. The value would lie in how much of somebody's method could be transferred and adapted to another person's work.
+
+### Long-Running Experiments
+
+I'd like to give several arrangements of agents the same objective and let them work for weeks. Music is a good place to start because the results can be heard. Give each arrangement successive reference tracks and retain the functions, patches, procedures and recordings it produces. An instrument developed for the first track might be useful on the fourth. Another arrangement might consume considerably more compute and produce less useful work. We could examine the histories, costs and artifacts of each.
+
+I've accumulated years of personal data whose utility has changed with every generation of models. Notes I wrote before any of these tools existed can now inform research, software and decisions in ways I couldn't have anticipated. I want to see what can be done with decades of such material, particularly as the means by which we collect it develop.
+
+As my understanding of music, mathematics and software develops, an agent concerned with sound synthesis could emerge at the intersection of those domains. It could develop knowledge of its own, conduct experiments, consult other agents and make instruments I could use. I'd like to see how far a workspace can develop its own division of labor and how computational resources can be allocated according to the usefulness of that work.
+
+I want the software I use to develop alongside the things I'm trying to do with it.
