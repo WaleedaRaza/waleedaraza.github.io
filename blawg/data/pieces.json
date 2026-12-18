@@ -27,15 +27,15 @@
  },
  {
   "id": "libxndr-a-case-study",
-  "title": "Libxndr — A Case Study",
-  "desc": "An app I built, told as a case study.",
+  "title": "Libxndr",
+  "desc": "\"Name ten books\"- Matan evans",
   "group": "make",
   "type": null,
-  "state": "seed",
+  "state": "live",
   "art": [],
   "img": "blawg/img/libxndr.jpg",
   "locked": false,
-  "body": false
+  "body": true
  },
  {
   "id": "pokeraio-a-case-study",
