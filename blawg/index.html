@@ -38,7 +38,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* slide-in menu */
 #menu { position: fixed; top: 0; bottom: 0; left: 0; z-index: 40; width: min(88vw, 400px); background: #07070c; border-right: 1px solid var(--line2); transform: translateX(-104%); visibility: hidden; transition: transform .24s cubic-bezier(.3,.7,.2,1), visibility 0s .24s; display: flex; flex-direction: column; }
 #menu.on { transform: none; visibility: visible; transition: transform .24s cubic-bezier(.3,.7,.2,1); box-shadow: 18px 0 40px rgba(0,0,0,.7); }
-#scrim { position: fixed; inset: 0; z-index: 39; background: rgba(0,0,0,.55); display: none; }
+#scrim { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 39; background: rgba(0,0,0,.55); display: none; }
 #scrim.on { display: block; }
 #menu .mh { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
 #menu .mh b { font: 600 13px var(--mono); letter-spacing: .2em; }
@@ -74,7 +74,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* home: header band with a faint honeycomb that fades out */
 .band { position: relative; padding: 34px 0 26px; }
-.band::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='90' viewBox='0 0 52 90'%3E%3Cpath d='M26 0l26 15v30L26 60 0 45V15zM26 60l26 15v30M26 60L0 75v30' fill='none' stroke='%23ececf2' stroke-opacity='.07' stroke-width='1'/%3E%3C/svg%3E"); background-size: 52px 90px; -webkit-mask-image: linear-gradient(#000 30%, transparent); mask-image: linear-gradient(#000 30%, transparent); }
+.band::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: -1; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='90' viewBox='0 0 52 90'%3E%3Cpath d='M26 0l26 15v30L26 60 0 45V15zM26 60l26 15v30M26 60L0 75v30' fill='none' stroke='%23ececf2' stroke-opacity='.07' stroke-width='1'/%3E%3C/svg%3E"); background-size: 52px 90px; -webkit-mask-image: linear-gradient(#000 30%, transparent); mask-image: linear-gradient(#000 30%, transparent); }
 .band h1 { font: 700 clamp(40px, 7vw, 72px)/1 var(--sans); letter-spacing: -.02em; margin: 6px 0 22px; }
 
 /* the TV */
@@ -85,14 +85,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .tv video.art { background: transparent; }
 .tv .play { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 2; width: 58px; height: 58px; display: grid; place-items: center; font-size: 22px; color: var(--ink); background: rgba(0,0,0,.6); border: 1px solid var(--line2); border-radius: 50%; }
 .tv .play:hover { color: var(--orange); border-color: var(--orange); }
-.tv .none { position: absolute; inset: 0; display: grid; place-items: center; font: 12px var(--mono); color: var(--ink3); letter-spacing: .12em; }
+.tv .none { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; font: 12px var(--mono); color: var(--ink3); letter-spacing: .12em; }
 .tv .arr { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 64px; display: grid; place-items: center; font-size: 26px; color: var(--ink2); background: rgba(0,0,0,.55); border: 1px solid var(--line2); z-index: 2; }
 .tv .arr:hover { color: var(--orange); border-color: var(--orange); }
 .tv .arr.l { left: 8px; } .tv .arr.r { right: 8px; }
 @media (max-width: 600px) { .tv .arr { width: 32px; height: 46px; font-size: 20px; background: rgba(0,0,0,.35); border-color: rgba(44,44,61,.6); } .tv .arr.l { left: 4px; } .tv .arr.r { right: 4px; } }
 .tv .exp { position: absolute; top: 8px; right: 8px; z-index: 3; width: 40px; height: 40px; display: grid; place-items: center; font-size: 19px; color: var(--ink); background: rgba(0,0,0,.6); border: 1px solid var(--line2); }
 .tv .exp:hover { color: var(--orange); border-color: var(--orange); }
-#tvwin { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(0,0,0,.96); padding: 54px 12px max(12px, env(safe-area-inset-bottom)); overflow: auto; }
+#tvwin { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 60; display: grid; place-items: center; background: rgba(0,0,0,.96); padding: 54px 12px max(12px, env(safe-area-inset-bottom)); overflow: auto; }
 #tvwin .tvw { width: min(100%, calc((100vh - 130px) * 1.6)); }
 #tvwin .x { position: fixed; top: max(8px, env(safe-area-inset-top)); right: 10px; width: 44px; height: 44px; font-size: 18px; color: var(--ink); border: 1px solid var(--line2); background: #000; }
 #tvwin .x:hover { color: var(--orange); border-color: var(--orange); }
@@ -288,6 +288,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 footer { border-top: 1px solid var(--line); padding: 22px 18px 40px; text-align: center; font: 12px var(--mono); color: var(--ink3); }
 footer a:hover { color: var(--ink); }
 footer .ed { opacity: .45; margin-left: 8px; }
+#plain { padding-top: 26px; padding-bottom: 60px; } #plain .pd { color: var(--ink2); font-size: .88em; } #plain li { margin: .5em 0; } #plain h2 { margin-top: 1.8em; }
+#plainnote { margin: 0; padding: 10px 18px; font: 12px var(--mono); letter-spacing: .06em; color: var(--ink2); border-bottom: 1px solid var(--line2); }
 #boot { padding: 80px 18px; text-align: center; font: 12px var(--mono); color: var(--ink3); letter-spacing: .2em; text-transform: uppercase; }
 @media (prefers-reduced-motion: reduce) { #menu { transition: none !important; } }
 </style>
@@ -305,10 +307,65 @@ footer .ed { opacity: .45; margin-left: 8px; }
   <div id="mlist"></div>
 </nav>
 <div id="scrim"></div>
-<main id="view"><div id="boot">Loading</div></main>
+<!-- The blog's words as plain HTML, written on every save (blawg/editor/static.js). They show at once and with no script; the script below
+     swaps in the full page (TV, sections, map). If any script cannot run, this is what stays. -->
+<main id="view"><!--plain:start--><div id="plain" class="wide"><div class="body">
+<h2>Hi.</h2>
+<blockquote><p>The meeting of two personalities is like the contact of two chemical substances: if there is any reaction, both are transformed.</p>
+<p>— Carl Jung</p></blockquote>
+<p>I often contemplate how much of who I am today is attributable to things other people have chosen to express. A conversation, a book, a piece of software, a film, a song. Oftentimes the person responsible for something that profoundly influences you has absolutely no idea that they have.</p>
+<p>I'd like to make some contributions of my own.</p>
+<p>Some of you are here because I've invited you, some because you're interested in something I'm working on, and some because we've had conversations about things I've subsequently written about here. Perhaps you've come across something I've made and are curious about the person behind it. Regardless, I hope you find something of value.</p>
+<p>I enjoy making things. My background is in software engineering, but I'm interested in developing my capabilities across many mediums, and I'm particularly fascinated by the supplementary nature of the things we learn. I have interests in music, mathematics, psychology, philosophy, economics, fashion and a plethora of other things that don't necessarily have much to do with one another until you start exploring them yourself.</p>
+<p>I've spent a considerable amount of my life doing exactly that.</p>
+<p>Much of what you'll find here is a product of my curiosities. I've built software to play and study poker, experimented with different ways of interacting with accumulated human knowledge, and spent considerable time exploring what we can do with the technologies emerging in our lifetime. You can acquaint yourself with these endeavors, their technical implementations, the things I'm currently exploring and the things I'd like to make in the future.</p>
+<p>I'd love to meet people who want to explore some of these things with me. Whether you have an idea, possess a skill I don't, want to learn something together or see potential in something I've started, I welcome the conversation. Part of my intention in documenting my endeavors is to afford people enough context to recognize opportunities for collaboration that neither of us might've otherwise realized existed.</p>
+<p>I also find myself having variations of the same conversations with different people. About finding something you enjoy doing, developing competence, understanding yourself, learning to code, navigating the world we live in. There are things I've spent years developing an understanding of that I find difficult to adequately communicate in the confines of a conversation. I'd rather articulate them here, once and well, and have our subsequent conversations build upon them.</p>
+<p>There are also things I simply enjoy talking about. I want to tell people about music I find beautiful, books that have changed the way I think, people I find fascinating, and developments in the world that I think deserve considerably more attention than they receive.</p>
+<p>You'll find things here that I hold with conviction, things I'm still contemplating, and things I've changed my mind about. I don't expect you to share my conclusions, and I'd be particularly interested in hearing from you if you've arrived at different ones through earnest consideration.</p>
+<p>We happen to be alive at a particularly interesting point in human history. I'm excited by how much there is to understand, how much there is to experience, and what we can become capable of creating within our lifetimes.</p>
+<p>This is a continuously developing record of what I do with mine.</p>
+<p>Explore as you please. You don't have to read anything in a particular order. If something interests you, follow it. If something reminds you of someone, share it with them. If something invokes an idea in you, I'd love to hear about it.</p>
+<p>I hope our paths supplement one another.</p>
+<h2>What I hold true</h2>
+<p>These are principles, observations and conclusions I've arrived at through my own experiences and the things I've studied. Many of them have profoundly influenced how I navigate life.</p>
+<p>I hope that by articulating them, I can afford you another perspective through which to examine your own.</p>
+<ul><li><a href="read/places-you-dont-see-darwinism.html">Darwinism is pretty relevant</a><br><span class="pd">Where Darwinism hides in everyday life.</span></li>
+<li><a href="read/human-beings-are-like-chemicals-reactions-jung.html">Human beings are like chemicals - Reactions (jung)</a></li>
+<li><a href="read/think-about-the-tool-until-you-think-through-it.html">Think About the Tool Until You Think Through It</a><br><span class="pd">A principle about tools and mastery.</span></li>
+<li><a href="read/true-work-is-play.html">True Work Is Play</a><br><span class="pd">A principle about work.</span></li></ul>
+<h2>Answers</h2>
+<p>There are questions people have brought to me, questions I've spent considerable time contemplating myself, and things I would've loved to have understood earlier in life.</p>
+<p>Here's what I've come to understand about them, in the hope that it may be useful to you.</p>
+<ul><li><a href="read/abstraction.html">Abstraction</a></li></ul>
+<h2>What I make and how</h2>
+<p>I like exploring what's possible across different mediums, disciplines and technologies. Here you'll find things I've made, things I'm experimenting with, how they came to be and what I'd like to make next.</p>
+<p>If something here excites you and you'd like to contribute to its existence, reach out.</p>
+<ul><li><a href="read/current-and-future-project-experiments.html">Current and Future Project Experiments</a><br><span class="pd">A running list of what I'm building and trying.</span></li>
+<li><a href="read/libxndr-a-case-study.html">Libxndr</a><br><span class="pd">&quot;Name ten books&quot;- Matan evans</span></li>
+<li><a href="read/pokeraio-a-case-study.html">PokerAIO </a><br><span class="pd">I wanted somewhere my friends and I could play poker for free. I ended up building a multiplayer platform for playing and learning Texas Hold’em, a Rust engine capable of simulating millions of hands and a collection of bots I could train and pit against one another.
+
+I've included quite a bit of the engineering behind PokerAIO, from synchronizing a live multiplayer game across devices to training a heads-up poker strategy over 244 million iterations and evaluating its performance against earlier generations of my bots.
+
+I also discuss what the data collected over the course of thousands of hands affords in the way of personalized education, how my experiments with modeling player behavior influenced the development of Warb and how I now use four agents to run PokerAIO as a one-person company.</span></li>
+<li><a href="read/warb-a-case-study.html">Warb — A Case Study</a><br><span class="pd">An app I built and use for everything, told as a case study.</span></li></ul>
+<h2>Case studies</h2>
+<p>There is an extraordinary amount to be learned from examining what other people have conceived, created and accomplished.</p>
+<p>Here I explore people, works, institutions and phenomena that I find particularly interesting, what I understand about them and what I think can be extrapolated from them.</p>
+<h2>What I like</h2>
+<p>Things I find beautiful, fascinating, enjoyable or exceptionally well-made.</p>
+<p>Music, films, literature, clothing, technology and whatever else I happen to develop an appreciation for. Perhaps you'll discover something you like too.</p>
+<h2>Thought experiments</h2>
+<p>Things I wonder about, ideas I find interesting to entertain and questions I haven't necessarily arrived at satisfying answers to.</p>
+<p>I'd encourage you to entertain them yourself.</p>
+</div></div><!--plain:end--></main>
+<script>window.BLAWG_PLAIN = document.getElementById('view').innerHTML;</script>
 <footer><a href="../">waleedaraza</a> · blawg <a class="ed" href="#edit" title="Edit (needs the owner's key)" aria-label="Edit">✎</a></footer>
 
-<script src="app/admin.js"></script>
+<script>
+/* the edit code is only fetched when the owner is editing: it needs a newer browser than the rest of the page */
+(function () { var on = /(^#|&)(edit|e=)/.test(location.hash); try { on = on || !!sessionStorage.getItem('blawg.admin'); } catch (e) {} if (on) document.write('<script src="app/admin.js"><\/script>'); })();
+</script>
 <script>
 window.BLAWG_START = function (D, RAW) {
   'use strict';
@@ -442,6 +499,7 @@ window.BLAWG_START = function (D, RAW) {
     var intro = introEl(); if (intro) w.appendChild(intro);
     w.appendChild(h('p', { class: 'slot', text: 'Nothing published yet.' })); V.appendChild(w); window.scrollTo(0, 0); }
   function render() { var m = parse(), V = $('view'), isMap = m.map != null; unpeek();
+    if ((m.e != null || m.edit != null) && !window.BlawgAdmin) { location.reload(); return; }   /* the edit code is fetched on a load that asks for it */
     if ((m.e != null || m.edit != null) && window.BlawgAdmin) { if (MAPPG) { MAPPG.destroy(); MAPPG = null; } stopArt(); V.textContent = ''; ROUTE = {}; HOME = null; window.BlawgAdmin.page(V, m, { h: h, BMD: BMD, RAW: RAW }); return; }
     if (!G.length) { stopArt(); V.textContent = ''; ROUTE = {}; HOME = null; emptyHome(V); return; }
     if (isMap && MAPPG && V.contains(MAPPG.root)) { MAPPG.pick(PI[m.s] != null ? PI[m.s] : null, true); return; }

@@ -94,3 +94,31 @@ test('a link to a piece that is not shown still prints as a link; an unknown id 
     assert.ok(!r('| <script>x</script> | b |\n|---|---|\n| 1 | 2 |').includes('<script'));
   });
 }
+
+// old browsers: the reader's scripts must parse as ES5 (no arrow functions, template strings, let/const, newer regex syntax),
+// because one unreadable file used to take the whole page down. admin.js is the exception: it is only fetched in edit mode.
+{
+  const { test } = await import('node:test'); const assert = (await import('node:assert')).default; const fs = await import('node:fs'); const { createRequire } = await import('node:module');
+  const rd = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8'), html = rd('blawg/index.html');
+  const srcs = { 'blawg/app/md.js': rd('blawg/app/md.js'), 'blawg/app/load.js': rd('blawg/app/load.js'), 'blawg/app/map.js': rd('blawg/app/map.js') };
+  let m, re = /<script>([\s\S]*?)<\/script>/g, n = 0; while ((m = re.exec(html))) srcs['blawg/index.html script ' + (++n)] = m[1];
+  test('reader scripts: no newer regex syntax', () => { for (const [f, s] of Object.entries(srcs)) assert.ok(!/\(\?<[=!a-zA-Z]/.test(s), f + ' uses lookbehind or a named group'); });
+  let acorn = null; for (const base of [import.meta.url, 'file:///opt/node-tools/node_modules/', 'file:///usr/lib/node_modules/']) { try { acorn = createRequire(base)('acorn'); break; } catch (e) {} }
+  test('reader scripts parse as ES5', { skip: !acorn && 'acorn is not installed here' }, () => { for (const [f, s] of Object.entries(srcs)) { try { acorn.parse(s, { ecmaVersion: 5 }); } catch (e) { assert.fail(f + ': ' + e.message); } } });
+  test('the page does not fetch the edit code for visitors', () => { assert.ok(!/<script src="app\/admin\.js">/.test(html.replace(/document\.write\([^\n]*/g, ''))); });
+
+  // the plain pages: only what the reader shows, and up to date with the files
+  const { staticFiles } = await import('../../blawg/editor/static.js'); const vm = await import('node:vm'); const win = {}; vm.runInNewContext(rd('blawg/app/md.js'), { window: win });
+  test('plain pages: only live pieces in shown sections', () => {
+    const text = { 'blawg/data/groups.json': JSON.stringify([{ id: 'a', name: 'Alpha', order: 1 }, { id: 'h', name: 'Hidden', order: 2, hidden: true }]),
+      'blawg/data/pieces.json': JSON.stringify([{ id: 'one', title: 'One <b>', desc: 'd', group: 'a', state: 'live' }, { id: 'two', title: 'Secret Draft', group: 'a', state: 'draft' }, { id: 'three', title: 'Hidden Piece', group: 'h', state: 'live' }]),
+      'blawg/data/site.json': JSON.stringify({ intro: 'Hello [x](piece:one) [y](piece:two)' }), 'blawg/data/sections.json': JSON.stringify({ intros: { a: 'About alpha', h: 'About hidden' } }) };
+    const f = staticFiles({ text, md: { one: 'Body ==m== ![p](img/a.jpg) [t](piece:two)', two: 'draft words', three: 'hidden words' } }, win.BlawgMD.render, 'A<!--plain:start-->old<!--plain:end-->Z');
+    assert.deepStrictEqual(Object.keys(f).sort(), ['blawg/index.html', 'blawg/read/one.html']);
+    const all = Object.values(f).join('\n'); for (const bad of ['Secret Draft', 'Hidden', 'draft words', 'hidden words', 'About hidden', 'old']) assert.ok(!all.includes(bad), bad);
+    assert.ok(f['blawg/index.html'].startsWith('A<!--plain:start--><div id="plain"') && f['blawg/index.html'].endsWith('<!--plain:end-->Z'));
+    assert.ok(f['blawg/index.html'].includes('<a class="plink" href="read/one.html">x</a>') && f['blawg/index.html'].includes('One &lt;b&gt;') && f['blawg/index.html'].includes('About alpha'));
+    assert.ok(f['blawg/read/one.html'].includes('<mark>m</mark>') && f['blawg/read/one.html'].includes('src="../img/a.jpg"'));
+    assert.strictEqual(staticFiles({ text, md: {} }, win.BlawgMD.render, 'no markers')['blawg/index.html'], undefined);
+  });
+}

@@ -27,7 +27,9 @@
     function flushL() { if (list) { out.push('<' + list.t + '>' + list.items.map(function (x) { return '<li>' + inline(x, o) + '</li>'; }).join('') + '</' + list.t + '>'); list = null; } }
     function flushQ() { if (quote.length) { out.push('<blockquote>' + render(quote.join('\n'), o) + '</blockquote>'); quote = []; } }
     /* a table: a row of cells between | marks, then a |---|---| row, then more rows. Without that second row the lines stay plain text. */
-    function cells(l) { l = l.trim().replace(/^\|/, '').replace(/\|$/, ''); return l.split(/(?<!\\)\|/).map(function (c) { return c.replace(/\\\|/g, '|').trim(); }); }
+    function cells(l) { l = l.trim().replace(/^\|/, '').replace(/\|$/, ''); var out2 = [], cur = '';
+      for (var k = 0; k < l.length; k++) { var ch = l.charAt(k); if (ch === '\\' && l.charAt(k + 1) === '|') { cur += '|'; k++; } else if (ch === '|') { out2.push(cur.trim()); cur = ''; } else cur += ch; }
+      out2.push(cur.trim()); return out2; }   /* no regex lookbehind here: browsers without it could not load this file at all */
     function isSep(l) { return l != null && /\|/.test(l) && /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(l); }
     function flushT() { if (!tbl) return; var al = tbl.al, n = tbl.head.length;
       function row(cs, tag) { var o2 = '<tr>'; for (var k = 0; k < n; k++) o2 += '<' + tag + (al[k] ? ' style="text-align:' + al[k] + '"' : '') + '>' + inline(cs[k] || '', o) + '</' + tag + '>'; return o2 + '</tr>'; }

@@ -284,7 +284,7 @@ test('insert image: a picture goes into a body and into an intro, and is saved w
   assert.match(await noticeAfter(page, () => page.click('#f-save')), /Saved/);
   assert.ok(repo.read('main', 'blawg/img/my-photo.png'), 'the picture was not committed');
   assert.ok(repo.readText('main', 'blawg/pieces/test-piece-a.md').includes('![](img/my-photo.png)'));
-  assert.deepStrictEqual(repo.changedPaths(repo.head('main')).filter((p) => !p.startsWith('blawg/data/')).sort(), ['blawg/img/my-photo.png', 'blawg/pieces/test-piece-a.md']);
+  assert.deepStrictEqual(repo.changedPaths(repo.head('main')).filter((p) => !p.startsWith('blawg/data/') && !p.startsWith('blawg/read/')).sort(), ['blawg/img/my-photo.png', 'blawg/pieces/test-piece-a.md']);   // blawg/read/ holds the plain pages, rewritten by the same save
   checkTree(repo, repo.head('main'));
   // a second picture with the same name gets its own file; into a category intro this time
   await tab(page, 'site');

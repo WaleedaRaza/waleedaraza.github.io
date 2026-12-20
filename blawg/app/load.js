@@ -122,17 +122,26 @@
   }
   window.BlawgLayout = layout; window.BlawgModes = MODES;
   function opt(p) { return p.catch(function () { return null; }); }
+  /* The page already holds the blog's words as plain HTML (window.BLAWG_PLAIN). If the full page cannot be built, for any reason,
+     that plain version stays or is put back, with one line saying so. The visitor is never left with a blank or "Loading" page. */
+  function plain(retry) { var v = document.getElementById('view'); if (!v) return;
+    if (!document.getElementById('plain') && window.BLAWG_PLAIN) v.innerHTML = window.BLAWG_PLAIN;
+    var n = document.getElementById('plainnote'); if (n) n.parentNode.removeChild(n);
+    n = document.createElement('p'); n.id = 'plainnote'; n.appendChild(document.createTextNode('This is the simple version of the blog. '));
+    if (retry) { var b = document.createElement('button'); b.type = 'button'; b.id = 'retry'; b.appendChild(document.createTextNode('Load the full version'));
+      b.style.cssText = 'font: inherit; letter-spacing: inherit; color: #ff6b35; background: none; border: 1px solid currentColor; padding: 6px 12px; margin-left: 6px; cursor: pointer;';
+      b.onclick = function () { n.parentNode.removeChild(n); start(); }; n.appendChild(b); }
+    v.insertBefore(n, v.firstChild); }
   function start() {
     Promise.all([get('groups.json'), get('pieces.json'), get('connections.json'), opt(get('art.json')), opt(get('site.json')), opt(get('sections.json')), opt(tries(BASE + 'media/index.json', 3))]).then(function (r) {
       var mode = null; try { mode = localStorage.getItem('blawg-layout'); } catch (e) {}
       if (MODES.indexOf(mode) < 0) mode = window.matchMedia && matchMedia('(max-width: 820px)').matches ? 'top' : 'left';
       window.BlawgRaw = r; var D = layout(r[0], r[1], r[2], r[3], mode), boot = document.getElementById('boot'); if (boot) boot.remove();
-      window.BLAWG_START(D, r);
-    }).catch(function (e) { if (window.console) console.error(e); var boot = document.getElementById('boot'); if (!boot) return;
-      /* three tries each have failed: say so, and offer another go without a page refresh */
-      boot.textContent = 'The blog could not load. '; var b = document.createElement('button'); b.type = 'button'; b.id = 'retry'; b.textContent = 'Try again';
-      b.style.cssText = 'font: inherit; letter-spacing: inherit; text-transform: inherit; color: #ff8a3d; background: none; border: 1px solid currentColor; padding: 8px 14px; margin-left: 6px; cursor: pointer;';
-      b.onclick = function () { boot.textContent = 'Loading'; start(); }; boot.appendChild(b); });
+      try { window.BLAWG_START(D, r); } catch (e) { if (window.console) console.error(e); plain(false); }
+    }, function (e) { if (window.console) console.error(e); plain(true); });   /* three tries each have failed */
   }
+  /* without the text renderer or the page script (a browser too old to read one of them) the plain version is the page */
+  if (!BASE && (!window.BlawgMD || !window.BLAWG_START)) { plain(false); return; }
+  if (!window.fetch || !window.Promise) { plain(false); return; }
   start();
 })();

@@ -79,3 +79,12 @@ The blog does not draw the ASCII pieces live. Each piece is a short silent video
 `blawg/media/index.json` (`{ "<catalog key>": { title, dir, w, h, seconds, loop } }`, in gallery order).
 `node tools/blawg/render_media.js [keys…]` makes them from `assets/ascii/` (it needs Playwright and ffmpeg);
 `--index` only rewrites the index. The live renderer is still used by the old board and the lab pages.
+
+## Plain pages (blawg/read, and the plain part of blawg/index.html)
+
+The blog's words are also kept as ordinary HTML, so they show with no script and on browsers that cannot run the full page:
+the part of `blawg/index.html` between `<!--plain:start-->` and `<!--plain:end-->` (intro, sections, a link to every shown piece)
+and one page per shown piece at `blawg/read/<id>.html`. Only live pieces in sections that are not hidden go in.
+Every save from edit.html or reader edit mode rewrites them in the same commit (`blawg/editor/static.js`).
+After changing data files by hand, run `node tools/blawg/build_static.mjs` (`--check` reports without writing).
+The reader's own scripts (`app/md.js`, `app/load.js`, `app/map.js`, the script in index.html) must stay ES5; `tests/node` checks it.
