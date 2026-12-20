@@ -109,16 +109,23 @@
         var f = h('form', { class: 'row' }, [q, ok, x]); f.onsubmit = function (e) { e.preventDefault(); var u = q.value.trim(); if (!u) return; if (!/^(https?:\/\/|mailto:|\/|#)/i.test(u)) u = 'https://' + u; link(u.replace(/\s/g, '%20').replace(/\)/g, '%29'), 'link'); }; pick.appendChild(f); q.focus(); }
       /* a picture: picked here, shrunk to fit the site's limits, put where the cursor is, and saved with the text */
       var PICS = {};   /* repo path -> { bytes, url } for pictures picked in this sitting */
-      function pickImage() { closePick(); var inp = h('input', { type: 'file', accept: '.jpg,.jpeg,.png,image/jpeg,image/png' });
-        inp.onchange = function () { var file = inp.files[0]; if (!file) return; status.textContent = 'Preparing the picture…';
-          S.IM.prepareImage(file).then(function (img) { var name = S.IM.imageName(file.name, img.mime), base = name.replace(/\.[a-z]+$/, ''), ext = name.split('.').pop(), path = 'blawg/img/' + name, n = 2;
-            while (S.snap.files.indexOf(path) >= 0 || PICS[path]) path = 'blawg/img/' + base + '-' + (n++) + '.' + ext;
-            PICS[path] = { bytes: img.bytes, url: URL.createObjectURL(new Blob([img.bytes], { type: img.mime })) };
-            var alt = ta.value.slice(a, b).replace(/[\[\]\n]/g, ' ').trim(), before = ta.value.slice(0, a), after = ta.value.slice(b);
+      /* one or many pictures: from the button, dropped on the text, or pasted. Each lands where the cursor is. */
+      function addImages(list) { var files = Array.prototype.filter.call(list || [], function (f) { return /^image\//.test(f.type) || /\.(jpe?g|png)$/i.test(f.name); }); if (!files.length) return;
+        status.textContent = files.length > 1 ? 'Preparing ' + files.length + ' pictures…' : 'Preparing the picture…'; var added = [], failed = [], kb = 0;
+        files.reduce(function (chain, file) { return chain.then(function () { return S.IM.prepareImage(file).then(function (img) {
+          var name = S.IM.imageName(file.name && !/^image\.(png|jpe?g)$/i.test(file.name) ? file.name : 'picture', img.mime), base = name.replace(/\.[a-z]+$/, ''), ext = name.split('.').pop(), path = 'blawg/img/' + name, n = 2;
+          while (S.snap.files.indexOf(path) >= 0 || PICS[path]) path = 'blawg/img/' + base + '-' + (n++) + '.' + ext;
+          PICS[path] = { bytes: img.bytes, url: URL.createObjectURL(new Blob([img.bytes], { type: img.mime })) }; added.push(path); kb += Math.round(img.bytes.length / 1024);
+        }).catch(function (er) { failed.push((file.name || 'a picture') + ': ' + (er && er.message ? er.message : 'could not be used')); }); }); }, Promise.resolve()).then(function () {
+          if (added.length) { var alt = added.length === 1 ? ta.value.slice(a, b).replace(/[\[\]\n]/g, ' ').trim() : '', before = ta.value.slice(0, a), after = ta.value.slice(b);
             var pre = !before || /\n\n$/.test(before) ? '' : /\n$/.test(before) ? '\n' : '\n\n', post = !after || /^\n\n/.test(after) ? '' : /^\n/.test(after) ? '\n' : '\n\n';
-            put(a, b, pre + '![' + alt + '](' + path.slice(6) + ')' + post); status.textContent = 'Picture added (' + Math.round(img.bytes.length / 1024) + ' KB). It is saved when you save.';
-          }).catch(function (er) { status.textContent = er && er.message ? er.message : 'Could not use that picture.'; }); };
-        inp.click(); }
+            put(a, b, pre + added.map(function (x) { return '![' + alt + '](' + x.slice(6) + ')'; }).join('\n\n') + post); }
+          status.textContent = failed.length ? failed.join(' · ') : (added.length === 1 ? 'Picture added (' + kb + ' KB). It is saved when you save.' : added.length + ' pictures added (' + kb + ' KB). They are saved when you save. Cut and paste a line to move one.'); }); }
+      function pickImage() { closePick(); var inp = h('input', { type: 'file', accept: '.jpg,.jpeg,.png,image/jpeg,image/png' }); inp.multiple = true;
+        inp.onchange = function () { addImages(inp.files); }; inp.click(); }
+      ta.addEventListener('dragover', function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0) e.preventDefault(); });
+      ta.addEventListener('drop', function (e) { var f = e.dataTransfer && e.dataTransfer.files; if (f && f.length) { e.preventDefault(); keep(); addImages(f); } });
+      ta.addEventListener('paste', function (e) { var f = Array.prototype.filter.call((e.clipboardData && e.clipboardData.files) || [], function (x) { return /^image\//.test(x.type); }); if (f.length) { e.preventDefault(); keep(); addImages(f); } });
       /* a starter table at the cursor, on lines of its own; it is edited as text */
       function insTable() { var before = ta.value.slice(0, a), after = ta.value.slice(b), pre = !before || /\n\n$/.test(before) ? '' : /\n$/.test(before) ? '\n' : '\n\n', post = !after || /^\n\n/.test(after) ? '' : /^\n/.test(after) ? '\n' : '\n\n';
         put(a, b, pre + '| Column | Column |\n|---|---|\n| cell | cell |\n| cell | cell |' + post); status.textContent = 'Table added. Each line is a row; | separates the cells; keep the |---|---| line second.'; }
@@ -159,6 +166,8 @@
             pid = cur ? cur.id : M2.uniquePieceId(d, title);
             if (!errs.length) { ap({ op: cur ? 'update' : 'create', kind: 'piece', id: pid, set: { title: title, desc: fD.value.trim(), group: fG.value || null, state: st, body: body } });
               if (!errs.length) M2.linkOps(d, pid, body).forEach(ap); }
+            /* a piece with no preview picture takes the first picture of its text, when pictures were added here */
+            if (!errs.length && Object.keys(PICS).length) { var now = M2.piece(d, pid), first = M2.textImages(body)[0]; if (now && !now.img && first) { d._knownFiles = (d._knownFiles || N.snap.files).concat(Object.keys(PICS)); ap({ op: 'update', kind: 'piece', id: pid, set: { img: first } }); } }
             var gg = M2.group(d, fG.value); dest = st === 'live' && gg && !gg.hidden ? 'p=' + pid : (gg && !gg.hidden ? 'g=' + gg.id : ''); }
           /* pictures in this text: the ones picked here are written with it; one that is nowhere is an error, not a broken picture on the site */
           M2.textImages(body).forEach(function (ip) { if (PICS[ip]) { if (N.snap.files.indexOf(ip) < 0) writes[ip] = PICS[ip].bytes; } else if (N.snap.files.indexOf(ip) < 0) errs.push('the picture ' + ip.slice(6) + ' is not on the site; insert it again'); });

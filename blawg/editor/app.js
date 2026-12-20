@@ -322,13 +322,13 @@ function pieceForm(doc) {
     <div class="grid4">
       <label>category<select id="f-group">${groupOpts(doc, p.group)}</select></label>
       <label>type<select id="f-type">${typeOpts(p.type)}</select></label>
-      <label>picture<input id="f-img-file" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png"></label>
+      <label>preview picture<input id="f-img-file" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png"></label>
     </div>
-    <div class="row" id="f-img-row">${p.img ? `<img class="thumb" src="${h(imgSrc(p.img))}" alt=""><span class="dim" id="f-img-path">${h(p.img)}</span> <button type="button" class="ghost" id="f-img-clear">remove picture</button>` : '<span class="dim" id="f-img-path">no picture</span>'}</div>
+    <div class="row" id="f-img-row">${p.img ? `<img class="thumb" src="${h(imgSrc(p.img))}" alt=""><span class="dim" id="f-img-path">${h(p.img)}</span> <button type="button" class="ghost" id="f-img-clear">remove picture</button>` : '<span class="dim" id="f-img-path">no preview picture: the first picture you add to the text becomes it</span>'}</div>
     <input type="hidden" id="f-img" value="${h(p.img || '')}">
     ${p.art.length ? `<p class="dim">art: ${p.art.map(h).join(', ')} <span>(change in art)</span></p>` : ''}
     ${p.locked ? '<p class="dim">This essay is locked: its body is ciphertext and is kept as it is.</p>' : `
-    <div class="row" style="margin-bottom:6px"><button type="button" class="alt" id="f-link" disabled>link to piece</button><button type="button" class="alt" id="f-pic">insert image</button><button type="button" class="alt" id="f-tbl">insert table</button><span class="dim">select words, then "link to piece" · "insert image" puts a picture where the cursor is</span></div>
+    <div class="row" style="margin-bottom:6px"><button type="button" class="alt" id="f-link" disabled>link to piece</button><button type="button" class="alt" id="f-pic">insert images</button><button type="button" class="alt" id="f-tbl">insert table</button><span class="dim">select words, then "link to piece" · "insert image" puts a picture where the cursor is</span></div>
     <div class="bodybox">
       <label>body (Markdown)<textarea id="f-body" spellcheck="true">${h(p.bodyText)}</textarea></label>
       <div><div class="dim">preview</div><div class="preview" id="f-preview">${renderMarkdown(p.bodyText)}</div></div>
@@ -350,7 +350,10 @@ function pieceForm(doc) {
   if (body) {
     body.addEventListener('input', () => { $('#f-preview').innerHTML = renderMarkdown(body.value); previewImgs($('#f-preview')); typed(); });
     previewImgs($('#f-preview'));
-    $('#f-pic').onclick = () => insertImage(body);
+    // the first picture put into the text becomes the preview picture, when there is none yet
+    const firstPic = (path, img) => { if ($('#f-img').value) return; $('#f-img').value = path;
+      $('#f-img-row').innerHTML = `<img class="thumb" src="data:${img.mime};base64,${S.files[path]}" alt=""><span class="dim" id="f-img-path">${h(path)} (preview picture: the first one in the text; pick another above to change it)</span>`; };
+    $('#f-pic').onclick = () => insertImage(body, firstPic); takesImages(body, firstPic);
     $('#f-tbl').onclick = () => insertTable(body);
     const sel = () => { $('#f-link').disabled = body.selectionStart === body.selectionEnd; };
     for (const ev of ['select', 'keyup', 'mouseup']) body.addEventListener(ev, sel);
@@ -439,23 +442,40 @@ function insertTable(ta) {
   ta.setRangeText(`${pre}| Column | Column |\n|---|---|\n| cell | cell |\n| cell | cell |${post}`, s0, e0, 'end');
   ta.dispatchEvent(new Event('input')); ta.focus();
 }
-function insertImage(ta) {
-  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.jpg,.jpeg,.png,image/jpeg,image/png';
-  inp.onchange = async () => {
-    const file = inp.files[0]; if (!file) return;
+// Pictures into a text box, where the cursor is: one or many at once, from the button, dropped on the box, or pasted.
+// Each is shrunk to the site's limits and saved with the text. onAdd(path, img) hears about each one (the piece form uses it for the preview picture).
+async function addImages(ta, fileList, onAdd) {
+  const files = [...fileList].filter((f) => /^image\//.test(f.type) || /\.(jpe?g|png)$/i.test(f.name)); if (!files.length) return;
+  const added = [], failed = [];
+  for (const file of files) {
     try {
       const img = await prepareImage(file);
-      const path = uniqueFile('blawg/img/', imageName(file.name, img.mime));
-      S.files[path] = C.b64(img.bytes);
-      const s = ta.selectionStart, e = ta.selectionEnd, alt = ta.value.slice(s, e).replace(/[\[\]\n]/g, ' ').trim();
-      const before = ta.value.slice(0, s), after = ta.value.slice(e);
-      const pre = !before || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n', post = !after || after.startsWith('\n\n') ? '' : after.startsWith('\n') ? '\n' : '\n\n';
-      ta.setRangeText(`${pre}![${alt}](${path.slice(6)})${post}`, s, e, 'end');
-      ta.dispatchEvent(new Event('input')); ta.focus();
-      notice(`Picture added: ${path.slice(6)} · ${img.width}px · ${Math.round(img.bytes.length / 1024)}KB. It is saved when you press save.`);
-    } catch (err) { notice(err.message, true); }
-  };
+      const path = uniqueFile('blawg/img/', imageName(file.name && !/^image\.(png|jpe?g)$/i.test(file.name) ? file.name : 'picture', img.mime));
+      S.files[path] = C.b64(img.bytes); added.push({ path, kb: Math.round(img.bytes.length / 1024) }); if (onAdd) onAdd(path, img);
+    } catch (err) { failed.push(`${file.name || 'a picture'}: ${err.message}`); }
+  }
+  if (added.length) {
+    const s0 = ta.selectionStart, e0 = ta.selectionEnd, alt = added.length === 1 ? ta.value.slice(s0, e0).replace(/[\[\]\n]/g, ' ').trim() : '';
+    const before = ta.value.slice(0, s0), after = ta.value.slice(e0);
+    const pre = !before || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n', post = !after || after.startsWith('\n\n') ? '' : after.startsWith('\n') ? '\n' : '\n\n';
+    ta.setRangeText(pre + added.map((x) => `![${alt}](${x.path.slice(6)})`).join('\n\n') + post, s0, e0, 'end');
+    ta.dispatchEvent(new Event('input')); ta.focus();
+  }
+  if (failed.length) notice(failed.join(' · '), true);
+  else if (added.length === 1) notice(`Picture added: ${added[0].path.slice(6)} · ${added[0].kb}KB. It is saved when you press save.`);
+  else notice(`${added.length} pictures added (${added.reduce((n, x) => n + x.kb, 0)}KB). They are saved when you press save. Cut and paste a line to move a picture.`);
+}
+function insertImage(ta, onAdd) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.accept = '.jpg,.jpeg,.png,image/jpeg,image/png';
+  inp.onchange = () => addImages(ta, inp.files, onAdd);
   inp.click();
+}
+// dropping pictures on a text box, or pasting one, adds them at the cursor
+function takesImages(ta, onAdd) {
+  ta.addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); ta.classList.add('drop'); } });
+  ta.addEventListener('dragleave', () => ta.classList.remove('drop'));
+  ta.addEventListener('drop', (e) => { ta.classList.remove('drop'); const f = e.dataTransfer && e.dataTransfer.files; if (f && f.length) { e.preventDefault(); addImages(ta, f, onAdd); } });
+  ta.addEventListener('paste', (e) => { const f = [...((e.clipboardData && e.clipboardData.files) || [])].filter((x) => /^image\//.test(x.type)); if (f.length) { e.preventDefault(); addImages(ta, f, onAdd); } });
 }
 
 function uniqueFile(dir, name) {
@@ -877,13 +897,14 @@ function viewSite() {
     <p class="dim" style="margin:0 0 10px">Each category has its own intro: the paragraph shown on the blog when its button is picked. Leave it empty for none.</p>
     <div id="s-groups"></div>
     <div class="row" style="margin-top:8px"><button type="button" class="alt" id="s-add">+ add category</button></div>
-    <div class="row" style="margin-top:16px"><button type="button" class="alt" id="s-pic">insert image</button><button type="button" class="alt" id="s-tbl">insert table</button><span class="dim">into the intro box you last typed in</span></div>
+    <div class="row" style="margin-top:16px"><button type="button" class="alt" id="s-pic">insert images</button><button type="button" class="alt" id="s-tbl">insert table</button><span class="dim">into the intro box you last typed in</span></div>
     <div class="row" style="margin-top:16px"><button class="primary" type="submit" id="s-save">save</button><span class="dim">saves straight to the site</span></div>
   </form>`;
   $('#s-intro').oninput = (e) => { $('#s-intro-preview').innerHTML = renderMarkdown(e.target.value); previewImgs($('#s-intro-preview')); };
   previewImgs($('#s-intro-preview'));
   let lastBox = null;
   $('#site-form').addEventListener('focusin', (e) => { if (e.target.matches('#s-intro, .g-intro')) lastBox = e.target; });
+  for (const t of $$('#s-intro, .g-intro', $('#site-form'))) takesImages(t);
   $('#s-pic').onclick = () => { const t = lastBox && document.contains(lastBox) ? lastBox : $('#s-intro'); insertImage(t); };
   $('#s-tbl').onclick = () => { const t = lastBox && document.contains(lastBox) ? lastBox : $('#s-intro'); insertTable(t); };
   const draw = () => {
