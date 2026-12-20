@@ -140,3 +140,5 @@ pre.out { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(
   .grid2 { grid-template-columns: minmax(0, 1fr); }
   main { padding: 12px 16px; }
 }
+
+textarea.drop { outline: 2px dashed var(--acc); outline-offset: -4px; }

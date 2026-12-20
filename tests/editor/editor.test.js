@@ -286,6 +286,19 @@ test('insert image: a picture goes into a body and into an intro, and is saved w
   assert.ok(repo.readText('main', 'blawg/pieces/test-piece-a.md').includes('![](img/my-photo.png)'));
   assert.deepStrictEqual(repo.changedPaths(repo.head('main')).filter((p) => !p.startsWith('blawg/data/') && !p.startsWith('blawg/read/')).sort(), ['blawg/img/my-photo.png', 'blawg/pieces/test-piece-a.md']);   // blawg/read/ holds the plain pages, rewritten by the same save
   checkTree(repo, repo.head('main'));
+  // the piece had no preview picture, so the first picture put in its text became it
+  assert.strictEqual(JSON.parse(repo.readText('main', 'blawg/data/pieces.json')).find((x) => x.id === 'test-piece-a').img, 'blawg/img/my-photo.png');
+  // several pictures at once: each gets its own line at the cursor, in order; dropping files on the box does the same
+  await page.evaluate(() => { const b = document.querySelector('#f-body'); b.focus(); b.setSelectionRange(b.value.length, b.value.length); });
+  { const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#f-pic')]); await fc.setFiles([{ name: 'One.png', mimeType: 'image/png', buffer: png }, { name: 'Two.png', mimeType: 'image/png', buffer: png }]); }
+  await page.waitForFunction(() => document.querySelector('#f-body').value.endsWith('![](img/one.png)\n\n![](img/two.png)'));
+  await page.evaluate(() => { const b = document.querySelector('#f-body'); b.focus(); b.setSelectionRange(b.value.length, b.value.length); });
+  await page.evaluate(async (b64) => { const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), dt = new DataTransfer(); dt.items.add(new File([bytes], 'Dropped.png', { type: 'image/png' }));
+    document.querySelector('#f-body').dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })); }, png.toString('base64'));
+  await page.waitForFunction(() => document.querySelector('#f-body').value.endsWith('![](img/dropped.png)'));
+  assert.match(await noticeAfter(page, () => page.click('#f-save')), /Saved/);
+  for (const n of ['one', 'two', 'dropped']) assert.ok(repo.read('main', 'blawg/img/' + n + '.png'), n + '.png was not committed');
+  assert.strictEqual(JSON.parse(repo.readText('main', 'blawg/data/pieces.json')).find((x) => x.id === 'test-piece-a').img, 'blawg/img/my-photo.png', 'the preview picture stays');
   // a second picture with the same name gets its own file; into a category intro this time
   await tab(page, 'site');
   await page.click('#s-groups .grow-row[data-i="0"] .g-intro');

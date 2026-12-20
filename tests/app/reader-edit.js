@@ -105,9 +105,12 @@ const PHIL = '.snav .sb[title="What I hold true"]';
     await page.waitForTimeout(300); await shot('edit-piece');
     const before = repo.head('main');
     await tap('.ax .save .go'); await page.waitForSelector('.essay .body mark', { timeout: 15000 });
-    assert.deepEqual(repo.changedPaths(repo.head('main')).sort(), ['blawg/img/test-shot-1.png', 'blawg/pieces/' + ID + '.md', 'blawg/read/' + ID + '.html']);
+    assert.deepEqual(repo.changedPaths(repo.head('main')).sort(), ['blawg/data/pieces.json', 'blawg/img/test-shot-1.png', 'blawg/pieces/' + ID + '.md', 'blawg/read/' + ID + '.html']);
     assert.ok(repo.read('main', 'blawg/img/test-shot-1.png').length > 60);
     assert.equal(await page.locator('.essay .body img[src="img/test-shot-1.png"]').count(), 1);
+    // the essay: its pictures open large; a piece with a preview picture shows it small on its row
+    await page.click('.essay .body img'); await page.waitForSelector('#lbox .x'); await page.keyboard.press('Escape'); await page.waitForSelector('#lbox', { state: 'detached' });
+    assert.equal(JSON.parse(repo.readText('main', 'blawg/data/pieces.json')).find((x) => x.id === ID).img, 'blawg/img/test-shot-1.png', 'the first picture became the preview picture');
     assert.equal(repo.commitsAfter('main', before).length, 1);
     assert.ok(repo.readText('main', 'blawg/pieces/' + ID + '.md').includes('==an extension of my will=='));
     // the same save rewrote the plain pages

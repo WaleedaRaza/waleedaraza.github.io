@@ -14,7 +14,8 @@
   --ink: #ececf2; --ink2: #a6a6b8; --ink3: #64647c;
   --orange: #ff6b35; --teal: #00d4aa;
   --sans: 'Outfit', system-ui, sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace; --serif: 'Crimson Pro', Georgia, serif;
-  --col: 760px;
+  /* reading size: the type and the column grow together on big screens, so a line stays about 85 characters at any width */
+  --fs: 20px; --col: 760px;
 }
 /* the art's own font, served from this site. Google's JetBrains Mono leaves out the block and box characters the art is drawn with, so phones were filling them in from a system font with different widths */
 * { box-sizing: border-box; }
@@ -66,6 +67,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* page */
 #view { min-height: 70vh; }
+@media (min-width: 1900px) { :root { --fs: clamp(20px, 1.05vw, 30px); --col: calc(var(--fs) * 38); } .wide { max-width: max(1180px, 60vw); } }
 .wrap { max-width: var(--col); margin: 0 auto; padding: 0 max(18px, env(safe-area-inset-left)); }
 .wide { max-width: 1180px; margin: 0 auto; padding: 0 18px; }
 .eyebrow { font: 500 11px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--ink3); }
@@ -138,6 +140,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .ghead em { margin-left: auto; font: 12px var(--mono); font-style: normal; color: var(--ink3); white-space: nowrap; }
 .plist { display: grid; border-top: 1px solid var(--line2); }
 .prow { scroll-margin-top: 72px; display: grid; gap: 2px; width: 100%; padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: left; transition: background .12s; }
+.prow.pic { grid-template-columns: minmax(0, 1fr) 64px; column-gap: 12px; } .prow.pic > * { grid-column: 1; } .prow.pic .th { grid-column: 2; grid-row: 1 / span 3; width: 64px; height: 64px; object-fit: cover; border: 1px solid var(--line2); align-self: center; }
 .prow b { font: 500 15.5px/1.28 var(--sans); }
 .prow small { color: var(--ink3); font: 14.5px/1.35 var(--serif); }
 .prow .m { display: flex; gap: 10px; font: 10.5px var(--mono); color: var(--ink3); }
@@ -234,8 +237,28 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .crumbs a { color: var(--acc); }
 .essay h1 { font: 700 clamp(30px, 5.4vw, 48px)/1.08 var(--sans); letter-spacing: -.015em; margin: 10px 0 10px; }
 .essay .lede { font: italic 21px/1.45 var(--serif); color: var(--ink2); margin: 0 0 22px; }
-.links { margin: 0 0 26px; }
-.links .lh { font: 500 11px var(--mono); letter-spacing: .14em; color: var(--teal); text-transform: uppercase; margin-bottom: 8px; }
+.links { margin: 0 0 22px; }
+.links summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid #13463c; font: 500 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--teal); }
+.links summary::-webkit-details-marker { display: none; }
+.links summary::after { content: "+"; font-size: 14px; } .links[open] summary::after { content: "\2212"; }
+.links summary:hover { border-color: var(--teal); }
+.links[open] summary { margin-bottom: 8px; }
+.ehead::after { content: ""; display: block; clear: both; }
+.ehead .fig { margin: 0 auto 18px; max-width: 340px; }
+@media (min-width: 760px) { .ehead .fig { float: right; width: 36%; max-width: 380px; margin: 4px 0 14px 28px; } }
+.ehead .fig img { max-height: 300px; object-fit: cover; cursor: zoom-in; }
+.pics { display: flex; gap: 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 0 24px; padding-bottom: 6px; clear: both; }
+.pics button { flex: 0 0 auto; width: 112px; height: 80px; border: 1px solid var(--line2); background: #000; overflow: hidden; cursor: zoom-in; }
+.pics button:hover { border-color: var(--orange); }
+.pics img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pics .n { flex: 0 0 auto; align-self: center; font: 11px var(--mono); color: var(--ink3); letter-spacing: .08em; padding: 0 6px; }
+.essay .body img { cursor: zoom-in; }
+#lbox { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 70; background: rgba(0,0,0,.95); display: flex; align-items: center; justify-content: center; padding: 52px 10px 44px; }
+#lbox img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+#lbox button { position: fixed; width: 46px; height: 46px; display: grid; place-items: center; font-size: 22px; color: var(--ink); background: rgba(0,0,0,.7); border: 1px solid var(--line2); }
+#lbox button:hover { color: var(--orange); border-color: var(--orange); }
+#lbox .x { top: max(8px, env(safe-area-inset-top)); right: 10px; font-size: 17px; } #lbox .l { left: 8px; top: 50%; margin-top: -23px; } #lbox .r { right: 8px; top: 50%; margin-top: -23px; }
+#lbox .c { position: fixed; left: 0; right: 0; bottom: 12px; text-align: center; font: 12px var(--mono); color: var(--ink2); letter-spacing: .06em; padding: 0 60px; }
 .lcards { display: grid; gap: 8px; }
 .lcard { display: block; border: 1px solid #13463c; background: rgba(0,212,170,.05); padding: 12px 14px; }
 .lcard:hover { border-color: var(--teal); }
@@ -245,6 +268,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .fig { margin: 0 0 24px; }
 .fig img { width: 100%; display: block; border: 1px solid var(--line2); }
 .body { font: 20px/1.62 var(--serif); color: #dcdce6; }
+.essay .body { font-size: var(--fs); }
 .body h2, .body h3 { font-family: var(--sans); color: var(--ink); }
 .body a { color: var(--orange); text-decoration: underline; text-underline-offset: 3px; }
 .body a.xl::after { content: "\2197"; font: 500 .62em var(--mono); margin-left: 2px; vertical-align: .35em; }
@@ -513,7 +537,7 @@ window.BLAWG_START = function (D, RAW) {
     else home(V, m.g, m.s);
     if ($('menu').classList.contains('on')) renderMenu(); }
   function prow(i) { var p = P[i], n = linksOf(i).length;
-    var b = h('button', { class: 'prow' + (READ[p.id] ? ' rd' : ''), type: 'button', 'aria-expanded': 'false' }, [h('b', { text: p.title }), p.desc ? h('small', { text: p.desc }) : null,
+    var b = h('button', { class: 'prow' + (READ[p.id] ? ' rd' : '') + (p.img ? ' pic' : ''), type: 'button', 'aria-expanded': 'false' }, [p.img ? h('img', { class: 'th', src: p.img, alt: '', loading: 'lazy' }) : null, h('b', { text: p.title }), p.desc ? h('small', { text: p.desc }) : null,
       (n || p.art) ? h('span', { class: 'm' }, [n ? h('span', { class: 'ln', text: '⇄ ' + n }) : null, p.art ? h('span', { class: 'ar', text: 'art' }) : null]) : null]);
     b.pi = i; b.onclick = function () { if (HOME.sel === i && HOME.inline) { select(null, false); return; } select(i, false); }; return b; }
   var HOME = null, TAB = null;   /* TAB: the picked section's id, or null for Home */
@@ -580,21 +604,42 @@ window.BLAWG_START = function (D, RAW) {
     var g0 = GI[gid] ? gid : null; setTab(g0, false); var si = PI[sid];
     if (si != null && g0 && P[si].group === g0) { select(si, false, true); HOME.auto = false; HOME.rows[si].scrollIntoView({ block: 'start' }); }
     else if (g0 && window.innerWidth < 860) text.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0); }
+  /* a picture opened large, with arrows through the piece's pictures; ✕, Esc or a tap outside closes it */
+  function lightbox(all, n) { if (!all.length) return; var old = $('lbox'); if (old) old.remove();
+    var im = h('img', { alt: '' }), cap = h('div', { class: 'c' }), x = h('button', { class: 'x', type: 'button', 'aria-label': 'Close', text: '✕' }), ov = h('div', { id: 'lbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Picture' }, [im, cap, x]);
+    function show() { im.src = all[n].src; im.alt = all[n].alt; cap.textContent = (all.length > 1 ? (n + 1) + ' / ' + all.length + (all[n].alt ? ' · ' : '') : '') + all[n].alt; }
+    function go(d) { n = (n + d + all.length) % all.length; show(); }
+    function close() { document.removeEventListener('keydown', key); ov.remove(); document.documentElement.style.overflow = ''; }
+    function key(e) { if (e.key === 'Escape') close(); else if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1); }
+    if (all.length > 1) { var l = h('button', { class: 'l', type: 'button', 'aria-label': 'Previous picture', text: '‹' }), r = h('button', { class: 'r', type: 'button', 'aria-label': 'Next picture', text: '›' }); l.onclick = function () { go(-1); }; r.onclick = function () { go(1); }; ov.appendChild(l); ov.appendChild(r);
+      var x0 = null; ov.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }); ov.addEventListener('touchend', function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); }); }
+    x.onclick = close; ov.addEventListener('click', function (e) { if (e.target === ov) close(); }); document.addEventListener('keydown', key);
+    document.documentElement.style.overflow = 'hidden'; document.body.appendChild(ov); show(); x.focus(); }
   function essay(V, i) {
     var p = P[i], g = GI[p.group], ids = inGroup(p.group), at = ids.indexOf(i), w = h('article', { class: 'wrap essay', style: '--acc:' + g.acc });
     markRead(i);
     var back = '#g=' + encodeURIComponent(g.id) + '&s=' + encodeURIComponent(p.id);
     V.appendChild(h('div', { class: 'backbar' }, [h('div', { class: 'in' }, [h('a', { class: 'bk', href: back }, ['←', h('span', { text: 'Back to ' + pad2(g.order) + ' · ' + g.name })]), h('span', { class: 'sp' }),
       ADM ? h('a', { class: 'st', href: '#e=' + p.id, 'aria-label': 'Edit this piece', title: 'Edit this piece', text: '✎' }) : null, h('a', { class: 'st' + (at > 0 ? '' : ' off'), href: at > 0 ? pref(ids[at - 1]) : '#', 'aria-label': 'Previous piece', text: '‹' }), h('a', { class: 'st' + (at < ids.length - 1 ? '' : ' off'), href: at < ids.length - 1 ? pref(ids[at + 1]) : '#', 'aria-label': 'Next piece', text: '›' })])]));
-    w.appendChild(h('div', { class: 'crumbs' }, [h('a', { href: back, text: pad2(g.order) + ' · ' + g.name }), p.type ? ' · ' + p.type : '']));
-    w.appendChild(h('h1', { text: p.title })); if (p.desc) w.appendChild(h('p', { class: 'lede', text: p.desc }));
+    var head = h('div', { class: 'ehead' }); w.appendChild(head);
+    /* the piece's art or its preview picture sits small beside the title, not across the whole column */
+    if (p.art) head.appendChild(h('div', { class: 'fig' }, [tv([p.art], 0, false)]));
+    else if (p.img) { var pim = h('img', { src: p.img, alt: '', loading: 'lazy' }); pim.onclick = function () { lightbox(pics(), 0); }; head.appendChild(h('figure', { class: 'fig' }, [pim])); }
+    head.appendChild(h('div', { class: 'crumbs' }, [h('a', { href: back, text: pad2(g.order) + ' · ' + g.name }), p.type ? ' · ' + p.type : '']));
+    head.appendChild(h('h1', { text: p.title })); if (p.desc) head.appendChild(h('p', { class: 'lede', text: p.desc }));
+    /* links: one small row that opens */
     var ls = linksOf(i); if (ls.length) { var lc = h('div', { class: 'lcards' }); ls.forEach(function (j) { var o = other(j, i); lc.appendChild(h('a', { class: 'lcard', href: cref(j) }, [h('b', { text: '⇄ ' + P[o].title }), B[j].text ? h('span', { text: B[j].text }) : h('em', { text: 'the words between these two are coming · open the link' })])); });
-      w.appendChild(h('div', { class: 'links' }, [h('div', { class: 'lh', text: 'Links · ' + ls.length }), lc])); }
-    if (p.img) w.appendChild(h('figure', { class: 'fig' }, [h('img', { src: p.img, alt: '', loading: 'lazy' })]));
-    if (p.art) w.appendChild(h('div', { class: 'fig' }, [tv([p.art], 0, false)]));
-    var bd = h('div', { class: 'body' }); w.appendChild(bd);
+      head.appendChild(h('details', { class: 'links' }, [h('summary', { text: '⇄ ' + ls.length + (ls.length === 1 ? ' link' : ' links') }), lc])); }
+    var strip = h('div', { class: 'pics' }), bd = h('div', { class: 'body' }); strip.style.display = 'none'; w.appendChild(strip); w.appendChild(bd);
+    /* every picture of the piece: the preview picture first, then the ones in the text, in order */
+    function pics() { var out = [], seen = {}; function add(src, alt) { var k = src.replace(/^.*\/img\//, 'img/'); if (seen[k]) return; seen[k] = 1; out.push({ src: src, alt: alt || '' }); }
+      if (p.img && !p.art) add(p.img); Array.prototype.forEach.call(bd.querySelectorAll('img'), function (im) { add(im.getAttribute('src'), im.getAttribute('alt')); }); if (p.img && p.art) add(p.img); return out; }
+    function strip2() { var all = pics(); strip.textContent = ''; if (all.length < 2) { strip.style.display = 'none'; return; } strip.style.display = '';
+      all.forEach(function (x, n) { var bt = h('button', { type: 'button', 'aria-label': 'Open picture ' + (n + 1) + ' of ' + all.length }, [h('img', { src: x.src, alt: x.alt, loading: 'lazy' })]); bt.onclick = function () { lightbox(all, n); }; strip.appendChild(bt); });
+      strip.appendChild(h('span', { class: 'n', text: all.length + ' pictures' })); }
+    bd.addEventListener('click', function (e) { if (e.target && e.target.tagName === 'IMG' && !(e.target.closest && e.target.closest('a'))) { var all = pics(), src = e.target.getAttribute('src'), n = 0; all.forEach(function (x, k) { if (x.src === src) n = k; }); lightbox(all, n); } });
     if (p.body && BMD) { bd.appendChild(h('p', { class: 'slot', text: 'Loading…' })); var want = location.hash;
-      getMd(p.id).then(function (md) { if (location.hash !== want) return; bd.innerHTML = BMD.render(md, MDO); }).catch(function () { bd.textContent = ''; bd.appendChild(h('p', { class: 'slot', text: 'This piece could not load. Try again in a moment.' })); }); }
+      getMd(p.id).then(function (md) { if (location.hash !== want) return; bd.innerHTML = BMD.render(md, MDO); strip2(); }).catch(function () { bd.textContent = ''; bd.appendChild(h('p', { class: 'slot', text: 'This piece could not load. Try again in a moment.' })); }); }
     else bd.appendChild(h('p', { class: 'slot', text: 'Not written yet.' }));
     var pn = h('div', { class: 'pn' }); pn.appendChild(at > 0 ? h('a', { href: pref(ids[at - 1]) }, [h('small', { text: '← PREVIOUS' }), P[ids[at - 1]].title]) : h('span')); pn.appendChild(at < ids.length - 1 ? h('a', { class: 'nx', href: pref(ids[at + 1]) }, [h('small', { text: 'NEXT →' }), P[ids[at + 1]].title]) : h('span')); w.appendChild(pn);
     var sm = h('button', { class: 'seemap', type: 'button' }, [h('b', { text: '⬡' }), 'See this piece on the map']); sm.onclick = function () { gotoMap(i); }; w.appendChild(sm);
