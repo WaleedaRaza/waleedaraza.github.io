@@ -22,10 +22,16 @@ const PHIL = '.snav .sb[title="What I hold true"]';
 
     // visitor: home has Home + one button per shown section, with counts
     if (name === 'phone') {
+      // the words are in the page itself: with script off, or the text renderer unreadable, the visitor still gets the intro and a link to every piece
+      { const c2 = await browser.newContext({ ...opts, javaScriptEnabled: false }), p2 = await c2.newPage(); await p2.goto(BASE);
+        assert.ok(await p2.locator('#plain a[href^="read/"]').count() >= 1); await p2.click('#plain a[href^="read/"]'); assert.ok((await p2.locator('body').innerText()).length > 400, 'the plain piece page has the piece'); await c2.close(); }
+      await page.route('**/app/md.js', (r) => r.fulfill({ contentType: 'text/javascript', body: 'var x = (;' }));
+      await page.goto(BASE); await page.waitForSelector('#plainnote'); assert.ok(await page.locator('#plain a[href^="read/"]').count() >= 1); await page.unroute('**/app/md.js'); errs.length = 0;
+      assert.equal(await page.evaluate(() => !!window.BlawgAdmin), false, 'the edit code is not fetched for a visitor');
       // a data file that fails twice still loads; one that keeps failing offers "Try again", which works once the file answers
       let fails = 2; await page.route('**/data/pieces.json', (r) => (fails-- > 0 ? r.abort() : r.continue()));
       await page.goto(BASE); await page.waitForSelector('.snav .sb'); assert.ok(fails <= 0, 'the failed file was asked for again');
-      fails = 3; await page.goto(BASE); await page.waitForSelector('#retry'); await page.click('#retry'); await page.waitForSelector('.snav .sb');
+      fails = 3; await page.goto(BASE); await page.waitForSelector('#retry'); assert.ok(await page.locator('#plain a[href^="read/"]').count() >= 1, 'the plain version shows while the data will not load'); await page.click('#retry'); await page.waitForSelector('.snav .sb');
       await page.unroute('**/data/pieces.json');
       // the font host never answering must not hold the page back
       await page.route('https://fonts.googleapis.com/**', () => {}); await page.goto(BASE, { waitUntil: 'commit' }); await page.waitForSelector('.snav .sb', { timeout: 8000 }); await page.unroute('https://fonts.googleapis.com/**');
@@ -57,7 +63,7 @@ const PHIL = '.snav .sb[title="What I hold true"]';
     assert.ok(await page.locator('.htext .prow').count() >= 1);
     assert.ok(!(await page.locator('.htext').innerText()).includes('welcome'));
     await page.waitForTimeout(500); await shot('section');
-    await tap('.htext .prow'); await page.waitForSelector('.pane .pb a.plink');
+    await tap('.htext .prow'); await page.waitForSelector('.pane .pb p');   // whichever piece is first, its words show in the pane
     // the essay: links to pieces that are not out yet still show, and say what they are
     await page.goto(BASE + '#p=' + ID); await page.waitForSelector('.essay .body a.plink');
     assert.ok(await page.locator('.essay .body a.plink.off').count() >= 1);
@@ -77,8 +83,9 @@ const PHIL = '.snav .sb[title="What I hold true"]';
     await page.fill('.ax textarea', 'A test intro with a ==marked bit==.');
     await shot('edit-intro');
     await tap('.ax .save .go'); await page.waitForSelector('.htext .intro mark', { timeout: 15000 });
-    assert.deepEqual(JSON.parse(repo.readText('main', 'blawg/data/sections.json')).intros, { phil: 'A test intro with a ==marked bit==.' });
-    assert.deepEqual(repo.changedPaths(repo.head('main')), ['blawg/data/sections.json']);
+    assert.equal(JSON.parse(repo.readText('main', 'blawg/data/sections.json')).intros.phil, 'A test intro with a ==marked bit==.');
+    assert.ok(repo.readText('main', 'blawg/index.html').includes('A test intro with a <mark>marked bit</mark>.'), 'the save rewrote the plain home');
+    assert.deepEqual(repo.changedPaths(repo.head('main')).sort(), ['blawg/data/sections.json', 'blawg/index.html']);
     // edit the piece: highlight a passage, link another to a piece
     await page.goto(BASE + '#e=' + ID); await page.waitForSelector('.ax textarea');
     const sel = async (words) => page.evaluate((w) => { const t = document.querySelector('.ax textarea'), i = t.value.indexOf(w); t.focus(); t.setSelectionRange(i, i + w.length); t.dispatchEvent(new Event('select')); }, words);
@@ -98,11 +105,14 @@ const PHIL = '.snav .sb[title="What I hold true"]';
     await page.waitForTimeout(300); await shot('edit-piece');
     const before = repo.head('main');
     await tap('.ax .save .go'); await page.waitForSelector('.essay .body mark', { timeout: 15000 });
-    assert.deepEqual(repo.changedPaths(repo.head('main')).sort(), ['blawg/img/test-shot-1.png', 'blawg/pieces/' + ID + '.md']);
+    assert.deepEqual(repo.changedPaths(repo.head('main')).sort(), ['blawg/img/test-shot-1.png', 'blawg/pieces/' + ID + '.md', 'blawg/read/' + ID + '.html']);
     assert.ok(repo.read('main', 'blawg/img/test-shot-1.png').length > 60);
     assert.equal(await page.locator('.essay .body img[src="img/test-shot-1.png"]').count(), 1);
     assert.equal(repo.commitsAfter('main', before).length, 1);
     assert.ok(repo.readText('main', 'blawg/pieces/' + ID + '.md').includes('==an extension of my will=='));
+    // the same save rewrote the plain pages
+    assert.ok(repo.readText('main', 'blawg/read/' + ID + '.html').includes('<mark>an extension of my will</mark>'));
+    assert.ok(repo.readText('main', 'blawg/index.html').includes('<!--plain:start--><div id="plain"'));
     assert.equal(await page.locator('.essay .body a.xl').count(), 1);
     await page.waitForTimeout(400); await shot('essay-after');
     // a new piece, made live, shows in its section and adds one to the count

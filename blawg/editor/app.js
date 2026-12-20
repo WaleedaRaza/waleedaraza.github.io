@@ -3,6 +3,7 @@ import * as C from './crypto.js';
 import * as M from './model.js';
 import { renderMarkdown } from './markdown.js';
 import { GitHub, loadSnapshot, changedPaths, commitFiles } from './github.js';
+import { staticFiles, staticChanges } from './static.js';
 import { prepareImage, imageName } from './images.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -762,6 +763,14 @@ async function buildCommit(doc, remoteShas) {
   const deletes = Object.keys(remoteShas).filter((p) => /^blawg\/pieces\/.+\.md$/.test(p) && !(p.slice(13, -3) in ser.md));
   const referenced = new Set([...doc.pieces.map((p) => p.img), ...doc.art.library.map((a) => a.src), ...M.docTextImages(doc)]);
   for (const [p, b] of Object.entries(S.files)) if (referenced.has(p)) { writes[p] = C.unb64(b); checkFiles[p] = { bytes: writes[p].length }; }
+  // the plain pages (the blog as ordinary HTML, for browsers that cannot run the full page) are rewritten in the same commit
+  if (window.BlawgMD && S.gh) {
+    try {
+      const ix = remoteShas['blawg/index.html'] ? await S.gh.getText(remoteShas['blawg/index.html']) : null;
+      const st = await staticChanges(staticFiles(ser, window.BlawgMD.render, ix), remoteShas);
+      Object.assign(writes, st.writes); Object.assign(checkFiles, st.writes); deletes.push(...st.deletes);
+    } catch (e) { console.error('plain pages not rewritten', e); }
+  }
   return { writes, deletes, checkFiles };
 }
 

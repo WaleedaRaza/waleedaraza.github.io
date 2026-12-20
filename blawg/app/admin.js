@@ -167,7 +167,11 @@
           Object.keys(after.md).forEach(function (id) { if (after.md[id] !== before.md[id] || !N.snap.shas[M2.PATHS.md(id)]) writes[M2.PATHS.md(id)] = after.md[id]; });
           Object.keys(before.md).forEach(function (id) { if (!(id in after.md) && N.snap.shas[M2.PATHS.md(id)]) deletes.push(M2.PATHS.md(id)); });
           if (!Object.keys(writes).length && !deletes.length) return { dest: dest, none: true };
-          return N.GH.commitFiles(N.gh, { branch: BRANCH, head: N.snap.head, baseTree: N.snap.tree, writes: writes, deletes: deletes, message: 'blawg reader: save (' + (kind === 'site' ? 'blog intro' : kind === 'sec' ? 'intro: ' + g.id : pid) + ')' }).then(function () { return { dest: dest }; });
+          /* the plain pages (the blog as ordinary HTML) are rewritten in the same commit */
+          var plainJob = import('../editor/static.js').then(function (ST) { var ixs = N.snap.shas['blawg/index.html'];
+            return (ixs ? N.gh.getText(ixs) : Promise.resolve(null)).then(function (ix) { return ST.staticChanges(ST.staticFiles(after, BMD.render, ix), N.snap.shas); })
+              .then(function (st) { Object.keys(st.writes).forEach(function (k) { writes[k] = st.writes[k]; }); st.deletes.forEach(function (k) { deletes.push(k); }); }); }).catch(function (e) { if (window.console) console.error('plain pages not rewritten', e); });
+          return plainJob.then(function () { return N.GH.commitFiles(N.gh, { branch: BRANCH, head: N.snap.head, baseTree: N.snap.tree, writes: writes, deletes: deletes, message: 'blawg reader: save (' + (kind === 'site' ? 'blog intro' : kind === 'sec' ? 'intro: ' + g.id : pid) + ')' }).then(function () { return { dest: dest }; }); });
         }).then(function (r) { ss.del(DK); dirty = false; note(r.none ? 'Nothing changed.' : 'Saved. The public site shows it in about a minute.', 'ok'); setTimeout(function () { location.hash = r.dest; location.reload(); }, r.none ? 300 : 900);
         }).catch(function (er) { sv.disabled = false; note('Not saved: ' + (er && er.message ? er.message : 'something went wrong') + ' Your text is still here.', 'err'); }); };
       window.addEventListener('beforeunload', function (e) { if (dirty && alive()) { e.preventDefault(); e.returnValue = ''; } });
