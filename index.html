@@ -3017,6 +3017,186 @@
 
     .media-layout { grid-template-columns: 1fr 1.5fr; }
 
+    /* WRITING */
+    .writing-layout { grid-template-columns: 1.35fr 1fr; align-items: start; }
+    .w-feature {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      width: 100%;
+      min-height: clamp(300px, 30vw, 420px);
+      padding: clamp(22px, 3vw, 40px);
+      background: linear-gradient(160deg, rgba(255, 107, 53, 0.07), rgba(255, 255, 255, 0.02) 55%);
+      border: 1px solid rgba(255, 107, 53, 0.35);
+      border-left: 3px solid var(--orange);
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: opacity 0.3s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .w-feature:hover { border-color: var(--orange); background: linear-gradient(160deg, rgba(255, 107, 53, 0.12), rgba(255, 255, 255, 0.03) 55%); }
+    .w-feature.swapping { opacity: 0; }
+    .w-feature-label {
+      padding: 4px 8px;
+      border: 1px solid currentColor;
+      color: var(--orange);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+    }
+    .w-feature-title {
+      margin: 18px 0 14px;
+      color: #fff;
+      font-family: 'Crimson Pro', Georgia, serif;
+      font-size: clamp(30px, 3.4vw, 50px);
+      font-weight: 600;
+      line-height: 1.08;
+    }
+    .w-feature-text {
+      flex: 1;
+      max-width: 38em;
+      color: var(--text-dim);
+      font-family: 'Crimson Pro', Georgia, serif;
+      font-size: clamp(17px, 1.35vw, 21px);
+      line-height: 1.5;
+    }
+    .w-feature-go {
+      margin-top: 20px;
+      color: var(--orange);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .w-dots { display: flex; flex-wrap: wrap; margin-top: 12px; }
+    .w-dot {
+      width: 22px;
+      height: 14px;
+      margin-right: 4px;
+      padding: 0;
+      background: none;
+      border: 0;
+      cursor: pointer;
+    }
+    .w-dot::before { content: ''; display: block; height: 2px; background: rgba(255, 255, 255, 0.2); }
+    .w-dot.on::before, .w-dot:hover::before { background: var(--orange); }
+    .w-list { height: auto; max-height: 392px; }
+    .w-list .lib-row.on { border-color: rgba(255, 107, 53, 0.55); box-shadow: inset 3px 0 0 var(--orange); }
+    .w-from {
+      margin-top: 12px;
+      color: rgba(236, 236, 242, 0.42);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+    }
+    .w-from a { color: rgba(236, 236, 242, 0.6); text-decoration: none; }
+    .w-from a:hover { color: var(--orange); }
+    .w-prompts { margin-top: 18px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+    .w-prompts-toggle {
+      width: 100%;
+      padding: 12px 2px;
+      background: none;
+      border: 0;
+      color: rgba(236, 236, 242, 0.5);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-align: left;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .w-prompts-toggle:hover { color: var(--teal); }
+    .w-caret { display: inline-block; transition: transform 0.15s ease; }
+    .w-prompts.open .w-caret { transform: rotate(90deg); }
+    .w-prompts-list { display: none; height: auto; max-height: 300px; }
+    .w-prompts.open .w-prompts-list { display: flex; }
+    .mtile-take {
+      position: relative;
+      margin-top: 6px;
+      color: #fff;
+      font-family: 'Crimson Pro', Georgia, serif;
+      font-style: italic;
+      font-size: 17px;
+      line-height: 1.35;
+    }
+
+    /* BLOG POPUP - same window look as the terminal's XP theme */
+    .blog-pop {
+      position: fixed;
+      left: 20px;
+      bottom: 20px;
+      z-index: 9998;
+      width: 300px;
+      background: #ece9d8;
+      border: 3px solid #0054e3;
+      border-radius: 8px 8px 0 0;
+      box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.5);
+      color: #000;
+      font-family: Tahoma, 'Segoe UI', Arial, sans-serif;
+      font-size: 12px;
+      visibility: hidden;
+      opacity: 0;
+      -webkit-transform: translateY(16px);
+      transform: translateY(16px);
+      transition: opacity 0.25s ease, transform 0.25s ease, visibility 0s 0.25s;
+    }
+    .blog-pop.open { visibility: visible; opacity: 1; -webkit-transform: none; transform: none; transition: opacity 0.25s ease, transform 0.25s ease; }
+    .blog-pop-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 5px 4px 8px;
+      background: linear-gradient(180deg, #0a246a 0%, #326bc9 50%, #0a246a 100%);
+      border-radius: 5px 5px 0 0;
+      color: #fff;
+      font-family: 'Trebuchet MS', 'Segoe UI', sans-serif;
+      font-weight: bold;
+      text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+    }
+    .blog-pop-x {
+      width: 21px;
+      height: 21px;
+      padding: 0;
+      background: #d9442f;
+      border: 1px solid #fff;
+      border-radius: 3px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: bold;
+      line-height: 17px;
+      cursor: pointer;
+    }
+    .blog-pop-body { display: flex; padding: 14px 12px 8px; }
+    .blog-pop-icon {
+      flex: 0 0 auto;
+      width: 28px;
+      height: 28px;
+      margin-right: 12px;
+      background: #2a5fd0;
+      border-radius: 50%;
+      color: #fff;
+      font: italic bold 18px/28px Georgia, serif;
+      text-align: center;
+    }
+    .blog-pop-msg { margin: 2px 0 6px; }
+    .blog-pop-piece { margin: 0; font-weight: bold; }
+    .blog-pop-btns { display: flex; justify-content: flex-end; padding: 6px 12px 12px; }
+    .blog-pop-btn {
+      min-width: 70px;
+      margin-left: 8px;
+      padding: 4px 10px;
+      background: #f5f4ea;
+      border: 1px solid #003c74;
+      border-radius: 3px;
+      color: #000;
+      font: inherit;
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .blog-pop-btn:hover { background: #fff; box-shadow: inset 0 0 0 1px #f0a030; }
+
     .lib-groups {
       display: flex;
       gap: 8px;
@@ -3822,6 +4002,7 @@
     <a href="index.html" class="nav-brand">WALEED A. RAZA</a>
     <div class="nav-links">
       <a href="#development" class="nav-link">DEV</a>
+      <a href="#writing" class="nav-link">WRITING</a>
       <a href="#media" class="nav-link">MEDIA</a>
       <a href="#contact" class="nav-link">CONTACT</a>
       <a href="https://warbspace.com" target="_blank" rel="noopener" class="nav-link nav-product">WARB</a>
@@ -3912,7 +4093,35 @@
     </section>
   </div>
 
-  <!-- OTHER REPOS | [2] CONTACT -->
+  <!-- [2] WRITING: one piece shown large, the rest beside it -->
+  <div class="section-full">
+    <section class="section" id="writing">
+      <div class="section-header">
+        <div class="section-tag">[2] THINK</div>
+        <h2 class="section-title">▶ WRITING</h2>
+      </div>
+      <div class="dev-showcase writing-layout">
+        <div id="w-stage">
+          <button class="w-feature" id="w-feature" aria-live="polite"></button>
+          <div class="w-dots" id="w-dots"></div>
+        </div>
+        <div>
+          <div class="dev-section-header">
+            <div class="dev-section-title">◆ ESSAYS</div>
+            <div class="dev-section-count" id="w-count"></div>
+          </div>
+          <div class="lib-list w-list" id="w-list"></div>
+          <p class="w-from" id="w-from"></p>
+          <div class="w-prompts" id="w-prompts">
+            <button class="w-prompts-toggle" id="w-prompts-toggle" aria-expanded="false"><span class="w-caret">▸</span> System prompts for code editors <span id="w-prompts-n"></span></button>
+            <div class="lib-list w-prompts-list" id="w-prompts-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- OTHER REPOS | [3] CONTACT -->
   <div class="section-full">
     <div class="row-split">
       <section class="section" id="repos">
@@ -3927,7 +4136,7 @@
 
       <section class="section" id="contact">
         <div class="section-header" style="border-color: var(--orange);">
-          <div class="section-tag">[2] REACH ME</div>
+          <div class="section-tag">[3] REACH ME</div>
           <h2 class="section-title section-title-sm" style="color: var(--orange);">▶ CONTACT</h2>
         </div>
         <div class="contact-grid" id="contact-grid">
@@ -3940,12 +4149,12 @@
     </div>
   </div>
 
-  <!-- [3] MEDIA - mirrors BUILD: library list left, rotating showcase right -->
+  <!-- [4] LIKED MEDIA: library list left, rotating showcase right -->
   <div class="section-full">
     <section class="section" id="media">
       <div class="section-header" style="border-color: var(--teal);">
-        <div class="section-tag">[3] MIND · TASTE</div>
-        <h2 class="section-title" style="color: var(--teal);">▶ MEDIA</h2>
+        <div class="section-tag">[4] TASTE</div>
+        <h2 class="section-title" style="color: var(--teal);">▶ LIKED MEDIA</h2>
       </div>
 
       <div class="dev-showcase media-layout">
@@ -3984,6 +4193,19 @@
     </p>
     <p class="footer-text">© 2026 Waleed A. Raza</p>
   </footer>
+
+  <!-- BLOG POPUP (initBlogPopup) -->
+  <div class="blog-pop" id="blog-pop" role="dialog" aria-label="A note about the blog">
+    <div class="blog-pop-bar"><span>blawg.exe</span><button class="blog-pop-x" data-pop-close aria-label="Close">×</button></div>
+    <div class="blog-pop-body">
+      <div class="blog-pop-icon">i</div>
+      <div>
+        <p class="blog-pop-msg">hey. if you're based, read this.</p>
+        <p class="blog-pop-piece" id="blog-pop-piece"></p>
+      </div>
+    </div>
+    <div class="blog-pop-btns"><a class="blog-pop-btn" id="blog-pop-read" href="blawg/">Read</a><button class="blog-pop-btn" data-pop-close>Nah</button></div>
+  </div>
 
   <!-- POPUP -->
   <div class="popup-overlay" id="popup-overlay">
@@ -4706,12 +4928,10 @@
         { id: 'albums', label: 'Albums', kind: 'ALBUM' },
         { id: 'books', label: 'Books', kind: 'BOOK' },
         { id: 'screen', label: 'Film & TV', kind: 'FILM & TV' }
-      ]},
-      { id: 'writing', label: 'Writing', filters: [
-        { id: 'prompts', label: 'System Prompts for LLM Code Editors', short: 'System Prompts', kind: 'SYSTEM PROMPT' },
-        { id: 'essays', label: 'Essays', kind: 'ESSAY' }
       ]}
     ];
+    // Writing has its own section (renderWriting); it is not part of the library or the TV.
+    const WRITING_KINDS = { prompts: 'SYSTEM PROMPT', essays: 'ESSAY' };
     const SHOWCASE_MS = 5000;
 
     let LIB_ITEMS = {};   // filterId -> [item]
@@ -4732,14 +4952,14 @@
         };
         const items = (feat.pieces || []).map(id => byId[id])
           .filter(x => x && x.state === 'live' && x.group && !hidden[x.group])
-          .map(x => ({ id: 'blawg-' + x.id, title: String(x.title || '').trim(), preview: firstLine(x.desc), category: 'essays', url: 'blawg/#p=' + encodeURIComponent(x.id) }));
+          .map(x => ({ id: 'blawg-' + x.id, pieceId: x.id, hasBody: !!x.body && !x.locked, title: String(x.title || '').trim(), preview: firstLine(x.desc), category: 'essays', url: 'blawg/#p=' + encodeURIComponent(x.id) }));
         if (!items.length) return;
         const w = SITE_DATA.writing.filter(x => !x.standIn);
         const at = w.findIndex(x => x.category === 'essays');
         w.splice(at < 0 ? w.length : at, 0, ...items);
         SITE_DATA.writing = w;
         buildLibrary();
-        renderLibrary();
+        renderWriting();
       }).catch(() => {});
     }
 
@@ -4748,7 +4968,8 @@
       const media = (list, filter, sub) => list.map(x => ({ filter, group: 'media', title: x.title, sub: x[sub], image: x.cover, take: x.take, tag: x.tag }));
       const writing = (cat, filter) => w.filter(x => x.category === cat).map(x => ({
         filter, group: 'writing', title: x.title, sub: x.preview, url: x.url, newTab: cat === 'systemPrompts',
-        lines: x.lines, inProgress: x.inProgress, tag: x.inProgress ? 'IN PROGRESS' : undefined
+        lines: x.lines, inProgress: x.inProgress, tag: x.inProgress ? 'IN PROGRESS' : undefined,
+        pieceId: x.pieceId, hasBody: x.hasBody, kind: WRITING_KINDS[filter]
       }));
       LIB_ITEMS = {
         albums: media(m.albums, 'albums', 'artist'),
@@ -4787,15 +5008,152 @@
       });
     }
 
+    // ═══ WRITING - one piece shown large and rotating, the rest listed beside it; system prompts tucked under ═══
+    const WRITING_MS = 9000;
+    let writingIdx = 0, writingPaused = false, writingTimer = null;
+    const excerptCache = {};
+
+    // The opening lines of a blog piece, as plain words (headings, pictures and Markdown marks dropped)
+    function plainOpening(md) {
+      const paras = String(md || '').replace(/\r/g, '').split(/\n\s*\n/).map(p => p.trim())
+        .filter(p => p && !/^(#|!\[|\||```|---)/.test(p))
+        .map(p => p.replace(/^>\s?/gm, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+          .replace(/==([^=]+)==/g, '$1').replace(/[*_`]+/g, '').replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+      let out = '';
+      for (const p of paras) { if (out.length > 260) break; out += (out ? ' ' : '') + p; }
+      return out.length > 420 ? out.slice(0, 417).replace(/\s+\S*$/, '') + '…' : out;
+    }
+
+    function writingFeatureList() {
+      const withUrl = LIB_ITEMS.essays.filter(x => x.url);
+      return withUrl.length ? withUrl : LIB_ITEMS.essays;
+    }
+
+    function paintWritingFeature() {
+      const list = writingFeatureList();
+      const el = document.getElementById('w-feature');
+      if (!list.length) { el.innerHTML = '<span class="w-feature-text">First essays are on the way.</span>'; return; }
+      const it = list[writingIdx % list.length];
+      const text = (it.pieceId && excerptCache[it.pieceId]) || it.sub || (it.lines ? it.lines[0] : '');
+      el.dataset.idx = String(writingIdx % list.length);
+      el.innerHTML = `
+        <span class="w-feature-label">ESSAY${it.tag ? ' · ' + esc(it.tag) : ''}</span>
+        <span class="w-feature-title">${esc(it.title)}</span>
+        <span class="w-feature-text">${esc(text)}</span>
+        <span class="w-feature-go">${it.inProgress ? 'Still being written' : '→ Read it'}</span>`;
+      document.getElementById('w-dots').innerHTML = list.length > 1 ? list.map((x, i) =>
+        `<button class="w-dot ${i === writingIdx % list.length ? 'on' : ''}" data-i="${i}" aria-label="${esc(x.title)}"></button>`).join('') : '';
+      document.querySelectorAll('#w-list .lib-row').forEach(r => r.classList.toggle('on', LIB_ITEMS.essays[Number(r.dataset.idx)] === it));
+      if (it.pieceId && it.hasBody && excerptCache[it.pieceId] === undefined && window.fetch) {
+        excerptCache[it.pieceId] = '';
+        fetch('blawg/pieces/' + it.pieceId + '.md').then(r => r.ok ? r.text() : '').then(md => {
+          excerptCache[it.pieceId] = plainOpening(md);
+          if (excerptCache[it.pieceId] && writingFeatureList()[writingIdx % writingFeatureList().length] === it) paintWritingFeature();
+        }).catch(() => {});
+      }
+    }
+
+    function showWritingFeature(i) {
+      const el = document.getElementById('w-feature');
+      el.classList.add('swapping');
+      setTimeout(() => { writingIdx = i; paintWritingFeature(); el.classList.remove('swapping'); }, 300);
+    }
+
+    function renderWriting() {
+      const essays = LIB_ITEMS.essays, prompts = LIB_ITEMS.prompts;
+      const fromBlog = essays.filter(x => x.pieceId).length;
+      const row = (it, idx, list) => `
+        <button class="lib-row" data-list="${list}" data-idx="${idx}">
+          <span class="lib-thumb lib-thumb-glyph">${it.inProgress ? '◌' : '◈'}</span>
+          <span class="lib-row-text">
+            <span class="lib-row-title">${esc(it.title)}${it.tag ? ` <span class="lib-row-tag">${esc(it.tag)}</span>` : ''}</span>
+            <span class="lib-row-sub"${it.lines ? ` data-lines="${esc(JSON.stringify(it.lines))}"` : ''}>${esc(it.sub)}</span>
+          </span>
+          ${it.url ? '<span class="lib-row-go">→ Read</span>' : ''}
+        </button>`;
+      document.getElementById('w-count').textContent = `${essays.length} ESSAYS`;
+      document.getElementById('w-list').innerHTML = essays.map((it, i) => row(it, i, 'essays')).join('');
+      document.getElementById('w-from').innerHTML = fromBlog
+        ? `from the blawg · ${fromBlog} piece${fromBlog > 1 ? 's' : ''} · <a href="blawg/">see all →</a>` : '';
+      document.getElementById('w-prompts-n').textContent = `(${prompts.length})`;
+      document.getElementById('w-prompts-list').innerHTML = prompts.map((it, i) => row(it, i, 'prompts')).join('');
+      writingIdx = 0;
+      paintWritingFeature();
+    }
+
+    function initWriting() {
+      renderWriting();
+      const sec = document.getElementById('writing');
+      sec.addEventListener('click', (e) => {
+        const row = e.target.closest('.lib-row'), dot = e.target.closest('.w-dot');
+        if (row) openLibraryItem(LIB_ITEMS[row.dataset.list][Number(row.dataset.idx)]);
+        else if (dot) showWritingFeature(Number(dot.dataset.i));
+        else if (e.target.closest('#w-feature')) { const l = writingFeatureList(); if (l.length) openLibraryItem(l[writingIdx % l.length]); }
+        else if (e.target.closest('#w-prompts-toggle')) {
+          const box = document.getElementById('w-prompts');
+          const open = box.classList.toggle('open');
+          document.getElementById('w-prompts-toggle').setAttribute('aria-expanded', String(open));
+        }
+      });
+      const stage = document.getElementById('w-stage');
+      stage.addEventListener('mouseenter', () => { writingPaused = true; });
+      stage.addEventListener('mouseleave', () => { writingPaused = false; });
+      if (!REDUCED_MOTION) writingTimer = setInterval(() => {
+        const l = writingFeatureList();
+        if (!writingPaused && l.length > 1) showWritingFeature((writingIdx + 1) % l.length);
+      }, WRITING_MS);
+    }
+
+    // ═══ BLOG POPUP - a small window in the corner, once per visitor ═══
+    // Shows only after BLOG_POP_MS on the page AND once the reader has scrolled past Projects. Never blocks the page.
+    // "nah" or × ends it for good; it returns only when the first featured piece changes.
+    const BLOG_POP_MS = 10000, BLOG_POP_STAY_MS = 20000, BLOG_POP_KEY = 'blawg_pop_seen';
+    function initBlogPopup() {
+      const pop = document.getElementById('blog-pop');
+      const store = { get() { try { return localStorage.getItem(BLOG_POP_KEY); } catch (e) { return 'x'; } },
+                      set(v) { try { localStorage.setItem(BLOG_POP_KEY, v); } catch (e) {} } };
+      const forced = /[?&]blogpop=1/.test(location.search);   // preview: index.html?blogpop=1
+      let timeUp = forced, scrolled = forced, shown = false, piece = null;
+      const pick = () => LIB_ITEMS.essays.find(x => x.pieceId) || null;
+      const close = () => { pop.classList.remove('open'); if (piece) store.set(piece.pieceId); };
+      const tryShow = () => {
+        if (shown || !timeUp || !scrolled) return;
+        piece = pick();
+        if (!piece) return;                                   // nothing from the blog to offer
+        if (!forced && (store.get() === piece.pieceId || window.innerWidth < 900)) { shown = true; return; }
+        shown = true;
+        document.getElementById('blog-pop-piece').textContent = piece.title;
+        document.getElementById('blog-pop-read').href = piece.url;
+        pop.classList.add('open');
+        if (!forced) setTimeout(() => pop.classList.remove('open'), BLOG_POP_STAY_MS);   // ignored: tuck away, may show on a later visit
+      };
+      pop.addEventListener('click', (e) => {
+        if (e.target.closest('#blog-pop-read')) store.set(piece.pieceId);
+        else if (e.target.closest('[data-pop-close]')) close();
+      });
+      document.addEventListener('click', (e) => {   // anyone who goes to the blog on their own never gets the popup
+        const a = e.target.closest('a[href^="blawg/"]');
+        if (a && !a.closest('#blog-pop')) { const p = pick(); if (p) store.set(p.pieceId); shown = true; }
+      });
+      setTimeout(() => { timeUp = true; tryShow(); }, BLOG_POP_MS);
+      const onScroll = () => {
+        const dev = document.getElementById('development');
+        if (dev && dev.getBoundingClientRect().bottom < window.innerHeight * 0.6) { scrolled = true; window.removeEventListener('scroll', onScroll); tryShow(); }
+      };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      if (forced) setTimeout(tryShow, 1500);
+    }
+
     // ═══ LIBRARY LIST (left) - opens on Liked Media › Albums and only changes when clicked ═══
     let libActive = 'albums';
 
     function renderLibrary() {
       const { group } = filterById(libActive);
-      const total = Object.values(LIB_ITEMS).reduce((n, l) => n + l.length, 0);
+      const total = LIBRARY.reduce((n, g) => n + g.filters.reduce((k, f) => k + LIB_ITEMS[f.id].length, 0), 0);
       document.getElementById('library-count').textContent = `${total} ITEMS`;
 
-      document.getElementById('lib-groups').innerHTML = LIBRARY.map(g => `
+      document.getElementById('lib-groups').innerHTML = LIBRARY.length < 2 ? '' : LIBRARY.map(g => `
         <button class="lib-group ${g.id === group.id ? 'active' : ''}" data-group="${g.id}">${g.label}</button>
       `).join('');
 
@@ -4870,11 +5228,11 @@
     let showcaseItem = null;
     let showcasePaused = false;
 
-    // Taste (albums, books, film) and writing take turns being picked; never the same item twice in a row
+    // Albums, books and film. Items with a written take come up half the time when there are any; never the same item twice in a row
     function nextShowcaseItem() {
-      const media = [...LIB_ITEMS.albums, ...LIB_ITEMS.books, ...LIB_ITEMS.screen];
-      const writing = [...LIB_ITEMS.prompts, ...LIB_ITEMS.essays];
-      const pool = (Math.random() < 0.5 ? media : writing).filter(x => x !== showcaseItem);
+      const media = [...LIB_ITEMS.albums, ...LIB_ITEMS.books, ...LIB_ITEMS.screen].filter(x => x !== showcaseItem);
+      const takes = media.filter(x => x.take);
+      const pool = takes.length && Math.random() < 0.5 ? takes : media;
       return pool[Math.floor(Math.random() * pool.length)];
     }
 
@@ -4887,7 +5245,8 @@
       return `${art}
         <span class="mtile-label mtile-label-${it.group}">${esc(it.kind)}${it.tag ? ' · ' + esc(it.tag) : ''}</span>
         <span class="mtile-title">${esc(it.title)}</span>
-        <span class="mtile-sub">${it.image ? esc(it.sub) : it.inProgress ? 'Still being written' : '→ Read'}</span>`;
+        <span class="mtile-sub">${it.image ? esc(it.sub) : it.inProgress ? 'Still being written' : '→ Read'}</span>
+        ${it.take ? `<span class="mtile-take">“${esc(it.take)}”</span>` : ''}`;
     }
 
     function paintShowcase(item) {
@@ -4922,7 +5281,7 @@
       
       tv.addEventListener('click', (e) => {
         if (!e.target.closest('.tv-screen') || !showcaseItem) return;
-        // Opening a piece also points the library at its category
+        // Opening an item also points the library at its category
         setLibrary(showcaseItem.filter);
         openLibraryItem(showcaseItem);
       });
@@ -5466,6 +5825,8 @@ const quote = TERMINAL_QUOTES[quoteIdx];
       buildLibrary();
       initLibrary();
       initShowcase();
+      initWriting();
+      initBlogPopup();
       loadFeaturedPieces();
       renderSocialCards();
 
