@@ -76,7 +76,8 @@
     }
     
     body {
-      background: #000000;
+      background: #000000 url("blawg/img/grain.png") repeat;
+      background-size: 160px 160px;
       color: var(--text);
       font-family: 'IBM Plex Mono', monospace;
       line-height: 1.6;
@@ -84,27 +85,7 @@
       position: relative;
     }
     
-    /* Black with slight grain */
-    body::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      z-index: 1;
-      pointer-events: none;
-      background: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.15'/%3E%3C/svg%3E");
-      background-size: 200px 200px;
-    }
-    
-    /* Base noise overlay */
-    body::after {
-      content: '';
-      position: fixed;
-      inset: 0;
-      opacity: 0.08;
-      pointer-events: none;
-      z-index: 2;
-      background: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='base'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23base)'/%3E%3C/svg%3E");
-    }
+    /* Grain is the same tile the blog uses, under the content (no haze layers on top) */
     
     /* ═══════════════════════════════════════════════════════════════════════
        NAVIGATION
@@ -202,18 +183,53 @@
       z-index: 10;
     }
     
-    /* Terminal grid overlay */
+    /* Faint honeycomb that fades out, same as the blog header */
     .hero::before {
       content: '';
       position: absolute;
-      inset: 0;
-      background-image: 
-        linear-gradient(rgba(0, 212, 170, 0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 107, 53, 0.04) 1px, transparent 1px);
-      background-size: 40px 40px;
+      top: 0; right: 0; bottom: 0; left: 0;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='90' viewBox='0 0 52 90'%3E%3Cpath d='M26 0l26 15v30L26 60 0 45V15zM26 60l26 15v30M26 60L0 75v30' fill='none' stroke='%23ececf2' stroke-opacity='.07' stroke-width='1'/%3E%3C/svg%3E");
+      background-size: 52px 90px;
+      -webkit-mask-image: linear-gradient(#000 30%, transparent);
+      mask-image: linear-gradient(#000 30%, transparent);
       pointer-events: none;
-      opacity: 0.6;
       z-index: -1;
+    }
+    
+    /* Blog button under the name */
+    .hero-blog {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      margin-top: clamp(14px, 2.4vw, 22px);
+    }
+    .hero-blog-btn {
+      display: inline-block;
+      height: 38px;
+      line-height: 36px;
+      padding: 0 14px;
+      margin: 4px 7px;
+      border: 1px solid var(--orange);
+      background: rgba(255, 107, 53, 0.1);
+      color: var(--orange);
+      font: 600 12px/36px 'IBM Plex Mono', monospace;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background 0.12s, color 0.12s;
+    }
+    .hero-blog-btn:hover,
+    .hero-blog-btn:focus {
+      background: var(--orange);
+      color: #000;
+    }
+    .hero-blog-note {
+      margin: 4px 7px;
+      color: rgba(236, 236, 242, 0.55);
+      font: 400 12px/1.4 'IBM Plex Mono', monospace;
+      letter-spacing: 0.02em;
     }
     
     /* ASCII NAME DISPLAY - STABLE WORD GROUPING */
@@ -3818,6 +3834,12 @@
   <section class="hero" id="hero">
     <!-- THE NAME - CENTERPIECE -->
     <div class="hero-name" id="hero-name"></div>
+    
+    <!-- Blog button -->
+    <div class="hero-blog">
+      <a href="blawg/" class="hero-blog-btn">Read my blawg &rarr;</a>
+      <span class="hero-blog-note">(for the based. everyone else is welcome to try)</span>
+    </div>
     
     <!-- Social Icons -->
     <div class="social-icons">
