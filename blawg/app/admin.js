@@ -17,7 +17,8 @@
     if (r.status === 401) { ss.del(KEY); throw new Error('token refused'); } if (r.status === 404) throw new Error(rel + ' 404'); if (!r.ok) return plain(rel); return r.text(); }, function () { return plain(rel); }); };
 
   var CSS = '.adm-pill{position:fixed;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:45;display:flex;align-items:center;gap:10px;padding:7px 8px 7px 12px;background:#0b0b12;border:1px solid var(--orange);font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--orange)}' +
-    '.adm-pill button{height:30px;padding:0 10px;border:1px solid var(--line2);color:var(--ink2);font:11px var(--mono);text-transform:uppercase;letter-spacing:.06em}.adm-pill button:hover{border-color:var(--orange);color:var(--orange)}' +
+    '.adm-pill button,.adm-pill a{height:30px;padding:0 10px;border:1px solid var(--line2);color:var(--ink2);font:11px var(--mono);text-transform:uppercase;letter-spacing:.06em}.adm-pill button:hover,.adm-pill a:hover{border-color:var(--orange);color:var(--orange)}' +
+    '.adm-pill a{display:inline-flex;align-items:center;text-decoration:none}' +
     'body:has(.ax .save) .adm-pill{bottom:calc(74px + env(safe-area-inset-bottom))}' +
     '.go2.adm{border-style:dashed;border-color:var(--orange);color:var(--orange);margin:4px 0 6px}' +
     '.ax{max-width:1180px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left)) 120px}.ax h1{font:700 26px/1.15 var(--sans);margin:4px 0 14px}' +
@@ -41,7 +42,7 @@
     '.adm-un{margin-top:20px;border-top:1px dashed var(--orange);padding-top:10px}.adm-un .lb{font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--orange);margin-bottom:6px}' +
     '.adm-un a.r{display:flex;gap:10px;align-items:baseline;padding:8px 4px;border-bottom:1px solid var(--line);color:var(--ink2);font:15px/1.3 var(--sans)}.adm-un a.r:hover{color:var(--orange)}.adm-un a.r small{margin-left:auto;font:10.5px var(--mono);color:var(--ink3);text-transform:uppercase;flex:none}';
   function css() { if (document.getElementById('adm-css')) return; var s = document.createElement('style'); s.id = 'adm-css'; s.textContent = CSS; document.head.appendChild(s); }
-  function pill() { if (!T || document.querySelector('.adm-pill')) return; css(); var d = document.createElement('div'); d.className = 'adm-pill'; d.appendChild(document.createTextNode('Editing on')); var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Sign out'; b.onclick = signOut; d.appendChild(b); document.body.appendChild(d); }
+  function pill() { if (!T || document.querySelector('.adm-pill')) return; css(); var d = document.createElement('div'); d.className = 'adm-pill'; d.appendChild(document.createTextNode('Editing on')); var o = document.createElement('a'); o.href = 'edit.html#operator'; o.textContent = 'Operator'; o.title = 'Say what to change and review the result (opens the editor page)'; d.appendChild(o); var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Sign out'; b.onclick = signOut; d.appendChild(b); document.body.appendChild(d); }
   if (T) { if (document.body) pill(); else document.addEventListener('DOMContentLoaded', pill); }
 
   function signIn(V, m, h) { css();

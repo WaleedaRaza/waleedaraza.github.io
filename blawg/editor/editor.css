@@ -142,3 +142,12 @@ pre.out { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(
 }
 
 textarea.drop { outline: 2px dashed var(--acc); outline-offset: -4px; }
+
+/* operator: a changed text, word by word */
+.rv { border: 1px solid var(--line); margin: 10px 0; }
+.rv-h { padding: 6px 12px; border-bottom: 1px solid var(--faint); }
+.rv-t { padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; max-height: 420px; overflow: auto; }
+.rv-t del { color: var(--dim, #888); text-decoration: line-through; opacity: .7; }
+.rv-t ins { text-decoration: none; color: var(--acc2); background: rgba(80, 200, 190, .12); }
+.rv-t ins.foreign { color: #ff5a4d; background: rgba(255, 90, 77, .16); outline: 1px solid rgba(255, 90, 77, .5); }
+.rv-t .fold { color: var(--dim, #888); }

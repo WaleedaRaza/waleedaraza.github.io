@@ -715,6 +715,131 @@ test('real data smoke: loads the worktree blawg/data unchanged, round-trips byte
   await ctx.close();
 });
 
+// a fake Anthropic for the operator: plays back scripted turns, records the requests
+function mockModel(page, turns) {
+  const sent = [];
+  page.route('https://api.anthropic.com/**', (route) => {
+    const req = route.request();
+    sent.push({ key: req.headers()['x-api-key'], body: JSON.parse(req.postData()) });
+    const t = turns.shift();
+    if (!t) return route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":{"message":"script ran out"}}' });
+    if (t.status) return route.fulfill({ status: t.status, contentType: 'application/json', body: JSON.stringify({ error: { message: t.message || '' } }) });
+    const content = t.map((b, i) => (typeof b === 'string' ? { type: 'text', text: b } : { type: 'tool_use', id: `tu${sent.length}_${i}`, name: b[0], input: b[1] }));
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({ content, stop_reason: content.some((b) => b.type === 'tool_use') ? 'tool_use' : 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } }) });
+  });
+  return sent;
+}
+const AI_KEY = 'sk-ant-TESTONLY-0000';
+async function setAiKey(page) {
+  await tab(page, 'settings');
+  await page.fill('#s-ai-key', AI_KEY);
+  await noticeAfter(page, () => page.click('#s-ai-save'));
+}
+const BODY_A = 'Fake paragraph one about rivers.\n\nFake paragraph two about tools.\n';
+
+test('operator: a command becomes a reviewed diff, one commit, and can be undone', async (browser) => {
+  const repo = new MockRepo({ token: TOKEN, fixtureDir: FIX });
+  repo.pushOutside('main', { 'blawg/pieces/test-piece-a.md': BODY_A });
+  const start = repo.head('main');
+  const { ctx, page } = await open(browser, repo);
+  await firstRun(page);
+  await tab(page, 'operator');
+  assert.ok(await page.isVisible('#o-nokey'));
+  assert.ok(await page.isDisabled('#o-run'));
+  await setAiKey(page);
+  const stored = await allStorage(page);
+  assert.ok(!stored.includes(AI_KEY), 'the API key is not stored in the clear');
+  const sent = mockModel(page, [
+    [['read', { targets: ['test-piece-a'] }]],
+    [['edit_text', { target: 'test-piece-a', find: 'Fake paragraph one about rivers.\n\nFake paragraph two about tools.', replace: 'Fake paragraph two about tools.\n\nFake paragraph one about rivers.\n\nDictated closing line.' }],
+     ['change', { ops: [{ op: 'update', kind: 'piece', id: 'test-piece-b', set: { group: 'alpha' } }] }]],
+    ['Swapped the two paragraphs of Test piece A, added your line, and moved Test piece B to Alpha.'],
+  ]);
+  await tab(page, 'operator');
+  await page.fill('#o-cmd', 'In Test piece A swap the two paragraphs and add "Dictated closing line." at the end. Move Test piece B to Alpha.');
+  await page.click('#o-run');
+  await page.waitForSelector('#o-reply');
+  assert.strictEqual(sent[0].key, AI_KEY);
+  assert.match(sent[0].body.messages[0].content, /test-piece-a \| Test piece A/);
+  assert.match(await page.textContent('#o-steps'), /read "Test piece A"[\s\S]*edited "Test piece A"[\s\S]*update piece test-piece-b/);
+  assert.strictEqual(await page.locator('#o-foreign').count(), 0, 'moved and dictated words are his');
+  assert.match(await page.textContent('#o-diff'), /Test piece B[\s\S]*group/);
+  assert.match(await page.innerHTML('#o-review'), /<ins class="">[^<]*Dictated closing line\./);
+  assert.strictEqual(repo.commitsAfter('main', start).length, 0, 'nothing is saved before he says so');
+  await page.click('#o-save');
+  await page.waitForSelector('#o-saved');
+  assert.strictEqual(repo.commitsAfter('main', start).length, 1);
+  assert.strictEqual(repo.readText('main', 'blawg/pieces/test-piece-a.md'), 'Fake paragraph two about tools.\n\nFake paragraph one about rivers.\n\nDictated closing line.\n');
+  assert.strictEqual(JSON.parse(repo.readText('main', 'blawg/data/pieces.json')).find((p) => p.id === 'test-piece-b').group, 'alpha');
+  assert.ok(repo.changedPaths(repo.head('main')).every((p) => p.startsWith('blawg/')));
+  checkTree(repo, repo.head('main'));
+  // undo: a new commit whose files are exactly the ones before
+  const saved = repo.head('main');
+  assert.match(await noticeAfter(page, () => page.click('#o-undo')), /Undone/);
+  assert.strictEqual(repo.commitsAfter('main', start).length, 2);
+  assert.deepStrictEqual(repo.flat(repo.head('main')), repo.flat(start));
+  assert.deepStrictEqual(repo.commits.get(repo.head('main')).parents, [saved]);
+  assert.strictEqual(await page.evaluate(() => window.__blawgEditor.work().pieces.find((p) => p.id === 'test-piece-b').group), 'beta');
+  await ctx.close();
+});
+
+test('operator: words that are not his are flagged; follow-up, keep as unsaved, start over, and errors', async (browser) => {
+  const repo = new MockRepo({ token: TOKEN, fixtureDir: FIX });
+  repo.pushOutside('main', { 'blawg/pieces/test-piece-a.md': BODY_A });
+  const start = repo.head('main');
+  const { ctx, page } = await open(browser, repo);
+  await firstRun(page);
+  await setAiKey(page);
+  const turns = [
+    [['edit_text', { target: 'test-piece-a', find: 'about rivers.', replace: 'about rivers. Indeed, rivers are profoundly instructive.' }]],
+    ['Added a sentence to Test piece A.'],
+  ];
+  const sent = mockModel(page, turns);
+  await tab(page, 'operator');
+  await page.fill('#o-cmd', 'tidy up Test piece A');
+  await page.click('#o-run');
+  await page.waitForSelector('#o-reply');
+  assert.match(await page.textContent('#o-foreign'), /1 added passage is not in your command/);
+  assert.match(await page.innerHTML('#o-review'), /<ins class="foreign">[^<]*Indeed, rivers are profoundly instructive\./);
+  // follow-up in the same session: the earlier edit is still there and gets corrected
+  turns.push([['edit_text', { target: 'test-piece-a', find: ' Indeed, rivers are profoundly instructive.', replace: '' }], ['change', { ops: [{ op: 'update', kind: 'piece', id: 'test-piece-a', set: { title: 'Rivers' } }] }]], ['Removed it and renamed the piece to Rivers.']);
+  await page.fill('#o-cmd', 'no, remove that sentence. rename the piece to Rivers');
+  await page.click('#o-run');
+  await page.waitForFunction(() => /Removed it/.test((document.querySelector('#o-reply') || {}).textContent || ''));
+  assert.match(sent.at(-1).body.messages.find((m) => typeof m.content === 'string' && /follow-up/.test(m.content)).content, /remove that sentence/);
+  assert.strictEqual(await page.locator('#o-foreign').count(), 0);
+  assert.strictEqual(await page.locator('#o-review .rv[data-field="body"]').count(), 0, 'the body is back to what it was');
+  assert.match(await page.innerHTML('#o-review'), /<ins class="">Rivers<\/ins>/);
+  await page.click('#o-keep');
+  await page.waitForSelector('#pub-diff');
+  assert.match(await page.textContent('#pub-diff'), /title/);
+  assert.strictEqual(repo.commitsAfter('main', start).length, 0);
+  assert.strictEqual(await page.evaluate(() => window.__blawgEditor.work().pieces.find((p) => p.id === 'test-piece-a').title), 'Rivers');
+  // an invalid op never reaches the diff; the model is told why
+  turns.push([['change', { ops: [{ op: 'update', kind: 'piece', id: 'no-such-piece', set: { title: 'x' } }] }]], ['I could not find that piece. Which one do you mean?']);
+  await tab(page, 'operator');
+  await page.fill('#o-cmd', 'rename the ghost piece');
+  await page.click('#o-run');
+  await page.waitForSelector('#o-reply');
+  assert.strictEqual(sent.at(-1).body.messages.at(-1).content[0].is_error, true);
+  assert.match(sent.at(-1).body.messages.at(-1).content[0].content, /unknown piece id/);
+  assert.strictEqual(await page.locator('#o-save').count(), 0);
+  await page.click('#o-reset');
+  assert.strictEqual(await page.locator('#o-reply').count(), 0);
+  // a refused key is said plainly and nothing changes
+  turns.push({ status: 401 });
+  await page.fill('#o-cmd', 'anything');
+  await page.click('#o-run');
+  await page.waitForSelector('#o-error');
+  assert.match(await page.textContent('#o-error'), /refused the API key/);
+  // forgetting the key removes it from this browser
+  await tab(page, 'settings');
+  await noticeAfter(page, () => page.click('#s-ai-forget'));
+  assert.ok(!(await allStorage(page)).includes('blawg.editor.operator'));
+  await ctx.close();
+});
+
 test('GitHub unreachable: loads the files this site serves, read-only (empty when absent)', async (browser) => {
   const { ctx, page } = await open(browser, null);
   await firstRun(page);

@@ -88,3 +88,12 @@ and one page per shown piece at `blawg/read/<id>.html`. Only live pieces in sect
 Every save from edit.html or reader edit mode rewrites them in the same commit (`blawg/editor/static.js`).
 After changing data files by hand, run `node tools/blawg/build_static.mjs` (`--check` reports without writing).
 The reader's own scripts (`app/md.js`, `app/load.js`, `app/map.js`, the script in index.html) must stay ES5; `tests/node` checks it.
+
+## Operator (editor page, operator tab)
+Waleed types a change; a model carries it out and he reviews the result before saving. Code: `blawg/editor/operator.js`.
+- The model can only act through four tools (read, search, edit_text, change). Every edit goes through `applyOps`, the same rules as the editor, so it cannot write a file or break the data.
+- Its brief (`BRIEF` in operator.js) says what it is for: his hands, not his editor. It never writes prose; it moves, cuts, pastes what he dictates, relinks, places pictures, and changes fields.
+- Review shows each changed text word by word. An added word is marked red when no run of three words around it appears in his command or anywhere on the site before the change (`review`).
+- "apply and save" is one commit through the editor's normal save. "undo that save" adds a commit that restores the files from before it, and refuses when anything was saved after.
+- The Anthropic API key is stored in the browser only, encrypted with the editor password (`blawg.editor.operator`), and is sent only to api.anthropic.com. Model and key are set in settings.
+- Tests: `tests/node/operator.test.mjs`, and the "operator" tests in `tests/editor/editor.test.js` (a scripted fake model; no real API calls).

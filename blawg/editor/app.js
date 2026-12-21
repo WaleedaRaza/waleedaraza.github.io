@@ -5,6 +5,7 @@ import { renderMarkdown } from './markdown.js';
 import { GitHub, loadSnapshot, changedPaths, commitFiles } from './github.js';
 import { staticFiles, staticChanges } from './static.js';
 import { prepareImage, imageName } from './images.js';
+import * as O from './operator.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -20,6 +21,7 @@ const S = {
   snap: null, base: M.emptyDoc(), ops: [], files: {}, readOnly: false, source: '',
   view: 'pieces', sel: null, connSel: null, artSel: null, q: '', cq: '', aq: '',
   importing: null, resolutions: {}, conflicts: [], dropped: [], lastCommit: null,
+  ai: null, op: null,   // ai: {key, model} for the operator, kept encrypted in this browser. op: the operator command in progress
 };
 let workCache = null;
 function work() {
@@ -121,6 +123,7 @@ async function signIn() {
 
 async function afterUnlock() {
   S.gh = new GitHub(S.secret);
+  await readAi();
   $('#main').innerHTML = '<p class="dim">Loading the blog files…</p>';
   await load();
   $('#top').hidden = false;
@@ -129,7 +132,7 @@ async function afterUnlock() {
 
 function signOut(msg = 'Signed out. Keys wiped from memory.') {
   if (S.gh) S.gh.wipe();
-  Object.assign(S, { key: null, secret: null, gh: null, vaultEnv: null, snap: null, base: M.emptyDoc(), ops: [], files: {}, importing: null, conflicts: [], resolutions: {}, dropped: [] });
+  Object.assign(S, { key: null, secret: null, gh: null, vaultEnv: null, snap: null, base: M.emptyDoc(), ops: [], files: {}, importing: null, conflicts: [], resolutions: {}, dropped: [], ai: null, op: null });
   invalidate();
   showSignIn(msg, false);
 }
@@ -261,7 +264,7 @@ function go(view) {
   S.view = view;
   for (const b of $$('#tabs button')) b.classList.toggle('on', b.dataset.view === view);
   updateBadge();
-  ({ pieces: viewPieces, connections: viewConnections, art: viewArt, site: viewSite, import: viewImport, unsaved: viewUnsaved, settings: viewSettings })[view]();
+  ({ pieces: viewPieces, connections: viewConnections, art: viewArt, site: viewSite, operator: viewOperator, import: viewImport, unsaved: viewUnsaved, settings: viewSettings })[view]();
 }
 
 const typeOpts = (sel) => `<option value="">(none)</option>` + M.TYPES.map((t) => `<option ${t === sel ? 'selected' : ''}>${h(t)}</option>`).join('');
@@ -965,16 +968,159 @@ function viewSettings() {
   <div class="signin" style="margin-top:0">
     <h2>settings</h2>
     <p class="dim">Saves go to <span class="acc2">${h(s.owner)}/${h(s.repo)}</span>, branch <b class="acc">${BRANCH}</b>. The GitHub token is stored in this browser only, encrypted with your password.</p>
+    <h2 style="margin-top:28px">operator</h2>
+    <p class="dim">The operator tab sends your command and the blog's text to Anthropic, using your own API key. The key is stored in this browser only, encrypted with your password, and is sent only to api.anthropic.com.</p>
+    <label>Anthropic API key<input type="password" id="s-ai-key" autocomplete="off" spellcheck="false" placeholder="${S.ai?.key ? 'a key is saved; paste a new one to replace it' : 'sk-ant-…'}"></label>
+    <label>model<select id="s-ai-model">${O.MODELS.map((m) => `<option value="${m.id}" ${m.id === (S.ai?.model || O.DEFAULT_MODEL) ? 'selected' : ''}>${h(m.name)}: ${h(m.note)}</option>`).join('')}</select></label>
+    <div class="row"><button type="button" class="primary" id="s-ai-save">save</button><button type="button" class="ghost" id="s-ai-forget" ${S.ai?.key ? '' : 'disabled'}>forget the key</button></div>
     <h2 style="margin-top:28px">this browser</h2>
     <div class="row"><button type="button" class="ghost" id="s-signout">sign out</button><button type="button" id="s-forget">reset this browser</button></div>
   </div>`;
   $('#s-signout').onclick = () => signOut();
   $('#s-forget').onclick = forgetDevice;
+  $('#s-ai-save').onclick = async () => {
+    const k = $('#s-ai-key').value.trim();
+    if (!k && !S.ai?.key) { notice('Paste an Anthropic API key first.', true); return; }
+    await writeAi({ key: k || S.ai.key, model: $('#s-ai-model').value });
+    viewSettings(); notice('Operator settings saved in this browser.');
+  };
+  $('#s-ai-forget').onclick = async () => { await writeAi(null); viewSettings(); notice('The Anthropic key is forgotten.'); };
+}
+
+// ----- operator: type a change, see the diff, save -----
+const AI_KEY = 'blawg.editor.operator';
+async function readAi() {
+  try { const env = JSON.parse(localStorage.getItem(AI_KEY) || 'null'); S.ai = env && S.key ? await C.decryptJSON(S.key, env.iv, env.ct) : null; }
+  catch (e) { S.ai = null; }
+}
+async function writeAi(ai) {
+  S.ai = ai;
+  if (!ai) { localStorage.removeItem(AI_KEY); return; }
+  const { iv, ct } = await C.encryptJSON(S.key, ai);
+  localStorage.setItem(AI_KEY, JSON.stringify({ v: 1, iv, ct }));
+}
+function newOp() { return { session: null, commands: [], attached: [], files: {}, running: false, steps: [], reply: '', error: '', saved: null, draft: '' }; }
+
+// one changed text, word by word: removed words struck through, added words marked, added words that are not his in red
+function renderReview(r) {
+  const seg = (g) => (g.t === '=' ? h(g.s) : g.t === '-' ? `<del>${h(g.s)}</del>` : `<ins class="${g.foreign ? 'foreign' : ''}">${h(g.s)}</ins>`);
+  // long unchanged stretches are folded so the changes are easy to find
+  const fold = (g, i, all) => {
+    if (g.t !== '=' || g.s.length < 420) return seg(g);
+    const head = i ? h(g.s.slice(0, 180)) : '', tail = i < all.length - 1 ? h(g.s.slice(-180)) : '';
+    return `${head}<span class="fold"> … </span>${tail}`;
+  };
+  return `<div class="rv" data-kind="${r.kind}" data-id="${h(r.id)}" data-field="${r.field}"><div class="rv-h">${r.sign === '+' ? 'new ' : ''}${r.kind === 'site' ? 'blog intro' : `${r.kind} <b>${h(r.label || r.id)}</b>`} · ${h(r.field)}${r.foreign.length ? ` <span class="err">${r.foreign.length} added passage${r.foreign.length > 1 ? 's' : ''} not in your words</span>` : ''}</div><div class="rv-t">${r.segs.map(fold).join('')}</div></div>`;
+}
+
+async function undoSave(sha) {
+  // puts main back to the commit before `sha`, as a new commit; refuses when anything was saved after it
+  const head = await S.gh.getRef(BRANCH);
+  if (head !== sha) throw new Error('Something else was saved after that change, so it cannot be undone in one step.');
+  const c = await S.gh.getCommit(sha), parent = await S.gh.getCommit(c.parents[0].sha);
+  const undo = await S.gh.createCommit(`blawg editor: undo ${sha.slice(0, 7)}`, parent.tree.sha, [sha]);
+  await S.gh.updateRef(BRANCH, undo);
+  const fresh = await loadSnapshot(S.gh, BRANCH);
+  S.snap = fresh; S.base = docFromSnap(fresh); S.lastCommit = { sha: undo, branch: BRANCH };
+  invalidate();
+}
+
+function viewOperator() {
+  if (!S.op) S.op = newOp();
+  const op = S.op, ses = op.session;
+  const before = work();
+  const entries = ses ? M.diff(before, ses.doc) : [];
+  const rv = ses ? O.review(before, ses.doc, op.commands) : [];
+  const nForeign = rv.reduce((n, r) => n + r.foreign.length, 0);
+  const newFiles = ses ? op.attached.filter((p) => M.docTextImages(ses.doc).includes(p) || ses.doc.pieces.some((x) => x.img === p)) : [];
+  const has = entries.length > 0;
+  const textKeys = new Set(rv.map((r) => `${r.kind}:${r.id}:${r.field}`));
+  // the structural lines of the diff: text fields are shown word by word below instead
+  const struct = entries.map((e) => ({ ...e, fields: e.fields.filter((f) => !textKeys.has(`${e.kind}:${e.id}:${f.f}`)) })).filter((e) => e.sign !== '~' || e.fields.length);
+  $('#main').innerHTML = `
+  <h2>operator</h2>
+  <p class="dim">Say what to change. It does exactly that and shows you the result before anything is saved. It moves, cuts, pastes, relinks and places pictures; it does not write for you.</p>
+  ${S.ai?.key ? '' : '<div class="errbox" id="o-nokey">No Anthropic API key yet. Add one in <u id="o-tosettings" style="cursor:pointer">settings</u>.</div>'}
+  <label>${ses ? 'follow-up (same change)' : 'command'}<textarea id="o-cmd" rows="${ses ? 3 : 5}" placeholder="${ses ? 'e.g. not that paragraph, the one after it' : 'e.g. in Abstraction, move the last paragraph to the top and link “tools” to Think About the Tool'}">${h(op.draft)}</textarea></label>
+  <div class="row"><button class="primary" id="o-run" ${op.running || !S.ai?.key ? 'disabled' : ''}>${op.running ? 'working…' : ses ? 'send' : 'do it'}</button>
+    <button class="alt" id="o-img" ${op.running ? 'disabled' : ''}>attach pictures</button>
+    ${ses || op.attached.length ? `<button class="ghost" id="o-reset" ${op.running ? 'disabled' : ''}>${has ? 'discard and start over' : 'start over'}</button>` : ''}
+    <span class="dim" id="o-att">${op.attached.map((p) => h(p.slice(6))).join(', ')}</span></div>
+  <div id="o-steps" class="ops">${op.steps.map((x) => `<div class="op">· ${h(x)}</div>`).join('')}</div>
+  ${op.error ? `<div class="errbox" id="o-error">${h(op.error)}</div>` : ''}
+  ${op.reply ? `<div class="okbox" id="o-reply">${h(op.reply)}</div>` : ''}
+  ${has ? `
+    <h3 style="margin-top:14px">what changes <span class="dim">${h(M.summarize(entries, newFiles.length))}</span></h3>
+    ${nForeign ? `<div class="errbox" id="o-foreign">${nForeign} added passage${nForeign > 1 ? 's are' : ' is'} not in your command or anywhere on the site (marked in red). Check before saving.</div>` : ''}
+    ${struct.length || newFiles.length ? `<div class="diff" id="o-diff">${renderDiff(struct, ses.doc)}${newFiles.map((p) => `<div class="e"><span class="sgn s-plus">+</span>file ${h(p)}</div>`).join('')}</div>` : ''}
+    <div id="o-review">${rv.map(renderReview).join('')}</div>
+    <div class="row"><button class="primary" id="o-save" ${op.running || S.readOnly ? 'disabled' : ''}>apply and save</button>
+      <button class="alt" id="o-keep" ${op.running ? 'disabled' : ''}>keep as unsaved</button></div>` : ''}
+  ${op.saved ? `<div class="okbox" id="o-saved">Saved${op.saved.sha ? ` as commit ${h(op.saved.sha.slice(0, 7))}` : ''}. ${op.saved.sha && !op.saved.undone ? '<button class="ghost" id="o-undo">undo that save</button>' : op.saved.undone ? 'Undone.' : ''}</div>` : ''}`;
+  const cmd = $('#o-cmd');
+  cmd.oninput = () => { op.draft = cmd.value; };
+  if ($('#o-tosettings')) $('#o-tosettings').onclick = () => go('settings');
+  const attach = async (fileList) => {
+    const failed = [];
+    for (const file of [...fileList]) {
+      try {
+        const img = await prepareImage(file);
+        let path = uniqueFile('blawg/img/', imageName(file.name && !/^image\.(png|jpe?g)$/i.test(file.name) ? file.name : 'picture', img.mime));
+        while (op.files[path]) path = path.replace(/(\.[a-z]+)$/, '-2$1');
+        op.files[path] = C.b64(img.bytes); op.attached.push(path);
+      } catch (err) { failed.push(`${file.name || 'a picture'}: ${err.message}`); }
+    }
+    if (failed.length) notice(failed.join(' · '), true);
+    viewOperator();
+  };
+  $('#o-img').onclick = () => { const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.accept = '.jpg,.jpeg,.png,image/jpeg,image/png'; inp.onchange = () => attach(inp.files); inp.click(); };
+  cmd.addEventListener('paste', (e) => { const f = [...((e.clipboardData && e.clipboardData.files) || [])].filter((x) => /^image\//.test(x.type)); if (f.length) { e.preventDefault(); attach(f); } });
+  cmd.addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+  cmd.addEventListener('drop', (e) => { const f = e.dataTransfer && e.dataTransfer.files; if (f && f.length) { e.preventDefault(); attach(f); } });
+  if ($('#o-reset')) $('#o-reset').onclick = () => { S.op = newOp(); viewOperator(); };
+  $('#o-run').onclick = async () => {
+    const text = cmd.value.trim();
+    if (!text) { notice('Type what to change first.', true); return; }
+    if (!op.session) op.session = O.createSession(work(), { ...S.files, ...op.files });
+    else Object.assign(op.session.files, op.files);
+    op.running = true; op.error = ''; op.reply = ''; op.saved = null; op.steps = []; op.draft = ''; op.commands.push(text);
+    viewOperator();
+    try {
+      const r = await O.runCommand(op.session, text, { key: S.ai.key, model: S.ai.model || O.DEFAULT_MODEL, attached: op.attached,
+        onStep: (line) => { op.steps.push(line); const el = $('#o-steps'); if (el && S.view === 'operator') el.insertAdjacentHTML('beforeend', `<div class="op">· ${h(line)}</div>`); } });
+      op.reply = r.reply || (r.changed ? 'Done.' : 'Nothing was changed.');
+    } catch (e) { op.error = e instanceof O.OperatorError ? e.message : `The operator stopped: ${e.message}`; }
+    op.running = false;
+    if (S.view === 'operator') viewOperator();
+  };
+  const take = () => {
+    const files = {};
+    for (const p of newFiles) if (op.files[p]) files[p] = op.files[p];
+    return { ops: ses.ops, files };
+  };
+  if ($('#o-keep')) $('#o-keep').onclick = async () => {
+    const t = take();
+    if (await addOps(t.ops, t.files)) { S.op = newOp(); notice('Added to your unsaved changes.'); go('unsaved'); }
+  };
+  if ($('#o-save')) $('#o-save').onclick = async () => {
+    const t = take();
+    $('#o-save').disabled = true;
+    if (!(await addOps(t.ops, t.files))) return;
+    saving(true); const r = await pushToMain(); saving(false);
+    if (r.ok) { S.op = newOp(); S.op.saved = { sha: r.sha }; viewOperator(); }
+    else { S.op = newOp(); go('unsaved'); notice(r.conflicts ? 'Not saved yet: the files changed on GitHub since you loaded them. Pick a side for each field below.' : r.blocked ? 'Not saved: ' + r.blocked.join('; ') : `Not saved to GitHub: ${r.error} The change is kept here as unsaved.`, true); }
+  };
+  if ($('#o-undo')) $('#o-undo').onclick = async () => {
+    $('#o-undo').disabled = true;
+    try { await undoSave(op.saved.sha); op.saved.undone = true; viewOperator(); notice('Undone. The blog is back to how it was before that save.'); }
+    catch (e) { viewOperator(); notice('Not undone: ' + e.message, true); }
+  };
 }
 
 // ---------- boot ----------
 for (const b of $$('#tabs button')) b.onclick = () => { notice(''); go(b.dataset.view); };
 $('#sign-out').onclick = () => signOut();
+if (location.hash === '#operator') S.view = 'operator';   // the reader's edit mode links straight to the operator
 showSignIn('', true);
 
 // test hook (no secrets exposed): lets tests read derived state
