@@ -67,7 +67,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* page */
 #view { min-height: 70vh; }
-@media (min-width: 1900px) { :root { --fs: clamp(20px, 1.05vw, 30px); --col: calc(var(--fs) * 38); } .wide { max-width: max(1180px, 60vw); } }
+/* a piece spans the page: on anything wider than a tablet the column is 92% of the window, and the type grows with it */
+@media (min-width: 900px) { :root { --fs: clamp(20px, 1.2vw, 44px); --col: min(92vw, calc(var(--fs) * 70)); } }
 .wrap { max-width: var(--col); margin: 0 auto; padding: 0 max(18px, env(safe-area-inset-left)); }
 .wide { max-width: 1180px; margin: 0 auto; padding: 0 18px; }
 .eyebrow { font: 500 11px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--ink3); }
@@ -139,6 +140,17 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .ghead h2 { margin: 0; font: 600 24px/1.2 var(--sans); text-wrap: balance; }
 .ghead em { margin-left: auto; font: 12px var(--mono); font-style: normal; color: var(--ink3); white-space: nowrap; }
 .plist { display: grid; border-top: 1px solid var(--line2); }
+.plbl2 { display: flex; align-items: center; gap: 10px; } .plbl2 .plbl { flex: 1; min-width: 0; }
+.vsw { display: inline-flex; border: 1px solid var(--line2); } .vsw button { padding: 6px 11px; font: 500 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink3); }
+.vsw button + button { border-left: 1px solid var(--line2); } .vsw button.on { color: #000; background: var(--orange); } .vsw button:not(.on):hover { color: var(--orange); }
+.plist.tiles { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; border-top: 0; padding-top: 4px; }
+.plist.tiles .prow, .plist.tiles .prow.pic { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 6px; padding: 0 0 12px; border: 1px solid var(--line2); background: var(--card); }
+.plist.tiles .prow > * { grid-column: 1; margin: 0 12px; } .plist.tiles .prow > b { margin-top: 12px; } .plist.tiles .prow.pic > b { margin-top: 2px; }
+.plist.tiles .prow .th { grid-column: 1; grid-row: auto; width: 100%; height: 132px; margin: 0; border: 0; border-bottom: 1px solid var(--line2); }
+.plist.tiles .prow small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.plist.tiles .prow.on { box-shadow: none; border-color: var(--orange); }
+.plist.tiles .pane { grid-column: 1 / -1; border-width: 1px; box-shadow: none; }
+@media (max-width: 520px) { .plist.tiles { grid-template-columns: 1fr 1fr; gap: 8px; } .plist.tiles .prow .th { height: 96px; } }
 .prow { scroll-margin-top: 72px; display: grid; gap: 2px; width: 100%; padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: left; transition: background .12s; }
 .prow.pic { grid-template-columns: minmax(0, 1fr) 64px; column-gap: 12px; } .prow.pic > * { grid-column: 1; } .prow.pic .th { grid-column: 2; grid-row: 1 / span 3; width: 64px; height: 64px; object-fit: cover; border: 1px solid var(--line2); align-self: center; }
 .prow b { font: 500 15.5px/1.28 var(--sans); }
@@ -559,7 +571,11 @@ window.BLAWG_START = function (D, RAW) {
       if (SEC[gid]) T.appendChild(mdEl(SEC[gid])); else if (ADM) T.appendChild(h('p', { class: 'slot', text: 'This section has no intro yet.' }));
       var e2 = editLink('@g:' + gid, SEC[gid] ? 'Edit this intro' : 'Write this intro'); if (e2) T.appendChild(e2);
       var list = h('div', { class: 'plist', role: 'tabpanel' }); HOME.list = list;
-      if (ids.length) T.appendChild(h('div', { class: 'plbl', text: ids.length === 1 ? 'The piece in this section' : 'The ' + ids.length + ' pieces in this section' }));
+      /* the pieces as a list or as tiles; the choice is remembered on this device */
+      if (ids.length) { var sw = h('div', { class: 'vsw', role: 'group', 'aria-label': 'How the pieces are shown' });
+        [['list', 'List'], ['tiles', 'Tiles']].forEach(function (x) { var bt = h('button', { type: 'button', text: x[1], 'aria-pressed': 'false' }); bt.onclick = function () { store.set('blawg-view', x[0]); view(); }; bt.v = x[0]; sw.appendChild(bt); });
+        var view = function () { var v = store.get('blawg-view') === 'tiles' ? 'tiles' : 'list'; list.classList.toggle('tiles', v === 'tiles'); Array.prototype.forEach.call(sw.children, function (bt) { bt.classList.toggle('on', bt.v === v); bt.setAttribute('aria-pressed', bt.v === v ? 'true' : 'false'); }); };
+        view(); T.appendChild(h('div', { class: 'plbl2' }, [h('div', { class: 'plbl', text: ids.length === 1 ? 'The piece in this section' : 'The ' + ids.length + ' pieces in this section' }), ids.length > 1 ? sw : null])); }
       ids.forEach(function (i) { var r = prow(i); HOME.rows[i] = r; list.appendChild(r); });
       if (!ids.length) list.appendChild(h('p', { class: 'slot', text: 'Nothing out in this section yet.' }));
       T.appendChild(list);
