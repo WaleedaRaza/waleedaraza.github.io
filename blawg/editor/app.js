@@ -173,7 +173,7 @@ async function loadSameOrigin() {
     try { const r = await fetch(new URL(p, location.href), { cache: 'no-store' }); if (!r.ok) return dflt; return await r.json(); }
     catch (e) { return dflt; }
   };
-  const json = { pieces: await get('data/pieces.json', []), connections: await get('data/connections.json', []), art: await get('data/art.json', null), groups: await get('data/groups.json', []), site: await get('data/site.json', null), sections: await get('data/sections.json', null) };
+  const json = { pieces: await get('data/pieces.json', []), connections: await get('data/connections.json', []), art: await get('data/art.json', null), groups: await get('data/groups.json', []), site: await get('data/site.json', null), sections: await get('data/sections.json', null), featured: await get('data/featured.json', null) };
   const bodies = {};
   for (const p of json.pieces) if (p.body) {
     try { const r = await fetch(new URL(`pieces/${p.id}.md`, location.href)); if (r.ok) bodies[p.id] = await r.text(); } catch (e) { /* skip */ }
@@ -286,11 +286,17 @@ function viewPieces() {
   // text in the open form is put in the typing store before the form is redrawn, so nothing typed is lost
   const redraw = async () => { if (S.flushTyping) await S.flushTyping(); viewPieces(); };
   const list = () => {
-    const q = M.norm(S.q);
+    const q = M.norm(S.q), feat = doc.site.featured || [];
     const items = doc.pieces.filter((p) => (S.pf === 'all' || (S.pf === 'shown') === (p.state === 'live')) && (!q || M.norm(`${p.title} ${p.id} ${p.desc} ${p.group || ''} ${p.type || ''}`).includes(q)));
-    $('#p-list').innerHTML = items.map((p) => `<div class="item-row"><button class="item ${p.id === S.sel ? 'on' : ''}" data-id="${h(p.id)}">${h(p.title || p.id)}<span class="meta">${h(p.group || 'no category')} · ${p.bodyText.trim() ? 'has text' : 'no text'}</span></button><button type="button" class="sw ${p.state === 'live' ? 'on' : ''}" data-id="${h(p.id)}" aria-pressed="${p.state === 'live'}">${p.state === 'live' ? 'shown' : 'hidden'}</button></div>`).join('') || '<p class="dim" style="padding:8px">No pieces here.</p>';
+    $('#p-list').innerHTML = items.map((p) => `<div class="item-row"><button class="item ${p.id === S.sel ? 'on' : ''}" data-id="${h(p.id)}">${h(p.title || p.id)}<span class="meta">${h(p.group || 'no category')} · ${p.bodyText.trim() ? 'has text' : 'no text'}</span></button><button type="button" class="sw star ${feat.includes(p.id) ? 'on' : ''}" data-id="${h(p.id)}" aria-pressed="${feat.includes(p.id)}" title="${feat.includes(p.id) ? 'featured in the portfolio’s Writing section: click to take it off' : 'feature this piece in the portfolio’s Writing section'}">${feat.includes(p.id) ? '★' : '☆'}</button><button type="button" class="sw vis ${p.state === 'live' ? 'on' : ''}" data-id="${h(p.id)}" aria-pressed="${p.state === 'live'}">${p.state === 'live' ? 'shown' : 'hidden'}</button></div>`).join('') || '<p class="dim" style="padding:8px">No pieces here.</p>';
     for (const b of $$('#p-list .item')) b.onclick = () => { S.sel = b.dataset.id; redraw(); };
-    for (const b of $$('#p-list .sw')) b.onclick = async () => {
+    for (const b of $$('#p-list .star')) b.onclick = async () => {
+      const p = M.piece(doc, b.dataset.id), on = !feat.includes(p.id);
+      b.disabled = true;
+      await commitNow([{ op: 'update', kind: 'site', set: { featured: on ? [...feat, p.id] : feat.filter((x) => x !== p.id) } }], {}, on ? `Featured on the portfolio: ${p.title}.${p.state === 'live' ? '' : ' It appears there once the piece is shown.'}` : `Off the portfolio: ${p.title}.`);
+      redraw();
+    };
+    for (const b of $$('#p-list .vis')) b.onclick = async () => {
       const p = M.piece(doc, b.dataset.id), show = p.state !== 'live';
       if (show && !p.group) return notice('Pick a category for this piece before showing it on the site.', true);
       b.disabled = true;
@@ -886,6 +892,7 @@ function viewSite() {
   const doc = work();
   const rows = [...doc.groups].sort((a, b) => a.order - b.order).map((g) => ({ id: g.id, name: g.name, hidden: !!g.hidden, intro: g.intro || '', count: doc.pieces.filter((p) => p.group === g.id).length }));
   const gone = [];
+  let feat = (doc.site.featured || []).filter((id) => M.piece(doc, id));
   $('#main').innerHTML = `
   <form id="site-form" autocomplete="off">
     <h2>intro</h2>
@@ -897,6 +904,10 @@ function viewSite() {
     <p class="dim" style="margin:0 0 10px">Each category has its own intro: the paragraph shown on the blog when its button is picked. Leave it empty for none.</p>
     <div id="s-groups"></div>
     <div class="row" style="margin-top:8px"><button type="button" class="alt" id="s-add">+ add category</button></div>
+    <h2 style="margin-top:22px">featured on the portfolio</h2>
+    <p class="dim" style="margin:0 0 10px">These pieces show in the portfolio’s Writing section, in this order. Only pieces shown on the site appear there. The ☆ beside a piece in the pieces tab does the same.</p>
+    <div id="s-feat"></div>
+    <div class="row" style="margin-top:8px"><select id="s-feat-add" aria-label="add a piece to the portfolio"></select></div>
     <div class="row" style="margin-top:16px"><button type="button" class="alt" id="s-pic">insert images</button><button type="button" class="alt" id="s-tbl">insert table</button><span class="dim">into the intro box you last typed in</span></div>
     <div class="row" style="margin-top:16px"><button class="primary" type="submit" id="s-save">save</button><span class="dim">saves straight to the site</span></div>
   </form>`;
@@ -929,6 +940,26 @@ function viewSite() {
     }
   };
   draw();
+  const drawFeat = () => {
+    $('#s-feat').innerHTML = feat.map((id, i) => { const p = M.piece(doc, id); return `
+    <div class="grow-row" data-i="${i}">
+      <span class="dim no">${String(i + 1).padStart(2, '0')}</span>
+      <span class="grow">${h(p.title || p.id)}${p.state === 'live' ? '' : ' <span class="dim">(hidden on the site, so not on the portfolio yet)</span>'}</span>
+      <button type="button" class="ghost f-up" ${i ? '' : 'disabled'} aria-label="move up">↑</button>
+      <button type="button" class="ghost f-down" ${i < feat.length - 1 ? '' : 'disabled'} aria-label="move down">↓</button>
+      <button type="button" class="f-del">take off</button>
+    </div>`; }).join('') || '<p class="dim">No pieces featured.</p>';
+    for (const el of $$('#s-feat .grow-row')) {
+      const i = +el.dataset.i;
+      $('.f-up', el).onclick = () => { [feat[i - 1], feat[i]] = [feat[i], feat[i - 1]]; drawFeat(); };
+      $('.f-down', el).onclick = () => { [feat[i + 1], feat[i]] = [feat[i], feat[i + 1]]; drawFeat(); };
+      $('.f-del', el).onclick = () => { feat.splice(i, 1); drawFeat(); };
+    }
+    const rest = doc.pieces.filter((p) => !feat.includes(p.id)).sort((a, b) => (b.state === 'live') - (a.state === 'live') || (a.title || '').localeCompare(b.title || ''));
+    $('#s-feat-add').innerHTML = '<option value="">+ add a piece…</option>' + rest.map((p) => `<option value="${h(p.id)}">${h(p.title || p.id)}${p.state === 'live' ? '' : ' (hidden)'}</option>`).join('');
+  };
+  drawFeat();
+  $('#s-feat-add').onchange = (e) => { if (e.target.value) { feat.push(e.target.value); drawFeat(); } };
   $('#s-add').onclick = () => { rows.push({ id: null, name: '', hidden: false, intro: '', count: 0 }); draw(); const ins = $$('#s-groups .g-name'); ins[ins.length - 1].focus(); };
   $('#site-form').onsubmit = async (e) => {
     e.preventDefault();
@@ -951,10 +982,11 @@ function viewSite() {
       }
     });
     if ($('#s-intro').value !== doc.site.intro) ops.push({ op: 'update', kind: 'site', set: { intro: $('#s-intro').value } });
+    if (!M.eq(feat, (doc.site.featured || []).filter((id) => M.piece(doc, id)))) ops.push({ op: 'update', kind: 'site', set: { featured: feat } });
     if (!ops.length) return notice('No changes to save.');
     const tf = textFiles($('#s-intro').value, ...rows.map((r) => r.intro));
     if (tf.missing.length) return notice(`Not saved: the picture ${tf.missing.join(', ')} is not on the site and was not picked in this session. Insert it again.`, true);
-    if (await commitNow(ops, tf.files, 'Saved the intro and categories.')) viewSite();
+    if (await commitNow(ops, tf.files, 'Saved the site settings.')) viewSite();
   };
 }
 

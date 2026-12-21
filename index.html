@@ -4716,6 +4716,33 @@
 
     let LIB_ITEMS = {};   // filterId -> [item]
 
+    // Blog pieces featured under Writing > Essays. blawg/data/featured.json holds the ordered piece ids;
+    // the blog editor writes it. Only pieces the blog shows are listed. If anything fails, Writing stays as it is.
+    function loadFeaturedPieces() {
+      if (!window.fetch) return;
+      const get = (f) => fetch('blawg/data/' + f + '.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
+      Promise.all([get('featured'), get('pieces'), get('groups')]).then(([feat, pieces, groups]) => {
+        const hidden = {};
+        groups.forEach(g => { if (g.hidden) hidden[g.id] = true; });
+        const byId = {};
+        pieces.forEach(x => { byId[x.id] = x; });
+        const firstLine = (t) => {
+          t = String(t || '').split('\n')[0].trim();
+          return t.length > 150 ? t.slice(0, 147).replace(/\s+\S*$/, '') + '…' : t;
+        };
+        const items = (feat.pieces || []).map(id => byId[id])
+          .filter(x => x && x.state === 'live' && x.group && !hidden[x.group])
+          .map(x => ({ id: 'blawg-' + x.id, title: String(x.title || '').trim(), preview: firstLine(x.desc), category: 'essays', url: 'blawg/#p=' + encodeURIComponent(x.id) }));
+        if (!items.length) return;
+        const w = SITE_DATA.writing.filter(x => !x.standIn);
+        const at = w.findIndex(x => x.category === 'essays');
+        w.splice(at < 0 ? w.length : at, 0, ...items);
+        SITE_DATA.writing = w;
+        buildLibrary();
+        renderLibrary();
+      }).catch(() => {});
+    }
+
     function buildLibrary() {
       const m = SITE_DATA.media, w = SITE_DATA.writing;
       const media = (list, filter, sub) => list.map(x => ({ filter, group: 'media', title: x.title, sub: x[sub], image: x.cover, take: x.take, tag: x.tag }));
@@ -5230,10 +5257,11 @@ const quote = TERMINAL_QUOTES[quoteIdx];
           { id: 'sp-3', title: 'Vision-Based Planning', preview: 'See the whole system before touching the parts. 90% planning.', date: '2026', category: 'systemPrompts', url: 'writing/system-prompts/viewer.html?doc=03' },
           { id: 'sp-4', title: 'The Flowchart Mind', preview: 'Think in flows, not features. Illuminate causality.', date: '2026', category: 'systemPrompts', url: 'writing/system-prompts/viewer.html?doc=04' },
           { id: 'sp-5', title: 'The 90/10 Doctrine', preview: 'The discipline of strategic restraint. Code less, ship more.', date: '2026', category: 'systemPrompts', url: 'writing/system-prompts/viewer.html?doc=05' },
-          // Essays: the product write-ups
-          { id: 'essay-warb', title: 'Warb: PKM tool with AI', preview: 'A knowledge workspace built around typed notes, domains and an AI companion.', date: '2026', category: 'essays', url: 'projects/warb.html' },
-          { id: 'essay-libxndr', title: 'Libxndr: Book library and source finder', preview: 'A shared library of PDFs and a source finder.', date: '2026', category: 'essays', url: 'projects/libxndr.html' },
-          { id: 'essay-pokeraio', title: 'PokerAIO / PokerGeek.ai: Online poker with AI analysis', preview: 'Multiplayer and bot play, hand histories, and AI hand analysis.', date: '2026', category: 'essays', url: 'projects/pokeraio.html' },
+          // Essays. The blog pieces listed in blawg/data/featured.json are added when the page loads (loadFeaturedPieces).
+          // standIn: shown only if that list can't be loaded.
+          { id: 'essay-warb', standIn: true, title: 'Warb: PKM tool with AI', preview: 'A knowledge workspace built around typed notes, domains and an AI companion.', date: '2026', category: 'essays', url: 'projects/warb.html' },
+          { id: 'essay-libxndr', standIn: true, title: 'Libxndr: Book library and source finder', preview: 'A shared library of PDFs and a source finder.', date: '2026', category: 'essays', url: 'projects/libxndr.html' },
+          { id: 'essay-pokeraio', standIn: true, title: 'PokerAIO / PokerGeek.ai: Online poker with AI analysis', preview: 'Multiplayer and bot play, hand histories, and AI hand analysis.', date: '2026', category: 'essays', url: 'projects/pokeraio.html' },
           { id: 'essay-music', title: 'Great Software Is Like Great Music', preview: "What do Steve Jobs and Kanye have in common?", lines: ["What do Steve Jobs and Kanye have in common?", "DAWs put a studio in every bedroom. Vibe coding is doing it to software.", "Are the best ideas created, or received?", "Where does opportunity end and access begin?", "When anyone can make it, what's left is taste."], date: '2026', category: 'essays', inProgress: true }
         ],
         // Liked Media. `take`: a line of critique (library + popup). `tag`: a rating or status shown as a chip.
@@ -5438,6 +5466,7 @@ const quote = TERMINAL_QUOTES[quoteIdx];
       buildLibrary();
       initLibrary();
       initShowcase();
+      loadFeaturedPieces();
       renderSocialCards();
 
 
