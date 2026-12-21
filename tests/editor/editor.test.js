@@ -226,10 +226,10 @@ test('show/hide switch and the list filter', async (browser) => {
   const { ctx, page } = await open(browser, repo);
   await firstRun(page);
   const state = (id) => JSON.parse(repo.readText('main', 'blawg/data/pieces.json')).find((x) => x.id === id).state;
-  assert.strictEqual(await page.textContent('#p-list .sw[data-id="test-piece-c"]'), 'hidden');
-  assert.match(await noticeAfter(page, () => page.click('#p-list .sw[data-id="test-piece-c"]')), /Shown/);
+  assert.strictEqual(await page.textContent('#p-list .vis[data-id="test-piece-c"]'), 'hidden');
+  assert.match(await noticeAfter(page, () => page.click('#p-list .vis[data-id="test-piece-c"]')), /Shown/);
   assert.strictEqual(state('test-piece-c'), 'live');
-  assert.match(await noticeAfter(page, () => page.click('#p-list .sw[data-id="test-piece-a"]')), /Hidden/);
+  assert.match(await noticeAfter(page, () => page.click('#p-list .vis[data-id="test-piece-a"]')), /Hidden/);
   assert.strictEqual(state('test-piece-a'), 'draft');
   assert.ok(repo.readText('main', 'blawg/pieces/test-piece-a.md'), 'hiding a piece deleted its text');
   await page.click('#p-filter button[data-f="hidden"]');
@@ -238,6 +238,32 @@ test('show/hide switch and the list filter', async (browser) => {
   await page.click('#p-filter button[data-f="shown"]');
   await page.waitForFunction(() => document.querySelectorAll('#p-list .item').length === 2);
   assert.deepStrictEqual(await page.$$eval('#p-list .item', (els) => els.map((e) => e.dataset.id)), ['test-piece-b', 'test-piece-c']);
+  checkTree(repo, repo.head('main'));
+  await ctx.close();
+});
+
+test('featured on the portfolio: the star and the site tab list write featured.json', async (browser) => {
+  const repo = new MockRepo({ token: TOKEN, fixtureDir: FIX });
+  const { ctx, page } = await open(browser, repo);
+  await firstRun(page);
+  const featured = () => JSON.parse(repo.readText('main', 'blawg/data/featured.json')).pieces;
+  assert.strictEqual(await page.textContent('#p-list .star[data-id="test-piece-b"]'), '☆');
+  assert.match(await noticeAfter(page, () => page.click('#p-list .star[data-id="test-piece-b"]')), /Featured on the portfolio/);
+  assert.deepStrictEqual(featured(), ['test-piece-b']);
+  assert.match(await noticeAfter(page, () => page.click('#p-list .star[data-id="test-piece-a"]')), /Featured on the portfolio/);
+  assert.deepStrictEqual(featured(), ['test-piece-b', 'test-piece-a']);
+  assert.strictEqual(await page.textContent('#p-list .star[data-id="test-piece-a"]'), '★');
+  await page.click('#tabs button[data-view="site"]');
+  await page.waitForSelector('#s-feat .grow-row');
+  await page.click('#s-feat .grow-row:nth-child(1) .f-down');
+  assert.match(await noticeAfter(page, () => page.click('#s-save')), /Saved/);
+  assert.deepStrictEqual(featured(), ['test-piece-a', 'test-piece-b']);
+  await page.click('#s-feat .grow-row:nth-child(1) .f-del');
+  assert.match(await noticeAfter(page, () => page.click('#s-save')), /Saved/);
+  assert.deepStrictEqual(featured(), ['test-piece-b']);
+  await page.click('#tabs button[data-view="pieces"]');
+  assert.match(await noticeAfter(page, () => page.click('#p-list .star[data-id="test-piece-b"]')), /Off the portfolio/);
+  assert.deepStrictEqual(featured(), []);
   checkTree(repo, repo.head('main'));
   await ctx.close();
 });
