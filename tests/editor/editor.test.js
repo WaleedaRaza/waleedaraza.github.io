@@ -733,7 +733,7 @@ function mockModel(page, turns) {
 const AI_KEY = 'sk-ant-TESTONLY-0000';
 async function setAiKey(page) {
   await tab(page, 'settings');
-  await page.fill('#s-ai-key', AI_KEY);
+  await page.fill('#s-ai-key-anthropic', AI_KEY);
   await noticeAfter(page, () => page.click('#s-ai-save'));
 }
 const BODY_A = 'Fake paragraph one about rivers.\n\nFake paragraph two about tools.\n';
@@ -837,6 +837,51 @@ test('operator: words that are not his are flagged; follow-up, keep as unsaved, 
   await tab(page, 'settings');
   await noticeAfter(page, () => page.click('#s-ai-forget'));
   assert.ok(!(await allStorage(page)).includes('blawg.editor.operator'));
+  await ctx.close();
+});
+
+test('operator: an OpenAI key and model run the same change; each key goes only to its own provider', async (browser) => {
+  const repo = new MockRepo({ token: TOKEN, fixtureDir: FIX });
+  const start = repo.head('main');
+  const { ctx, page } = await open(browser, repo);
+  await firstRun(page);
+  await tab(page, 'settings');
+  // a model whose key is missing is refused in settings
+  await page.selectOption('#s-ai-model', 'gpt-6.2-sol');
+  assert.match(await noticeAfter(page, () => page.click('#s-ai-save')), /needs an OpenAI API key/);
+  await page.fill('#s-ai-key-anthropic', AI_KEY);
+  await page.fill('#s-ai-key-openai', 'sk-OPENAI-TESTONLY');
+  await page.selectOption('#s-ai-model', 'gpt-6.2-sol');
+  await noticeAfter(page, () => page.click('#s-ai-save'));
+  assert.ok(!(await allStorage(page)).includes('sk-OPENAI-TESTONLY'));
+  const sent = [], turns = [
+    [{ type: 'function_call', call_id: 'c1', name: 'change', arguments: JSON.stringify({ ops: [{ op: 'update', kind: 'piece', id: 'test-piece-b', set: { title: 'Renamed B' } }] }) }],
+    [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: 'Renamed Test piece B to Renamed B.' }] }],
+  ];
+  let other = 0;
+  await page.route('https://api.anthropic.com/**', (r) => { other++; r.abort(); });
+  await page.route('https://api.openai.com/**', (route) => { const req = route.request(); sent.push({ auth: req.headers().authorization, body: JSON.parse(req.postData()) });
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ output: turns.shift(), status: 'completed' }) }); });
+  await tab(page, 'operator');
+  assert.match(await page.textContent('#o-model'), /GPT-6\.2 Sol/);
+  await page.fill('#o-cmd', 'rename Test piece B to "Renamed B"');
+  await page.click('#o-run');
+  await page.waitForSelector('#o-reply');
+  assert.strictEqual(sent[0].auth, 'Bearer sk-OPENAI-TESTONLY');
+  assert.strictEqual(sent[0].body.model, 'gpt-6.2-sol');
+  assert.ok(!JSON.stringify(sent).includes(AI_KEY)); assert.strictEqual(other, 0);
+  assert.strictEqual(await page.locator('#o-foreign').count(), 0);
+  await page.click('#o-save');
+  await page.waitForSelector('#o-saved');
+  assert.strictEqual(repo.commitsAfter('main', start).length, 1);
+  assert.strictEqual(JSON.parse(repo.readText('main', 'blawg/data/pieces.json')).find((p) => p.id === 'test-piece-b').title, 'Renamed B');
+  // a model id typed by hand is kept and used
+  await tab(page, 'settings');
+  await page.selectOption('#s-ai-model', '');
+  await page.fill('#s-ai-custom', 'gpt-6.3-astra');
+  await noticeAfter(page, () => page.click('#s-ai-save'));
+  await tab(page, 'operator');
+  assert.match(await page.textContent('#o-model'), /gpt-6\.3-astra/);
   await ctx.close();
 });
 

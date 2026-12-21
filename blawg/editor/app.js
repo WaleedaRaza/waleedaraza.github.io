@@ -21,7 +21,7 @@ const S = {
   snap: null, base: M.emptyDoc(), ops: [], files: {}, readOnly: false, source: '',
   view: 'pieces', sel: null, connSel: null, artSel: null, q: '', cq: '', aq: '',
   importing: null, resolutions: {}, conflicts: [], dropped: [], lastCommit: null,
-  ai: null, op: null,   // ai: {key, model} for the operator, kept encrypted in this browser. op: the operator command in progress
+  ai: null, op: null,   // ai: {keys:{anthropic,openai}, model} for the operator, kept encrypted in this browser. op: the operator command in progress
 };
 let workCache = null;
 function work() {
@@ -1001,22 +1001,27 @@ function viewSettings() {
     <h2>settings</h2>
     <p class="dim">Saves go to <span class="acc2">${h(s.owner)}/${h(s.repo)}</span>, branch <b class="acc">${BRANCH}</b>. The GitHub token is stored in this browser only, encrypted with your password.</p>
     <h2 style="margin-top:28px">operator</h2>
-    <p class="dim">The operator tab sends your command and the blog's text to Anthropic, using your own API key. The key is stored in this browser only, encrypted with your password, and is sent only to api.anthropic.com.</p>
-    <label>Anthropic API key<input type="password" id="s-ai-key" autocomplete="off" spellcheck="false" placeholder="${S.ai?.key ? 'a key is saved; paste a new one to replace it' : 'sk-ant-…'}"></label>
-    <label>model<select id="s-ai-model">${O.MODELS.map((m) => `<option value="${m.id}" ${m.id === (S.ai?.model || O.DEFAULT_MODEL) ? 'selected' : ''}>${h(m.name)}: ${h(m.note)}</option>`).join('')}</select></label>
-    <div class="row"><button type="button" class="primary" id="s-ai-save">save</button><button type="button" class="ghost" id="s-ai-forget" ${S.ai?.key ? '' : 'disabled'}>forget the key</button></div>
+    <p class="dim">The operator tab sends your command and the blog's text to the model you pick, using your own API key. Keys are stored in this browser only, encrypted with your password, and each is sent only to its own provider.</p>
+    ${Object.entries(O.PROVIDERS).map(([id, p]) => `<label>${h(p.name)} API key<input type="password" id="s-ai-key-${id}" autocomplete="off" spellcheck="false" placeholder="${S.ai?.keys?.[id] ? 'a key is saved; paste a new one to replace it' : h(p.hint)}"></label>`).join('')}
+    <label>model<select id="s-ai-model">${O.MODELS.map((m) => `<option value="${m.id}" ${m.id === aiModel() ? 'selected' : ''}>${h(m.name)}: ${h(m.note)}</option>`).join('')}<option value="" ${O.MODELS.some((m) => m.id === aiModel()) ? '' : 'selected'}>another model (type its id below)</option></select></label>
+    <label>model id, if it is not in the list<input type="text" id="s-ai-custom" autocomplete="off" spellcheck="false" placeholder="e.g. gpt-6.3-astra" value="${O.MODELS.some((m) => m.id === aiModel()) ? '' : h(aiModel())}"></label>
+    <div class="row"><button type="button" class="primary" id="s-ai-save">save</button><button type="button" class="ghost" id="s-ai-forget" ${aiHasKey() ? '' : 'disabled'}>forget the keys</button></div>
     <h2 style="margin-top:28px">this browser</h2>
     <div class="row"><button type="button" class="ghost" id="s-signout">sign out</button><button type="button" id="s-forget">reset this browser</button></div>
   </div>`;
   $('#s-signout').onclick = () => signOut();
   $('#s-forget').onclick = forgetDevice;
   $('#s-ai-save').onclick = async () => {
-    const k = $('#s-ai-key').value.trim();
-    if (!k && !S.ai?.key) { notice('Paste an Anthropic API key first.', true); return; }
-    await writeAi({ key: k || S.ai.key, model: $('#s-ai-model').value });
+    const keys = { ...(S.ai?.keys || {}) };
+    for (const id of Object.keys(O.PROVIDERS)) { const k = $(`#s-ai-key-${id}`).value.trim(); if (k) keys[id] = k; }
+    const model = $('#s-ai-model').value || $('#s-ai-custom').value.trim();
+    if (!model) { notice('Pick a model, or type a model id.', true); return; }
+    const p = O.providerOf(model);
+    if (!keys[p]) { notice(`That model needs an ${O.PROVIDERS[p].name} API key. Paste one first.`, true); return; }
+    await writeAi({ keys, model });
     viewSettings(); notice('Operator settings saved in this browser.');
   };
-  $('#s-ai-forget').onclick = async () => { await writeAi(null); viewSettings(); notice('The Anthropic key is forgotten.'); };
+  $('#s-ai-forget').onclick = async () => { await writeAi(null); viewSettings(); notice('The API keys are forgotten.'); };
 }
 
 // ----- operator: type a change, see the diff, save -----
@@ -1024,7 +1029,11 @@ const AI_KEY = 'blawg.editor.operator';
 async function readAi() {
   try { const env = JSON.parse(localStorage.getItem(AI_KEY) || 'null'); S.ai = env && S.key ? await C.decryptJSON(S.key, env.iv, env.ct) : null; }
   catch (e) { S.ai = null; }
+  if (S.ai && S.ai.key && !S.ai.keys) S.ai = { keys: { anthropic: S.ai.key }, model: S.ai.model };   // saved before OpenAI keys existed
 }
+const aiModel = () => S.ai?.model || O.DEFAULT_MODEL;
+const aiHasKey = () => Object.values(S.ai?.keys || {}).some(Boolean);
+const aiReady = () => !!S.ai?.keys?.[O.providerOf(aiModel())];
 async function writeAi(ai) {
   S.ai = ai;
   if (!ai) { localStorage.removeItem(AI_KEY); return; }
@@ -1072,9 +1081,9 @@ function viewOperator() {
   $('#main').innerHTML = `
   <h2>operator</h2>
   <p class="dim">Say what to change. It does exactly that and shows you the result before anything is saved. It moves, cuts, pastes, relinks and places pictures; it does not write for you.</p>
-  ${S.ai?.key ? '' : '<div class="errbox" id="o-nokey">No Anthropic API key yet. Add one in <u id="o-tosettings" style="cursor:pointer">settings</u>.</div>'}
+  ${aiReady() ? `<p class="dim" id="o-model">Using ${h((O.MODELS.find((m) => m.id === aiModel()) || { name: aiModel() }).name)}. Change it in settings.</p>` : `<div class="errbox" id="o-nokey">No ${h(O.PROVIDERS[O.providerOf(aiModel())].name)} API key yet. Add an Anthropic or OpenAI key in <u id="o-tosettings" style="cursor:pointer">settings</u>.</div>`}
   <label>${ses ? 'follow-up (same change)' : 'command'}<textarea id="o-cmd" rows="${ses ? 3 : 5}" placeholder="${ses ? 'e.g. not that paragraph, the one after it' : 'e.g. in Abstraction, move the last paragraph to the top and link “tools” to Think About the Tool'}">${h(op.draft)}</textarea></label>
-  <div class="row"><button class="primary" id="o-run" ${op.running || !S.ai?.key ? 'disabled' : ''}>${op.running ? 'working…' : ses ? 'send' : 'do it'}</button>
+  <div class="row"><button class="primary" id="o-run" ${op.running || !aiReady() ? 'disabled' : ''}>${op.running ? 'working…' : ses ? 'send' : 'do it'}</button>
     <button class="alt" id="o-img" ${op.running ? 'disabled' : ''}>attach pictures</button>
     ${ses || op.attached.length ? `<button class="ghost" id="o-reset" ${op.running ? 'disabled' : ''}>${has ? 'discard and start over' : 'start over'}</button>` : ''}
     <span class="dim" id="o-att">${op.attached.map((p) => h(p.slice(6))).join(', ')}</span></div>
@@ -1118,7 +1127,7 @@ function viewOperator() {
     op.running = true; op.error = ''; op.reply = ''; op.saved = null; op.steps = []; op.draft = ''; op.commands.push(text);
     viewOperator();
     try {
-      const r = await O.runCommand(op.session, text, { key: S.ai.key, model: S.ai.model || O.DEFAULT_MODEL, attached: op.attached,
+      const r = await O.runCommand(op.session, text, { keys: S.ai.keys, model: aiModel(), attached: op.attached,
         onStep: (line) => { op.steps.push(line); const el = $('#o-steps'); if (el && S.view === 'operator') el.insertAdjacentHTML('beforeend', `<div class="op">· ${h(line)}</div>`); } });
       op.reply = r.reply || (r.changed ? 'Done.' : 'Nothing was changed.');
     } catch (e) { op.error = e instanceof O.OperatorError ? e.message : `The operator stopped: ${e.message}`; }
