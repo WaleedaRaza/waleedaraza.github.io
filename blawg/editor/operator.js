@@ -4,11 +4,17 @@
 import * as M from './model.js';
 
 export const ANTHROPIC = 'https://api.anthropic.com/v1/messages';
+export const OPENAI = 'https://api.openai.com/v1/responses';
+export const PROVIDERS = { anthropic: { name: 'Anthropic', host: 'api.anthropic.com', hint: 'sk-ant-…' }, openai: { name: 'OpenAI', host: 'api.openai.com', hint: 'sk-…' } };
 export const MODELS = [
-  { id: 'claude-opus-5-5', name: 'Opus 5.5', note: 'most careful, about 10 to 15 cents a command' },
-  { id: 'claude-haiku-5-5', name: 'Haiku 5.5', note: 'fast, under a cent a command' },
+  { id: 'claude-opus-5-5', provider: 'anthropic', name: 'Claude Opus 5.5', note: 'most careful, about 10 to 15 cents a command' },
+  { id: 'claude-haiku-5-5', provider: 'anthropic', name: 'Claude Haiku 5.5', note: 'fast, under a cent a command' },
+  { id: 'gpt-6.2-sol', provider: 'openai', name: 'GPT-6.2 Sol', note: 'the model Warb uses by default' },
+  { id: 'gpt-6-luna', provider: 'openai', name: 'GPT-6 Luna', note: 'the lighter, cheaper one' },
 ];
 export const DEFAULT_MODEL = MODELS[0].id;
+// Which provider a model id belongs to. A model id typed by hand is OpenAI's unless it starts with "claude".
+export function providerOf(model) { const m = MODELS.find((x) => x.id === model); return m ? m.provider : /^claude/i.test(String(model)) ? 'anthropic' : 'openai'; }
 export const MAX_TURNS = 14;
 
 // ---------- the brief: what the operator is for ----------
@@ -84,7 +90,7 @@ export const TOOLS = [
 // ---------- a session: the working copy the tools act on ----------
 // doc: the editor's current document (with unsaved changes). files: {repoPath: base64} pictures available to this command.
 export function createSession(doc, files = {}) {
-  return { start: doc, doc: M.clone(doc), files: { ...files }, ops: [], messages: [], log: [], usage: { in: 0, out: 0 } };
+  return { start: doc, doc: M.clone(doc), files: { ...files }, ops: [], messages: [], provider: null, log: [], usage: { in: 0, out: 0 } };
 }
 function keepKnown(from, to) { to._knownFiles = from._knownFiles || []; return to; }
 
@@ -166,56 +172,91 @@ export function runTool(s, name, input) {
 // ---------- talking to the model ----------
 export class OperatorError extends Error {}
 
-// One Messages API request, straight from the browser. The key goes to api.anthropic.com and nowhere else.
-export async function callAnthropic({ key, model, system, messages, fetchFn = fetch }) {
-  const body = { model, max_tokens: 16000, system, tools: TOOLS, messages, cache_control: { type: 'ephemeral' }, output_config: { effort: 'medium' } };
+async function post(url, headers, body, who, fetchFn) {
   let r;
-  try {
-    r = await fetchFn(ANTHROPIC, { method: 'POST', body: JSON.stringify(body),
-      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' } });
-  } catch (e) { throw new OperatorError('Could not reach Anthropic from this browser (offline, or this network blocks api.anthropic.com).'); }
+  try { r = await fetchFn(url, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', ...headers } }); }
+  catch (e) { throw new OperatorError(`Could not reach ${who.name} from this browser (offline, or this network blocks ${who.host}).`); }
   let data = null;
   try { data = await r.json(); } catch (e) { /* not json */ }
   if (!r.ok) {
     const msg = (data && data.error && data.error.message) || r.statusText || '';
-    if (r.status === 401) throw new OperatorError('Anthropic refused the API key. Check it in settings.');
-    if (r.status === 429) throw new OperatorError('Anthropic says slow down or the key is out of credit (429). ' + msg);
-    if (r.status === 529 || r.status >= 500) throw new OperatorError(`Anthropic is having trouble right now (${r.status}). Try again in a minute.`);
-    throw new OperatorError(`Anthropic ${r.status}: ${msg}`);
+    if (r.status === 401) throw new OperatorError(`${who.name} refused the API key. Check it in settings.`);
+    if (r.status === 404) throw new OperatorError(`${who.name} does not know the model "${body.model}". Pick another in settings. ${msg}`);
+    if (r.status === 429) throw new OperatorError(`${who.name} says slow down or the key is out of credit (429). ${msg}`);
+    if (r.status === 529 || r.status >= 500) throw new OperatorError(`${who.name} is having trouble right now (${r.status}). Try again in a minute.`);
+    throw new OperatorError(`${who.name} ${r.status}: ${msg}`);
   }
-  return data;
+  return data || {};
 }
 
+// Each provider keeps the conversation in its own shape (s.messages). One step returns
+// {reply, calls:[{id,name,input}], stop:'tool'|'end'|'refusal'|'max'}; results() adds the tool results for the next step.
+// Requests go straight from the browser: the key is sent to that provider's API and nowhere else.
+const ADAPTERS = {
+  anthropic: {
+    user(s, text) { s.messages.push({ role: 'user', content: text }); },
+    async step(s, { key, model, fetchFn }) {
+      const body = { model, max_tokens: 16000, system: [{ type: 'text', text: BRIEF }], tools: TOOLS, messages: s.messages, cache_control: { type: 'ephemeral' }, output_config: { effort: 'medium' } };
+      const res = await post(ANTHROPIC, { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body, PROVIDERS.anthropic, fetchFn);
+      if (res.usage) { s.usage.in += (res.usage.input_tokens || 0) + (res.usage.cache_read_input_tokens || 0) + (res.usage.cache_creation_input_tokens || 0); s.usage.out += res.usage.output_tokens || 0; }
+      const content = Array.isArray(res.content) ? res.content : [];
+      if (res.stop_reason === 'refusal') return { reply: '', calls: [], stop: 'refusal' };
+      s.messages.push({ role: 'assistant', content });   // whole content, thinking blocks included, goes back unchanged
+      const calls = content.filter((b) => b.type === 'tool_use').map((b) => ({ id: b.id, name: b.name, input: b.input }));
+      return { reply: content.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim(), calls,
+        stop: res.stop_reason === 'tool_use' && calls.length ? 'tool' : res.stop_reason === 'max_tokens' ? 'max' : 'end' };
+    },
+    results(s, outs) { s.messages.push({ role: 'user', content: outs.map((o) => ({ type: 'tool_result', tool_use_id: o.id, content: o.text, ...(o.isError ? { is_error: true } : {}) })) }); },
+    undoUser(s) { s.messages.pop(); },
+  },
+  // OpenAI's Responses API, the way Warb calls it: nothing stored there, reasoning passed back encrypted with the tool results.
+  openai: {
+    user(s, text) { s.messages.push({ role: 'user', content: text }); },
+    async step(s, { key, model, fetchFn }) {
+      const body = { model, store: false, include: ['reasoning.encrypted_content'], reasoning: { effort: 'medium' }, instructions: BRIEF, input: s.messages, max_output_tokens: 16000,
+        tools: TOOLS.map((t) => ({ type: 'function', name: t.name, description: t.description, parameters: t.input_schema, strict: false })) };
+      const res = await post(OPENAI, { authorization: `Bearer ${key}` }, body, PROVIDERS.openai, fetchFn);
+      if (res.usage) { s.usage.in += res.usage.input_tokens || 0; s.usage.out += res.usage.output_tokens || 0; }
+      const out = Array.isArray(res.output) ? res.output : [];
+      const parts = out.filter((x) => x.type === 'message').flatMap((x) => (Array.isArray(x.content) ? x.content : []));
+      if (!out.some((x) => x.type === 'function_call') && parts.length && parts.every((c) => c.type === 'refusal')) return { reply: '', calls: [], stop: 'refusal' };
+      s.messages.push(...out);   // every output item, reasoning included, goes back unchanged
+      const calls = out.filter((x) => x.type === 'function_call').map((x) => { let input = {}; try { input = JSON.parse(x.arguments || '{}'); } catch (e) { input = { _bad: true }; } return { id: x.call_id, name: x.name, input }; });
+      const cut = res.status === 'incomplete' && res.incomplete_details && res.incomplete_details.reason === 'max_output_tokens';
+      return { reply: parts.filter((c) => c.type === 'output_text').map((c) => c.text).join('\n').trim(), calls, stop: calls.length ? 'tool' : cut ? 'max' : 'end' };
+    },
+    results(s, outs) { for (const o of outs) s.messages.push({ type: 'function_call_output', call_id: o.id, output: o.isError ? 'ERROR: ' + o.text : o.text }); },
+    undoUser(s) { s.messages.pop(); },
+  },
+};
+
 // Carry out one command (or a follow-up in the same session). onStep(line) is called as tools run.
+// keys: {anthropic, openai}. The model decides the provider; a session stays with the provider it started on.
 // Resolves {reply, changed}. The session keeps the ops and the working document.
-export async function runCommand(s, command, { key, model = DEFAULT_MODEL, attached = [], onStep = () => {}, fetchFn } = {}) {
-  if (!key) throw new OperatorError('No Anthropic API key yet. Add one in settings.');
+export async function runCommand(s, command, { keys = {}, model = DEFAULT_MODEL, attached = [], onStep = () => {}, fetchFn = fetch } = {}) {
+  const provider = providerOf(model), who = PROVIDERS[provider], A = ADAPTERS[provider], key = keys[provider];
+  if (!key) throw new OperatorError(`No ${who.name} API key yet. Add one in settings.`);
+  if (s.provider && s.provider !== provider) throw new OperatorError('The model was changed in the middle of this change. Start over, or switch the model back.');
+  s.provider = provider;
   const before = s.ops.length;
-  const system = [{ type: 'text', text: BRIEF }];
   const first = !s.messages.length;
   const note = attached.length ? `\n\nPictures attached to this command (already sized for the site): ${attached.map((p) => p.replace(/^blawg\//, '')).join(', ')}. In a text, a picture is ![](img/<name>); as a piece's preview picture it is "img":"blawg/img/<name>".` : '';
-  s.messages.push({ role: 'user', content: first
+  A.user(s, first
     ? `The site as it is now:\n\n${siteIndex(s.doc)}\n\n---\nWaleed's command:\n${command}${note}`
-    : `Waleed's follow-up on the same change (your earlier edits are still in place unless he says to undo them):\n${command}${note}` });
+    : `Waleed's follow-up on the same change (your earlier edits are still in place unless he says to undo them):\n${command}${note}`);
   for (let turn = 0; turn < MAX_TURNS; turn++) {
-    const res = await callAnthropic({ key, model, system, messages: s.messages, fetchFn });
-    if (res.usage) { s.usage.in += (res.usage.input_tokens || 0) + (res.usage.cache_read_input_tokens || 0) + (res.usage.cache_creation_input_tokens || 0); s.usage.out += res.usage.output_tokens || 0; }
-    const content = Array.isArray(res.content) ? res.content : [];
-    if (res.stop_reason === 'refusal') { s.messages.pop(); throw new OperatorError('The model declined this command.'); }
-    s.messages.push({ role: 'assistant', content });
-    const reply = content.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
-    const uses = content.filter((b) => b.type === 'tool_use');
-    if (res.stop_reason === 'tool_use' && uses.length) {
-      const results = uses.map((u) => {
-        const out = runTool(s, u.name, u.input);
+    const r = await A.step(s, { key, model, fetchFn });
+    if (r.stop === 'refusal') { A.undoUser(s); throw new OperatorError('The model declined this command.'); }
+    if (r.stop === 'tool') {
+      A.results(s, r.calls.map((c) => {
+        const out = c.input && c.input._bad ? { text: 'the arguments were not valid JSON', isError: true, step: null } : runTool(s, c.name, c.input);
         if (out.step) { s.log.push(out.step); onStep(out.step); }
-        return { type: 'tool_result', tool_use_id: u.id, content: out.text, ...(out.isError ? { is_error: true } : {}) };
-      });
-      s.messages.push({ role: 'user', content: results });
+        return { id: c.id, text: out.text, isError: out.isError };
+      }));
       continue;
     }
-    if (res.stop_reason === 'max_tokens') throw new OperatorError('The model ran out of room mid-answer. Ask for a smaller change.');
-    return { reply, changed: s.ops.length > before };
+    if (r.stop === 'max') throw new OperatorError('The model ran out of room mid-answer. Ask for a smaller change.');
+    return { reply: r.reply, changed: s.ops.length > before };
   }
   throw new OperatorError('The operator took too many steps without finishing. What it did so far is shown below.');
 }

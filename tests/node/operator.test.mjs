@@ -71,7 +71,7 @@ test('a command runs the tool loop, sends the key only to Anthropic, and keeps t
     { content: [say('Renamed One to Rivers.')] },
   ]);
   const steps = [];
-  const r = await O.runCommand(s, 'rename One to Rivers', { key: 'sk-test', fetchFn, onStep: (x) => steps.push(x) });
+  const r = await O.runCommand(s, 'rename One to Rivers', { keys: { anthropic: 'sk-test' }, fetchFn, onStep: (x) => steps.push(x) });
   assert.deepEqual(r, { reply: 'Renamed One to Rivers.', changed: true });
   assert.equal(M.piece(s.doc, 'one').title, 'Rivers');
   assert.equal(sent[0].url, 'https://api.anthropic.com/v1/messages');
@@ -88,18 +88,18 @@ test('a command runs the tool loop, sends the key only to Anthropic, and keeps t
   assert.deepEqual(steps, ['read "One"', 'update piece one']);
   // a follow-up continues the same session
   const again = script([{ content: [say('Which piece?')] }]);
-  const r2 = await O.runCommand(s, 'also the other one', { key: 'sk-test', fetchFn: again.fetchFn });
+  const r2 = await O.runCommand(s, 'also the other one', { keys: { anthropic: 'sk-test' }, fetchFn: again.fetchFn });
   assert.equal(r2.changed, false);
   assert.match(again.sent[0].body.messages.at(-1).content, /follow-up/);
 });
 
 test('errors from Anthropic are said plainly', async () => {
-  const run = (turns) => O.runCommand(O.createSession(small()), 'x', { key: 'k', fetchFn: script(turns).fetchFn });
+  const run = (turns) => O.runCommand(O.createSession(small()), 'x', { keys: { anthropic: 'k' }, fetchFn: script(turns).fetchFn });
   await assert.rejects(run([{ status: 401 }]), /refused the API key/);
   await assert.rejects(run([{ status: 429, message: 'credit' }]), /429/);
   await assert.rejects(run([{ status: 529 }]), /trouble/);
   await assert.rejects(run([{ content: [], stop: 'refusal' }]), /declined/);
-  await assert.rejects(O.runCommand(O.createSession(small()), 'x', { key: 'k', fetchFn: async () => { throw new TypeError('Failed to fetch'); } }), /Could not reach Anthropic/);
+  await assert.rejects(O.runCommand(O.createSession(small()), 'x', { keys: { anthropic: 'k' }, fetchFn: async () => { throw new TypeError('Failed to fetch'); } }), /Could not reach Anthropic/);
   await assert.rejects(O.runCommand(O.createSession(small()), 'x', {}), /No Anthropic API key/);
 });
 
@@ -132,4 +132,37 @@ test('word diff keeps the text intact and is quick on a long body', () => {
   assert.equal(d.filter((g) => g.t !== '-').map((g) => g.s).join(''), b);
   assert.equal(d.filter((g) => g.t !== '+').map((g) => g.s).join(''), a);
   assert.deepEqual(O.wordDiff('same text', 'same text'), [{ t: '=', s: 'same text' }]);
+});
+
+test('OpenAI: the same tools through the Responses API, reasoning items passed back, nothing stored', async () => {
+  const s = O.createSession(small());
+  const sent = [];
+  const turns = [
+    { output: [{ type: 'reasoning', id: 'rs_1', encrypted_content: 'enc' }, { type: 'function_call', call_id: 'c1', name: 'read', arguments: '{"targets":["one"]}' }] },
+    { output: [{ type: 'function_call', call_id: 'c2', name: 'edit_text', arguments: '{"target":"one","find":"nope","replace":""}' }, { type: 'function_call', call_id: 'c3', name: 'change', arguments: '{"ops":[{"op":"update","kind":"piece","id":"one","set":{"title":"Rivers"}}]}' }] },
+    { output: [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: 'Renamed One to Rivers.' }] }], status: 'completed' },
+  ];
+  const fetchFn = async (url, init) => { sent.push({ url, headers: init.headers, body: JSON.parse(init.body) }); return { ok: true, status: 200, json: async () => turns.shift() }; };
+  const r = await O.runCommand(s, 'rename One to Rivers', { keys: { openai: 'sk-oai', anthropic: 'sk-ant' }, model: 'gpt-6.2-sol', fetchFn });
+  assert.deepEqual(r, { reply: 'Renamed One to Rivers.', changed: true });
+  assert.equal(M.piece(s.doc, 'one').title, 'Rivers');
+  assert.equal(sent[0].url, 'https://api.openai.com/v1/responses');
+  assert.equal(sent[0].headers.authorization, 'Bearer sk-oai');
+  assert.equal(JSON.stringify(sent[0]).includes('sk-ant'), false, 'the other provider\'s key is not sent');
+  assert.equal(sent[0].body.store, false);
+  assert.match(sent[0].body.instructions, /his hands, not his editor/);
+  assert.deepEqual(sent[0].body.tools.map((t) => [t.type, t.name]), [['function', 'read'], ['function', 'search'], ['function', 'edit_text'], ['function', 'change']]);
+  assert.deepEqual(sent[1].body.input.slice(1, 3).map((x) => x.type), ['reasoning', 'function_call']);
+  assert.deepEqual(sent[1].body.input[3], { type: 'function_call_output', call_id: 'c1', output: sent[1].body.input[3].output });
+  assert.match(sent[2].body.input.at(-2).output, /^ERROR: /);
+  assert.equal(sent[2].body.input.at(-1).output, 'done');
+  // a session stays with the provider it started on
+  await assert.rejects(O.runCommand(s, 'more', { keys: { anthropic: 'k' }, model: 'claude-opus-5-5', fetchFn }), /model was changed/);
+  // errors and missing keys name the provider
+  const fail = (status) => O.runCommand(O.createSession(small()), 'x', { keys: { openai: 'k' }, model: 'gpt-6-luna', fetchFn: async () => ({ ok: false, status, statusText: '', json: async () => ({ error: { message: 'm' } }) }) });
+  await assert.rejects(fail(401), /OpenAI refused the API key/);
+  await assert.rejects(fail(404), /does not know the model "gpt-6-luna"/);
+  await assert.rejects(O.runCommand(O.createSession(small()), 'x', { keys: { anthropic: 'k' }, model: 'gpt-6-luna' }), /No OpenAI API key/);
+  await assert.rejects(O.runCommand(O.createSession(small()), 'x', { keys: { openai: 'k' }, model: 'gpt-6-luna', fetchFn: async () => ({ ok: true, status: 200, json: async () => ({ output: [{ type: 'message', content: [{ type: 'refusal', refusal: 'no' }] }] }) }) }), /declined/);
+  assert.equal(O.providerOf('gpt-9-whatever'), 'openai'); assert.equal(O.providerOf('claude-future'), 'anthropic');
 });
