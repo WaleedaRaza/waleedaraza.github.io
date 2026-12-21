@@ -33,6 +33,10 @@ The editor adds a connection when a body links to another piece.
 ## blawg/data/site.json
 `{"intro":"<Markdown>"}`: the paragraph under the title. An empty string means no intro.
 
+## blawg/data/featured.json
+`{"pieces":["<pieceId>",...]}`: the pieces the portfolio's Writing section (Essays) lists, in this order. The portfolio (`index.html`, `loadFeaturedPieces`) reads it on load and links each one to `blawg/#p=<pieceId>`.
+Only shown pieces appear; an id whose piece is hidden is skipped until it is shown. To change what the portfolio features, edit this list: the editor's ☆ beside a piece, the "featured on the portfolio" list on its site tab, or by hand. In a changeset it is the site field `featured` (the whole list).
+
 ## blawg/data/sections.json
 `{"intros":{"<groupId>":"<Markdown>"}}`: each section's own intro, shown on the home page when its button is picked. A section with no entry has no intro.
 Edited on the editor page (site tab, the box under each category) and in the reader's edit mode (`#edit`). In a changeset it is the group field `intro`.
@@ -58,6 +62,7 @@ JPG or PNG only, plain lowercase filenames `[a-z0-9-]+\.(jpg|png)`, resized to <
   {"op":"create","kind":"group","id":"new-group","set":{"name":"...","order":13,"hidden":false}},
   {"op":"update","kind":"group","id":"make","set":{"name":"...","hidden":true}},
   {"op":"delete","kind":"group","id":"empty-group"},
+  {"op":"update","kind":"site","set":{"featured":["piece-id","another-piece-id"]}},
   {"op":"update","kind":"site","set":{"intro":"..."}},
   {"op":"assign","kind":"art","target":"piece|type|group|gallery","key":"<pieceId|type|groupId>","art":["<artId>"]}
 ]}

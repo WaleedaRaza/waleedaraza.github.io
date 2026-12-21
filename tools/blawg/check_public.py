@@ -127,6 +127,9 @@ def check_repo(root, titles):
     if (data / 'site.json').is_file():
         site = load_json(data / 'site.json', errs, {})
         if not isinstance(site, dict) or set(site) - {'intro'} or not isinstance(site.get('intro', ''), str): errs.append('site.json must be {"intro": "<text>"}')
+    if (data / 'featured.json').is_file():
+        feat = load_json(data / 'featured.json', errs, {})
+        if not isinstance(feat, dict) or set(feat) - {'pieces'} or not isinstance(feat.get('pieces', []), list) or any(not isinstance(i, str) or i not in byid for i in feat.get('pieces', [])): errs.append('featured.json must be {"pieces": [<piece ids that exist>]}')
     for p in byid.values():
         if gids and p.get('group') is not None and p.get('group') not in gids: errs.append(f'pieces.json: unknown group {p.get("group")!r} for {p["id"]}')
     for f in (blawg / 'pieces').glob('*.md') if (blawg / 'pieces').is_dir() else []:
@@ -230,7 +233,8 @@ def check_changeset(path, root, titles, warns=None):
         elif kind == 'site':
             if op['op'] != 'update': e.append('site only takes update')
             for k in sett:
-                if k != 'intro': e.append(f'unknown site field {k!r}')
+                if k not in ('intro', 'featured'): e.append(f'unknown site field {k!r}')
+            if 'featured' in sett and (not isinstance(sett['featured'], list) or any(i not in pieces for i in sett['featured'])): e.append('featured must be a list of existing piece ids')
         elif kind not in ('piece', 'connection', 'art', 'group'): e.append(f'bad kind {kind!r}')
         elif not isinstance(oid, str) or not (ART_ID if kind == 'art' else SLUG).match(oid): e.append(f'bad id {oid!r}')
         elif kind == 'group':

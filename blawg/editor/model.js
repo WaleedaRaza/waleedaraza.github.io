@@ -21,6 +21,7 @@ export const PATHS = {
   groups: 'blawg/data/groups.json',
   site: 'blawg/data/site.json',
   sections: 'blawg/data/sections.json',
+  featured: 'blawg/data/featured.json',   // the pieces the portfolio's Writing section shows, in order
   md: (id) => `blawg/pieces/${id}.md`,
 };
 
@@ -43,7 +44,7 @@ export function slug(s) {
 }
 
 export function emptyDoc() {
-  return { groups: [], pieces: [], connections: [], art: { library: [], assign: { type: {}, group: {} }, gallery: [] }, site: { intro: '' } };
+  return { groups: [], pieces: [], connections: [], art: { library: [], assign: { type: {}, group: {} }, gallery: [] }, site: { intro: '', featured: [] } };
 }
 
 export function newPiece(id) {
@@ -71,7 +72,7 @@ export function nextConnId(doc, taken = []) {
 
 // ---------- loading ----------
 // files: {groups, pieces, connections, art, site} parsed JSON (or null), bodies {id: markdown}
-export function docFromFiles({ groups, pieces, connections, art, site, sections, bodies = {} }) {
+export function docFromFiles({ groups, pieces, connections, art, site, sections, featured, bodies = {} }) {
   const intros = (sections && typeof sections.intros === 'object' && sections.intros) || {};
   const doc = emptyDoc();
   doc.groups = (groups || []).map((g) => ({ id: g.id, name: g.name || g.id, order: g.order ?? 0, accent: g.accent || 'orange', art: g.art ?? null, hidden: !!g.hidden, intro: typeof intros[g.id] === 'string' ? intros[g.id] : '' }));
@@ -93,7 +94,7 @@ export function docFromFiles({ groups, pieces, connections, art, site, sections,
     doc.pieces.push(q);
   }
   doc.connections = (connections || []).map((c) => ({ id: c.id, ends: [...c.ends], text: c.text || '', label: c.label || '', state: c.state === 'draft' ? 'draft' : 'live', quotes: { ...(c.quotes || {}) } }));
-  doc.site = { intro: typeof (site || {}).intro === 'string' ? site.intro : '' };
+  doc.site = { intro: typeof (site || {}).intro === 'string' ? site.intro : '', featured: (Array.isArray((featured || {}).pieces) ? featured.pieces : []).filter((id) => typeof id === 'string') };
   return doc;
 }
 
@@ -182,10 +183,15 @@ export function applyOp(doc, op, files = {}) {
   if (kind === 'site') {
     if (op.op !== 'update') return { errors: ['site only takes update'], cascaded };
     if (typeof op.set !== 'object' || op.set === null || Array.isArray(op.set)) return { errors: ['missing "set" object'], cascaded };
-    for (const k of Object.keys(set)) if (k !== 'intro') errors.push(`unknown site field "${k}"`);
+    for (const k of Object.keys(set)) if (k !== 'intro' && k !== 'featured') errors.push(`unknown site field "${k}"`);
     if ('intro' in set && typeof set.intro !== 'string') errors.push('intro must be text');
+    if ('featured' in set) {
+      if (!Array.isArray(set.featured)) errors.push('featured must be a list of piece ids');
+      else for (const id of set.featured) if (!piece(doc, id)) errors.push(`featured: unknown piece id "${id}"`);
+    }
     if (errors.length) return { errors, cascaded };
-    Object.assign(doc.site, set);
+    if ('intro' in set) doc.site.intro = set.intro;
+    if ('featured' in set) doc.site.featured = [...new Set(set.featured)];
     return { errors, cascaded };
   }
   if (typeof op.id !== 'string' || !(kind === 'art' ? ART_ID_RE : ID_RE).test(op.id)) errors.push(kind === 'art' ? `bad art id "${op.id}"` : `bad id "${op.id}" (lowercase slug a-z 0-9 -)`);
@@ -464,6 +470,8 @@ export function diff(a, b, cascaded = []) {
   for (const g of a.groups) if (!group(b, g.id)) out.push({ sign: '-', kind: 'group', id: g.id, label: g.name, fields: [] });
   const ia = (a.site || {}).intro || '', ib = (b.site || {}).intro || '';
   if (ia !== ib) out.push({ sign: '~', kind: 'site', id: 'intro', label: 'intro', fields: [{ f: 'intro', old: ia, new: ib }] });
+  const fa = (a.site || {}).featured || [], fb = (b.site || {}).featured || [];
+  if (!eq(fa, fb)) out.push({ sign: '~', kind: 'site', id: 'featured', label: 'featured on the portfolio', fields: [{ f: 'featured', old: fa, new: fb }] });
   return out;
 }
 
@@ -506,6 +514,7 @@ export function serialize(doc) {
       [PATHS.art]: fmt(art),
       [PATHS.groups]: fmt(groups),
       [PATHS.site]: fmt({ intro: doc.site.intro }),
+      [PATHS.featured]: fmt({ pieces: (doc.site.featured || []).filter((id) => piece(doc, id)) }),
       [PATHS.sections]: fmt({ intros: Object.fromEntries([...doc.groups].sort((a, b) => a.order - b.order).filter((g) => (g.intro || '').trim()).map((g) => [g.id, g.intro])) }),
     },
     md,
