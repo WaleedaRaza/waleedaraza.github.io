@@ -246,14 +246,14 @@
  {
   "id": "first-principles-thinkings-markets-startups-geneology-of-the",
   "title": "First principles thinkings - markets, startups, geneology of the world and products around us",
-  "desc": "The method I use on markets, startups and products.",
+  "desc": "",
   "group": "phil",
   "type": null,
-  "state": "seed",
+  "state": "live",
   "art": [],
   "img": null,
   "locked": false,
-  "body": false
+  "body": true
  },
  {
   "id": "think-about-the-tool-until-you-think-through-it",
