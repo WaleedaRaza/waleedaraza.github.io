@@ -28,7 +28,7 @@
  {
   "id": "libxndr-a-case-study",
   "title": "Libxndr",
-  "desc": "\"Name ten books\"- Matan evans",
+  "desc": "\"Name ten books\"- Matan evans\n\nA shared digital library for sourcing, reading, annotating and discovering literature.\n\nThe development of LIBXNDR from a PDF sourcing tool to a platform for experimenting with recommendation systems, semantic search, local language models and the identification of relationships between ideas across hundreds of books.",
   "group": "make",
   "type": null,
   "state": "live",

@@ -2,6 +2,7 @@
 
 I’ve been a reader since I was young, but the way I read has changed considerably.
 
+
 I still spend weeks, sometimes months, reading a few works of fiction at a time. With scifi, historical or philosophical fiction, fantasy and manga, part of the enjoyment is how long I get to spend in those worlds.
 
 With nonfiction, I’m usually reading about something or seeking a specific piece of knowledge or perspective, so I tend to go through it much faster than fiction. It could be a technical problem, a market, a person or a question about human behavior. I’ll skim several books on the subject, read a few sections closely and mark others to come back to. By the time I do, I usually have better questions.
