@@ -1,0 +1,86 @@
+/* A grip and a single switch. The original space becomes the return button
+   when the reader pulls the navigator out of the header. */
+.nav-slot { position: relative; flex: none; }
+#reader-nav, #nav-jump, #nav-theme { display: flex; align-items: center; justify-content: center; }
+#reader-nav { position: relative; height: 38px; border: 1px solid var(--line2); background: var(--bg); }
+#nav-jump, #nav-theme, #nav-dock { height: 100%; font: 500 13px/1 var(--mono); }
+#nav-jump {
+  gap: 8px; padding: 0 12px 0 10px; cursor: grab; touch-action: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+#nav-jump:active { cursor: grabbing; }
+.nav-grip {
+  width: 7px; height: 12px; background: radial-gradient(circle, currentColor 1px, transparent 1.2px) -1px 0 / 4px 4px;
+  color: var(--ink2);
+}
+.nav-chevron { width: 6px; height: 6px; border: solid currentColor; border-width: 0 1px 1px 0; transform: translateY(-2px) rotate(45deg); }
+#nav-jump[aria-expanded=true] .nav-chevron { transform: translateY(2px) rotate(225deg); }
+#nav-theme { width: 39px; border-left: 1px solid var(--line2); color: var(--teal); }
+#nav-dock { position: absolute; inset: 0; width: 100%; color: var(--ink2); border: 1px dashed var(--line2); }
+#nav-dock:not([hidden]) + #reader-nav, #nav-links { box-shadow: 0 5px 18px #0003; }
+#nav-dock:not([hidden]) + #reader-nav { border-color: var(--ink3); }
+#nav-links {
+  position: absolute; width: min(196px, calc(100vw - 16px)); padding: 5px 0;
+  background: var(--card); border: 1px solid var(--line2); overflow-y: auto; overscroll-behavior: contain;
+}
+#nav-links a { display: block; padding: 11px 16px; font: 500 16px/1.35 var(--sans); }
+#nav-links a[aria-current], #nav-jump[aria-expanded=true] { color: var(--teal); }
+#nav-links a:hover, #reader-nav button:hover, #nav-dock:hover { color: var(--orange); background: rgba(255,107,53,.07); }
+.nav-slot :focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
+@media (max-width: 600px) {
+  #bar { gap: 8px; }
+  #bar .home { display: inline; color: var(--ink2); }
+  #bar #mapbtn, #bar #menubtn { padding-inline: 9px; }
+}
+@media (max-width: 510px) {
+  #bar { gap: 5px; padding-inline: 10px; }
+  #bar .name { letter-spacing: .12em; font-size: 14px; }
+  #nav-jump { gap: 6px; padding: 0 8px; }
+  #bar #mapbtn b { display: none; }
+}
+@media (max-width: 421px) {
+  #bar .home { font-size: 0; padding-block: 5px; }
+  #bar .home::before { content: '↩'; font: 18px var(--sans); }
+  #nav-theme { width: 35px; }
+  #bar #mapbtn, #bar #menubtn { padding-inline: 7px; }
+}
+@media (max-width: 799px) {
+  #bar.has-search .sp { display:none; }
+  #bar.has-search .home { margin-left:auto; }
+}
+@media (max-width: 350px) {
+  #bar { padding-inline:8px; }
+  #nav-jump .nav-grip { display:none; }
+  #nav-jump { padding-inline:6px; }
+}
+@media print { .nav-slot { display: none; } }
+
+/* Same grain, type and two accents, with ink colours suited to a warm page.
+   Screens, artwork and the illuminated map keep their own dark surround. */
+:root[data-reader-theme=paper] {
+  color-scheme: light;
+  --bg: #f6f2e9; --card: #fffdf7; --line: #dcd6ca; --line2: #bcb6ab;
+  --ink: #242321; --ink2: #514e49; --ink3: #6d675f;
+  --orange: #ac3810; --teal: #006c5b;
+}
+[data-reader-theme=paper] body, [data-reader-theme=paper] #q { background-color: var(--bg); }
+[data-reader-theme=paper] .hpage { --paper: var(--bg) url("../img/grain.png") repeat 0 0 / 160px; }
+[data-reader-theme=paper] #bar, [data-reader-theme=paper] .backbar { background: rgba(246,242,233,.96); }
+[data-reader-theme=paper] #menu, [data-reader-theme=paper] #peek, [data-reader-theme=paper] .mctl button,
+[data-reader-theme=paper] .inv-bar option, [data-reader-theme=paper] .inv-bar optgroup { background: var(--card); }
+[data-reader-theme=paper] .mhit a:hover, [data-reader-theme=paper] .mhit a.cur { background: #eee6d9; }
+[data-reader-theme=paper] .mhit a .rd { background: var(--ink3); }
+[data-reader-theme=paper] .body, [data-reader-theme=paper] .body td:first-child,
+[data-reader-theme=paper] .body mark, [data-reader-theme=paper] .pane .pb { color: var(--ink); }
+[data-reader-theme=paper] .body a.plink { color: var(--teal); }
+[data-reader-theme=paper] .body a.plink.off { color: var(--ink2); }
+[data-reader-theme=paper] #menubtn:hover, [data-reader-theme=paper] #mapbtn:hover,
+[data-reader-theme=paper] .bk:hover, [data-reader-theme=paper] .seemap:hover,
+[data-reader-theme=paper] .go { color: var(--card); background: var(--orange); }
+[data-reader-theme=paper] .seemap:focus-visible, [data-reader-theme=paper] #mapbtn:focus-visible { outline-color: var(--ink); }
+[data-reader-theme=paper] .tv, [data-reader-theme=paper] #tvwin, [data-reader-theme=paper] #lbox,
+[data-reader-theme=paper] .mbox, [data-reader-theme=paper] .mstrip {
+  --ink: #ececf2; --ink2: #a6a6b8; --ink3: #9393ab; --orange: #ff6b35; --teal: #00d4aa;
+  --line: #1c1c28; --line2: #2c2c3d;
+}
+[data-reader-theme=paper] #tvwin { color: var(--ink); }

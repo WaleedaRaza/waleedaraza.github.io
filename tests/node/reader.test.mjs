@@ -14,11 +14,16 @@ const plain = (x) => JSON.parse(JSON.stringify(x));   // objects from the vm con
 const groups = (n, hidden = []) => Array.from({ length: n }, (_, i) => ({ id: 'g' + (i + 1), name: 'Group ' + (i + 1), order: i + 1, accent: i % 2 ? 'teal' : 'orange', art: null, ...(hidden.includes(i + 1) ? { hidden: true } : {}) }));
 const piece = (id, group, state) => ({ id, title: id, desc: '', group, type: null, state, art: [], img: null, locked: false, body: false });
 
-test('layout keeps only live pieces in categories that are not hidden', () => {
+test('the map includes ungrouped live pieces but never hidden or unknown groups', () => {
   const { BlawgLayout } = loadReader();
-  const D = BlawgLayout(groups(3, [2]), [piece('a', 'g1', 'live'), piece('b', 'g1', 'seed'), piece('c', 'g1', 'draft'), piece('d', 'g2', 'live'), piece('e', 'g3', 'live'), piece('f', null, 'live')], [], null, 'left');
-  assert.deepEqual(plain(D.groups.map((g) => [g.id, g.order, g.n])), [['g1', 1, 1], ['g3', 2, 1]]);
-  assert.deepEqual(plain(D.pieces.map((p) => p.id)), ['a', 'e']);
+  const ungrouped = { ...piece('f', null, 'live'), tags: ['Design'], coreOrder: 1 };
+  const D = BlawgLayout(groups(3, [2]), [piece('a', 'g1', 'live'), piece('b', 'g1', 'seed'), piece('c', 'g1', 'draft'), piece('d', 'g2', 'live'), piece('e', 'g3', 'live'), ungrouped, piece('missing', 'gone', 'live')], [], null, 'left');
+  assert.deepEqual(plain(D.groups.map((g) => [g.id, g.order, g.n])), [['g1', 1, 1], ['g3', 2, 1], ['@core', 3, 1]]);
+  assert.deepEqual(plain(D.pieces.map((p) => p.id)), ['a', 'e', 'f']);
+  assert.equal(ungrouped.group, null);
+  assert.deepEqual(plain(D.pieces[2].tags), ['Design']);
+  assert.equal(D.pieces[2].coreOrder, 1);
+  assert.equal(BlawgLayout([], [piece('lone', null, 'live')], [], null, 'left').pieces.length, 1);
 });
 
 test('a connection is drawn only when it is live and both ends are shown', () => {
@@ -100,12 +105,20 @@ test('a link to a piece that is not shown still prints as a link; an unknown id 
 {
   const { test } = await import('node:test'); const assert = (await import('node:assert')).default; const fs = await import('node:fs'); const { createRequire } = await import('node:module');
   const rd = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8'), html = rd('blawg/index.html');
-  const srcs = { 'blawg/app/md.js': rd('blawg/app/md.js'), 'blawg/app/load.js': rd('blawg/app/load.js'), 'blawg/app/map.js': rd('blawg/app/map.js') };
+  // Cover every script loaded by the public home, including both reading views.
+  const srcs = {};
+  const visitorHtml = html.replace(/document\.write\([^\n]*/g, '');
+  for (const [, path] of visitorHtml.matchAll(/<script\b[^>]*\bsrc=["'](app\/[\w-]+\.js)(?:\?[^"']*)?["']/g)) {
+    srcs['blawg/' + path] = rd('blawg/' + path);
+  }
+  test('the home loads the Investigations reader alongside the map and Markdown', () => {
+    for (const name of ['investigations', 'md', 'load', 'map']) assert.ok(srcs['blawg/app/' + name + '.js'], name);
+  });
   let m, re = /<script>([\s\S]*?)<\/script>/g, n = 0; while ((m = re.exec(html))) srcs['blawg/index.html script ' + (++n)] = m[1];
   test('reader scripts: no newer regex syntax', () => { for (const [f, s] of Object.entries(srcs)) assert.ok(!/\(\?<[=!a-zA-Z]/.test(s), f + ' uses lookbehind or a named group'); });
   let acorn = null; for (const base of [import.meta.url, 'file:///opt/node-tools/node_modules/', 'file:///usr/lib/node_modules/']) { try { acorn = createRequire(base)('acorn'); break; } catch (e) {} }
   test('reader scripts parse as ES5', { skip: !acorn && 'acorn is not installed here' }, () => { for (const [f, s] of Object.entries(srcs)) { try { acorn.parse(s, { ecmaVersion: 5 }); } catch (e) { assert.fail(f + ': ' + e.message); } } });
-  test('the page does not fetch the edit code for visitors', () => { assert.ok(!/<script src="app\/admin\.js">/.test(html.replace(/document\.write\([^\n]*/g, ''))); });
+  test('the page does not fetch the edit code for visitors', () => { assert.ok(!srcs['blawg/app/admin.js']); });
 
   // the plain pages: only what the reader shows, and up to date with the files
   const { staticFiles } = await import('../../blawg/editor/static.js'); const vm = await import('node:vm'); const win = {}; vm.runInNewContext(rd('blawg/app/md.js'), { window: win });
@@ -117,7 +130,7 @@ test('a link to a piece that is not shown still prints as a link; an unknown id 
     assert.deepStrictEqual(Object.keys(f).sort(), ['blawg/index.html', 'blawg/read/one.html']);
     const all = Object.values(f).join('\n'); for (const bad of ['Secret Draft', 'Hidden', 'draft words', 'hidden words', 'About hidden', 'old']) assert.ok(!all.includes(bad), bad);
     assert.ok(f['blawg/index.html'].startsWith('A<!--plain:start--><div id="plain"') && f['blawg/index.html'].endsWith('<!--plain:end-->Z'));
-    assert.ok(f['blawg/index.html'].includes('<a class="plink" href="read/one.html">x</a>') && f['blawg/index.html'].includes('One &lt;b&gt;') && f['blawg/index.html'].includes('About alpha'));
+    assert.ok(f['blawg/index.html'].includes('<a class="plink" href="read/one.html">x</a>') && f['blawg/index.html'].includes('One &lt;b&gt;') && !all.includes('About alpha'));
     assert.ok(f['blawg/read/one.html'].includes('<mark>m</mark>') && f['blawg/read/one.html'].includes('src="../img/a.jpg"'));
     assert.strictEqual(staticFiles({ text, md: {} }, win.BlawgMD.render, 'no markers')['blawg/index.html'], undefined);
   });

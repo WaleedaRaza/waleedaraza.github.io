@@ -10,7 +10,7 @@ Fails (exit 1) if:
   a held title appears anywhere under blawg/ (or in a changeset),
   a .md under blawg/pieces/ has no piece with body:true, a filename is not plain, a .webp exists,
   the data files are malformed, or a changeset op is invalid.
-Hidden pieces and their text are allowed in the repo: the reader decides what is shown.
+Hidden pieces and their text are allowed in the repo. Investigation drafts and working copies stay outside it.
 
 Held titles come from the private project files, which are never in the repo:
   $BLAWG_PRIVATE_DIR, else <repo>/content-private/ (gitignored symlink):
@@ -20,9 +20,10 @@ When none is available the held-title check is skipped (it says so) and every ot
 Held titles are never printed; a hit names the file and the list position only.
 """
 import json, os, re, sys, pathlib, unicodedata, tempfile, shutil
+from urllib.parse import urlsplit, parse_qs
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-TYPES = ['Principle', 'Question', 'Stance', 'Case study', 'Reaction', 'Log', 'Note', 'Door']
+TYPES = ['Principle', 'Question', 'Stance', 'Case study', 'Reaction', 'Log', 'Note', 'Door', 'Essay', 'Blog post', 'Video essay', 'Demonstration', 'Collection']
 STATES = ['seed', 'draft', 'live']
 CONN_STATES = ['draft', 'live']
 SLUG = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
@@ -34,6 +35,13 @@ MD = re.compile(r'^blawg/pieces/([a-z0-9]+(?:-[a-z0-9]+)*)\.md$')
 SEG = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]*$')  # no spaces or odd characters anywhere under blawg/; img/art/pieces are stricter (lowercase)
 TEXT_EXT = {'.json', '.md', '.js', '.html', '.htm', '.css', '.txt', '.enc', '.svg', '.yml', '.yaml', '.xml', ''}
 MAX_IMG = 400 * 1024
+INV_SECTIONS = ('Recommendations & Favorites', 'Answers & Guides', 'Case Studies', 'Ideas & Arguments',
+                'Thought Experiments', 'Experiments & Discoveries', 'Critiques & Reactions')
+INV_FIELDS = {'id', 'title', 'section', 'order', 'state', 'body', 'planned', 'links', 'video', 'demo'}
+INV_OPTIONAL = {'tags', 'question'}
+PIECE_FIELDS = {'title', 'desc', 'group', 'type', 'state', 'body', 'img', 'art', 'tags', 'coreOrder', 'corePreview'}
+SITE_TEXT = {'intro', 'tvIntro', 'browseIntro'}
+ART_FIELDS = {'name', 'kind', 'src', 'caption'}
 
 
 def norm(t):
@@ -85,6 +93,108 @@ def load_json(path, errs, dflt):
         errs.append(f'{path.name} is not valid JSON ({e})'); return dflt
 
 
+def working_copy(text):
+    """Detect a misplaced working document or a paste of its JSON, even without private title lists."""
+    raw = text.replace(r'\"', '"').replace('&quot;', '"').replace(r'\/', '/')
+    return bool(re.search(r'''blawg\.editorial/\d|investigations-private-\d|private\s+working\s+copy|<script[^>]*\bid\s*=\s*["']seed["']|["'](?:inventory|shortlist|editorNote|editorialNotes|sourceRefs|sourceIds|insideId|legacyId|pieceRegister|legacyBoard)["']\s*:|["']refs["']\s*:\s*\[\s*\d''', raw, re.I))
+
+
+def positive_number(value):
+    return type(value) in (int, float) and 0 < value <= sys.float_info.max
+
+
+def check_metadata(row, public):
+    errs = []
+    if 'corePreview' in row and (public or row['corePreview'] is not None) and not isinstance(row['corePreview'], str):
+        errs.append('invalid core preview')
+    if 'coreOrder' in row and (public or row['coreOrder'] is not None) and not positive_number(row['coreOrder']):
+        errs.append('invalid core order')
+    if 'tags' in row:
+        if not isinstance(row['tags'], list): return errs + ['tags must be a list']
+        tags, seen = [], set()
+        for item in row['tags']:
+            if not isinstance(item, str): return errs + ['invalid tag']
+            label = ' '.join(unicodedata.normalize('NFKC', item).split())
+            if ',' in label or working_copy(label): return errs + ['invalid or private tag']
+            if label and label.lower() not in seen:
+                seen.add(label.lower())
+                tags.append(label)
+        if public and tags != row['tags']: errs.append('tags must be normalized')
+    return errs
+
+
+def media_url(url, video=False):
+    if not isinstance(url, str): return False
+    if not url: return True
+    if re.search(r'[\s\\<>"\x00-\x1f]', url): return False
+    try:
+        u = urlsplit(url)
+        if u.scheme != 'https' or not u.hostname or '@' in u.netloc: return False
+        port = u.port
+        if not video: return True
+        if port not in (None, 443): return False
+        if u.hostname == 'youtu.be':
+            return bool(re.fullmatch(r'/[a-zA-Z0-9_-]{11}/?', u.path))
+        if u.hostname not in ('www.youtube.com', 'youtube.com', 'm.youtube.com', 'www.youtube-nocookie.com'): return False
+        if u.path == '/watch':
+            values = parse_qs(u.query, keep_blank_values=True).get('v', [])
+            return len(values) == 1 and bool(re.fullmatch(r'[a-zA-Z0-9_-]{11}', values[0]))
+        return bool(re.fullmatch(r'/(?:shorts|embed|live)/[a-zA-Z0-9_-]{11}/?', u.path))
+    except ValueError:
+        return False
+
+
+def check_entry(row, piece_ids, public):
+    """In a published file every field is visible, whether the reader renders it or not."""
+    if not isinstance(row, dict) or set(row) - INV_OPTIONAL != INV_FIELDS: return ['unexpected or missing investigation fields']
+    if not isinstance(row['id'], str) or not SLUG.fullmatch(row['id']): return ['invalid investigation id']
+    if not isinstance(row['title'], str) or not row['title'].strip() or not isinstance(row['body'], str):
+        return ['invalid investigation title or body']
+    errs = check_metadata(row, public)
+    if working_copy(json.dumps(row, ensure_ascii=False)): errs.append('private investigation material')
+    if 'question' in row and type(row['question']) is not bool: errs.append('invalid question flag')
+    if row['section'] not in INV_SECTIONS: errs.append('unknown investigation section')
+    if row['state'] not in ('live', 'draft') or public and row['state'] != 'live': errs.append('invalid or private investigation state')
+    n = row['order']
+    if not positive_number(n): errs.append('bad investigation order')
+    planned = row['planned']
+    if not isinstance(planned, list) or any(k not in ('post', 'essay', 'video', 'short', 'demo') for k in planned) or len(planned) != len(set(planned)):
+        errs.append('invalid planned formats')
+    if not media_url(row['demo']) or not media_url(row['video'], video=True): errs.append('invalid investigation media URL')
+    if not isinstance(row['links'], list): return errs + ['invalid investigation links']
+    seen = set()
+    for link in row['links']:
+        if (not isinstance(link, dict) or set(link) != {'id', 'label', 'kind'} or not isinstance(link['label'], str) or not link['label'].strip()
+                or link['kind'] not in ('post', 'essay', 'related') or not isinstance(link['id'], str)
+                or link['id'] not in piece_ids or link['id'] in seen):
+            errs.append('invalid, unavailable or duplicate investigation link')
+        else: seen.add(link['id'])
+    content = row['body'].strip() or seen or row['video'] or row['demo']
+    if row.get('question') and content: errs.append('title-only question has content')
+    if row['state'] == 'live' and not (row.get('question') or content): errs.append('empty live investigation')
+    return errs
+
+
+def unlisted_links(text, visible):
+    return any(pid not in visible for pid in re.findall(r'\]\(piece:([a-z0-9-]+)\)', text))
+
+
+def check_investigations(page, live):
+    if (not isinstance(page, dict) or set(page) != {'intro', 'entries'} or not isinstance(page['intro'], str)
+            or not isinstance(page['entries'], list)): return ['invalid investigations.json structure']
+    seen, errs = set(), []
+    if working_copy(page['intro']): errs.append('private investigation material in intro')
+    if unlisted_links(page['intro'], live): errs.append('investigations.json: unavailable intro link')
+    for i, row in enumerate(page['entries'], 1):
+        bad = check_entry(row, live, public=True)
+        if not bad:
+            if row['id'] in seen: bad.append('duplicate investigation id')
+            if unlisted_links(row['body'], live): bad.append('unavailable inline piece link')
+            seen.add(row['id'])
+        errs.extend(f'investigations.json entry {i}: {reason}' for reason in bad)
+    return errs
+
+
 def check_repo(root, titles):
     errs = []
     blawg = root / 'blawg'
@@ -92,6 +202,9 @@ def check_repo(root, titles):
     for p in root.rglob('*'):
         if '.git' in p.parts or 'node_modules' in p.parts: continue
         if p.is_file() and p.suffix.lower() == '.webp': errs.append(f'.webp file: {p.relative_to(root)}')
+        if 'content-private' in p.relative_to(root).parts: continue
+        if p.is_file() and p.suffix.lower() in ('.htm', '.html', '.json', '.md', '.txt') and working_copy(p.read_text(encoding='utf-8', errors='replace')):
+            errs.append(f'private investigation material in {p.relative_to(root)}')
     files = [p for p in blawg.rglob('*') if p.is_file()] if blawg.is_dir() else []
     for p in files:
         rel = p.relative_to(root).as_posix()
@@ -112,21 +225,32 @@ def check_repo(root, titles):
     byid = {}
     if not isinstance(pieces, list): errs.append('pieces.json must be a list'); pieces = []
     for p in pieces:
+        if not isinstance(p, dict): errs.append('pieces.json: invalid piece'); continue
         pid = p.get('id')
         if not isinstance(pid, str) or not SLUG.match(pid): errs.append(f'pieces.json: bad id {pid!r}'); continue
         if pid in byid: errs.append(f'pieces.json: duplicate id {pid}')
+        if pid == 'investigations': errs.append('pieces.json: investigations is a reserved id')
         byid[pid] = p
         if p.get('state') not in STATES: errs.append(f'pieces.json: bad state {p.get("state")!r} for {pid}')
         if 'bodyText' in p: errs.append(f'pieces.json: {pid} carries bodyText (private field)')
+        if set(p) - PIECE_FIELDS - {'id', 'locked', 'cipher'}: errs.append(f'pieces.json: unexpected field for {pid}')
+        errs += [f'pieces.json: {pid} {e}' for e in check_metadata(p, True)]
         if p.get('type') is not None and p.get('type') not in TYPES: errs.append(f'pieces.json: bad type {p.get("type")!r} for {pid}')
         if p.get('img') is not None and not IMG.match(str(p.get('img'))): errs.append(f'pieces.json: bad img filename for {pid}')
         if p.get('body') and not (blawg / 'pieces' / f'{pid}.md').is_file() and not p.get('locked'): errs.append(f'pieces.json: {pid} says body:true but blawg/pieces/{pid}.md is missing')
     gids = {g.get('id') for g in groups} if isinstance(groups, list) else set()
     for g in groups if isinstance(groups, list) else []:
         if 'hidden' in g and g['hidden'] is not True: errs.append(f'groups.json: {g.get("id")} hidden must be true or absent')
+    if (data / 'investigations.json').is_file():
+        visible = {g['id'] for g in groups if not g.get('hidden')} if isinstance(groups, list) else set()
+        live = {pid for pid, p in byid.items() if p.get('state') == 'live' and (p.get('group') is None or p.get('group') in visible)}
+        errs += check_investigations(load_json(data / 'investigations.json', errs, None), live)
     if (data / 'site.json').is_file():
         site = load_json(data / 'site.json', errs, {})
-        if not isinstance(site, dict) or set(site) - {'intro'} or not isinstance(site.get('intro', ''), str): errs.append('site.json must be {"intro": "<text>"}')
+        if not isinstance(site, dict) or set(site) - SITE_TEXT or any(not isinstance(v, str) for v in site.values()):
+            errs.append('site.json must be an object with Markdown strings for intro, tvIntro or browseIntro')
+        elif any(working_copy(v) for v in site.values()):
+            errs.append('site.json: private editorial material')
     if (data / 'featured.json').is_file():
         feat = load_json(data / 'featured.json', errs, {})
         if not isinstance(feat, dict) or set(feat) - {'pieces'} or not isinstance(feat.get('pieces', []), list) or any(not isinstance(i, str) or i not in byid for i in feat.get('pieces', [])): errs.append('featured.json must be {"pieces": [<piece ids that exist>]}')
@@ -154,7 +278,14 @@ def check_repo(root, titles):
             elif q not in md.read_text(encoding='utf-8'):
                 errs.append(f'connections.json: {c.get("id")} quote for {pid!r} is not found verbatim in its body')
     if art is not None:
+        if not isinstance(art, dict) or not isinstance(art.get('library'), list):
+            return errs + ['art.json: expected a library of artwork']
         for a in (art.get('library') or []):
+            if not isinstance(a, dict) or set(a) - ART_FIELDS - {'id'}:
+                errs.append('art.json: invalid or unknown artwork field')
+                continue
+            if not isinstance(a.get('caption', ''), str): errs.append('art.json: caption must be Markdown text')
+            elif working_copy(a.get('caption', '')): errs.append('art.json: private editorial material')
             src = str(a.get('src'))
             if a.get('kind') == 'ascii' and not ASCII.match(src): errs.append(f'art.json: bad ascii src {src!r}')
             if a.get('kind') == 'img' and not ART_IMG.match(src): errs.append(f'art.json: bad art filename {src!r}')
@@ -179,11 +310,89 @@ def parse_front_matter(text):
     return meta, m.group(2)
 
 
+def slug(title):
+    text = unicodedata.normalize('NFKD', title or '').lower().replace("'", '').replace('’', '').replace(chr(96), '')
+    return re.sub(r'[^a-z0-9]+', '-', text).strip('-')[:64].rstrip('-') or 'piece'
+
+
+def promote_entry(op, entries, pieces, groups, bodies):
+    key, options = op.get('id'), op.get('set', {})
+    if not isinstance(key, str) or key not in entries: return ['unknown investigation id']
+    if (set(op) - {'kind', 'op', 'id', 'set'} or not isinstance(options, dict)
+            or set(options) - {'pieceId', 'title', 'group', 'kind', 'keep', 'tags', 'coreOrder'}): return ['unknown promotion field']
+    invalid = check_metadata(options, False)
+    if invalid: return invalid
+    if options.get('kind', 'essay') not in ('post', 'essay'): return ['bad promotion format']
+    if options.get('group') is not None and options['group'] not in groups: return ['bad promotion group']
+    entry = entries[key]
+    target = options.get('pieceId')
+    if 'pieceId' in options and (not isinstance(target, str) or not SLUG.fullmatch(target)): return ['bad promotion id']
+    title = options.get('title', pieces.get(target, {}).get('title', entry['title']))
+    if not isinstance(title, str) or not title.strip(): return ['bad promotion title']
+    same = [pid for pid, p in pieces.items() if norm(p.get('title')) == norm(title)]
+    if len(same) > 1 or (same and target in pieces and target not in same): return ['ambiguous promotion target']
+    if same: target = same[0]
+    if not target:
+        target, n = slug(title), 2
+        while target in pieces:
+            target, n = f'{slug(title)}-{n}', n + 1
+    seed = pieces.get(target)
+    if target == 'investigations' or seed and (seed.get('state') != 'seed' or seed.get('locked') or bodies.get(target, '').strip()):
+        return ['promotion would overwrite an existing piece or reserved path']
+    body = entry['body'].strip()
+    if not body: return ['empty promotion']
+    if 'keep' in options:
+        keep, paragraphs = options['keep'], re.split(r'\r?\n(?:[ \t]*\r?\n)+', body)
+        if type(keep) is not int or not 0 <= keep < len(paragraphs): return ['invalid paragraph count for promotion']
+        entry['body'], body = '\n\n'.join(paragraphs[:keep]), '\n\n'.join(paragraphs[keep:])
+    pieces[target] = {'id': target, 'title': title, 'group': options.get('group'), 'state': 'draft'}
+    bodies[target] = body
+    return []
+
+
+def change_investigation(op, entries, pieces, public):
+    action, fields = op['op'], op.get('set')
+    if op['kind'] == 'investigations':
+        if (action != 'update' or set(op) != {'op', 'kind', 'set'} or not isinstance(fields, dict)
+                or set(fields) != {'intro'} or not isinstance(fields['intro'], str)):
+            return ['investigations only takes an intro update']
+        return []
+    key = op.get('id')
+    if not isinstance(key, str) or not SLUG.fullmatch(key): return ['bad investigation id']
+    if action == 'create' and key in entries: return ['duplicate investigation id']
+    if action != 'create' and key not in entries: return ['unknown investigation id']
+    if action == 'delete':
+        if set(op) != {'op', 'kind', 'id'}: return ['unexpected deletion field']
+        del entries[key]
+        return []
+    if (set(op) != {'op', 'kind', 'id', 'set'} or not isinstance(fields, dict)
+            or set(fields) - ((INV_FIELDS - {'id'}) | INV_OPTIONAL | {'append'})):
+        return ['unexpected investigation field']
+    row = dict(entries.get(key, {'id': key, 'state': 'draft', 'body': '', 'order': len(entries) + 1,
+                                 'planned': [], 'links': [], 'video': '', 'demo': ''}))
+    row.update(fields)
+    if 'append' in fields:
+        extra = row.pop('append')
+        if 'body' in fields or not isinstance(extra, str) or not extra.strip(): return ['invalid investigation append']
+        if not isinstance(row['body'], str): return ['invalid investigation body']
+        row['body'] = (row['body'].rstrip('\n\r') + '\n\n' if row['body'].strip() else '') + extra
+    if ('question' not in fields and row.get('question') and isinstance(row['body'], str)
+            and (row['body'].strip() or row['links'] or row['demo'] or row['video'])):
+        del row['question']
+    errors = check_entry(row, pieces, public)
+    if not errors: entries[key] = row
+    return errors
+
+
 def check_changeset(path, root, titles, warns=None):
     errs = []
     warns = [] if warns is None else warns
     text = pathlib.Path(path).read_text(encoding='utf-8')
     data = root / 'blawg' / 'data'
+    if working_copy(text): return ['private investigation material in changeset']
+    page = load_json(data / 'investigations.json', errs, {})
+    rows = page.get('entries') if isinstance(page, dict) else None
+    entries = {row['id']: row for row in rows if isinstance(row, dict) and isinstance(row.get('id'), str)} if isinstance(rows, list) else {}
     pieces = {p['id']: dict(p) for p in (load_json(data / 'pieces.json', errs, []) or []) if isinstance(p, dict) and 'id' in p}
     conns = {c['id']: dict(c) for c in (load_json(data / 'connections.json', errs, []) or []) if isinstance(c, dict) and 'id' in c}
     groups = {g.get('id') for g in (load_json(data / 'groups.json', errs, []) or [])}
@@ -197,12 +406,40 @@ def check_changeset(path, root, titles, warns=None):
         if str(path).lower().endswith('.md') or text.lstrip().startswith('---'):
             meta, body = parse_front_matter(text)
             pid = meta.get('id')
-            if not pid:
-                same = [k for k, p in pieces.items() if norm(p.get('title')) == norm(meta.get('title'))]
-                pid = same[0] if same else re.sub(r'[^a-z0-9]+', '-', (meta.get('title') or 'piece').lower()).strip('-')
+            kind = meta.get('kind', 'piece')
+            entity = pieces
+            if 'tags' in meta: meta['tags'] = [t.strip() for t in (meta['tags'] or '').split(',') if t.strip()]
+            if kind == 'site':
+                if set(meta) != {'kind', 'field'} or meta.get('field') not in SITE_TEXT:
+                    raise ValueError('use kind: site and field: intro, tvIntro or browseIntro')
+                meta = {meta['field']: body}
+            elif kind == 'art':
+                if set(meta) != {'kind', 'id'} or not pid:
+                    raise ValueError('an artwork caption needs kind: art and the artwork id')
+                meta = {'caption': body}
+            elif kind == 'investigation':
+                meta.pop('kind')
+                entity = entries if pid else {}
+                pid = pid or slug(meta.get('title'))
+                if 'planned' in meta: meta['planned'] = [k.strip() for k in meta['planned'].split(',')]
+                if 'order' in meta: meta['order'] = float(meta['order'])
+                if meta.get('question') in ('true', 'false'): meta['question'] = meta['question'] == 'true'
+            else:
+                if kind == 'piece': meta.pop('kind', None)
+                if 'corepreview' in meta:
+                    meta['corePreview'] = meta.pop('corepreview') or ''
+                if 'coreorder' in meta:
+                    order = meta.pop('coreorder')
+                    meta['coreOrder'] = float(order) if order is not None else None
+                if not pid:
+                    same = [k for k, p in pieces.items() if norm(p.get('title')) == norm(meta.get('title'))]
+                    pid = same[0] if same else re.sub(r'[^a-z0-9]+', '-', (meta.get('title') or 'piece').lower()).strip('-')
             sett = {k: meta[k] for k in meta if k != 'id'}
-            sett['body'] = body
-            cs = {'changeset': 1, 'ops': [{'op': 'update' if pid in pieces else 'create', 'kind': 'piece', 'id': pid, 'set': sett}]}
+            if kind not in ('site', 'art'): sett['body'] = body
+            update = kind in ('site', 'art') or pid in entity
+            op = {'op': 'update' if update else 'create', 'kind': kind, 'set': sett}
+            if kind != 'site': op['id'] = pid
+            cs = {'changeset': 1, 'ops': [op]}
         else:
             cs = json.loads(text)
     except Exception as e:
@@ -229,11 +466,18 @@ def check_changeset(path, root, titles, warns=None):
             if op.get('target') == 'piece' and op.get('key') not in pieces: e.append(f'unknown piece id {op.get("key")!r}')
             if op.get('target') == 'type' and op.get('key') not in TYPES: e.append(f'bad type {op.get("key")!r}')
             if op.get('target') == 'group' and op.get('key') not in groups: e.append(f'unknown group {op.get("key")!r}')
+        elif kind == 'investigation' and op.get('op') == 'promote':
+            e += promote_entry(op, entries, pieces, groups, bodies)
         elif op.get('op') not in ('create', 'update', 'delete'): e.append(f'bad op {op.get("op")!r}')
+        elif kind in ('investigation', 'investigations'):
+            e += change_investigation(op, entries, pieces, public=inside_repo)
         elif kind == 'site':
             if op['op'] != 'update': e.append('site only takes update')
             for k in sett:
-                if k not in ('intro', 'featured'): e.append(f'unknown site field {k!r}')
+                if k not in SITE_TEXT and k != 'featured': e.append(f'unknown site field {k!r}')
+                if k in SITE_TEXT:
+                    if not isinstance(sett[k], str): e.append(f'{k} must be Markdown text')
+                    elif working_copy(sett[k]): e.append('private editorial material')
             if 'featured' in sett and (not isinstance(sett['featured'], list) or any(i not in pieces for i in sett['featured'])): e.append('featured must be a list of existing piece ids')
         elif kind not in ('piece', 'connection', 'art', 'group'): e.append(f'bad kind {kind!r}')
         elif not isinstance(oid, str) or not (ART_ID if kind == 'art' else SLUG).match(oid): e.append(f'bad id {oid!r}')
@@ -247,10 +491,12 @@ def check_changeset(path, root, titles, warns=None):
                 if op['op'] == 'delete': groups.discard(oid)
                 else: groups.add(oid)
         elif kind == 'piece':
+            if oid == 'investigations': e.append('investigations is a reserved piece id')
             if op['op'] == 'create' and oid in pieces: e.append(f'id {oid!r} already exists')
             if op['op'] in ('update', 'delete') and oid not in pieces: e.append(f'unknown piece id {oid!r}')
             for k in sett:
-                if k not in ('title', 'desc', 'group', 'type', 'state', 'body', 'img', 'art'): e.append(f'unknown piece field {k!r}')
+                if k not in PIECE_FIELDS: e.append(f'unknown piece field {k!r}')
+            e += check_metadata(sett, False)
             if op['op'] == 'create' and not str(sett.get('title') or '').strip(): e.append('a new piece needs a title')
             if 'title' in sett:
                 dup = [k for k, p in pieces.items() if k != oid and norm(p.get('title')) == norm(sett['title'])]
@@ -298,6 +544,10 @@ def check_changeset(path, root, titles, warns=None):
         else:
             if op['op'] == 'create' and oid in arts: e.append(f'art id {oid!r} already exists')
             if op['op'] in ('update', 'delete') and oid not in arts: e.append(f'unknown art id {oid!r}')
+            for field in sett:
+                if field not in ART_FIELDS: e.append(f'unknown art field {field!r}')
+            if not isinstance(sett.get('caption', ''), str): e.append('caption must be Markdown text')
+            elif working_copy(sett.get('caption', '')): e.append('private editorial material')
             src, k = sett.get('src'), sett.get('kind')
             if src is not None:
                 if k == 'ascii' and not ASCII.match(str(src)): e.append(f'bad ascii src {src!r}')
@@ -358,6 +608,66 @@ def selftest():
         base = run(r, [], quiet=True)
         print(('ok   ' if not base else 'FAIL ') + 'clean fake repo passes' + ('' if not base else f' ({base})'))
         ok = ok and not base
+        inv = r / 'blawg' / 'data' / 'investigations.json'
+        entry = {'id': 'fake-entry', 'title': 'Test', 'section': INV_SECTIONS[0], 'order': 1, 'state': 'live',
+                 'body': '[Example](piece:fake-live)', 'planned': ['video'], 'links': [], 'video': '', 'demo': ''}
+        def write_page(*rows):
+            inv.write_text(json.dumps({'intro': '', 'entries': rows}))
+        write_page({**entry, 'body': '', 'question': True, 'planned': ['short'], 'tags': ['Architecture']})
+        public_pieces = r / 'blawg' / 'data' / 'pieces.json'
+        records = json.loads(public_pieces.read_text())
+        records[0].update(group=None, coreOrder=1, tags=['Architecture'])
+        public_pieces.write_text(json.dumps(records))
+        question_note = tmp / 'question.md'
+        question_note.write_text('---\nkind: investigation\ntitle: A question?\nquestion: true\nstate: live\nsection: Case Studies\nplanned: short\ntags: Music, Film\n---\n')
+        piece_note = tmp / 'piece.md'
+        piece_note.write_text('---\nkind: piece\ntitle: Fieldwork\nstate: live\ncoreOrder: 2\ntags: History, Music\n---\nExample.\n')
+        valid = run(r, [question_note, piece_note], True)
+        print(('ok   ' if not valid else 'FAIL ') + 'open questions, ungrouped pieces, tags, shorts and order'); ok = ok and not valid
+        for edit, pattern in [({'coreOrder': 0}, 'invalid core order'), ({'tags': ['A', 'a']}, 'normalized'),
+                              ({'tags': ['blawg.editorial/1']}, 'private tag'), ({'sourceIds': ['x']}, 'unexpected field')]:
+            public_pieces.write_text(json.dumps([{**records[0], **edit}, records[1]]))
+            expect('pieces: ' + pattern, run(r, [], True), pattern)
+        public_pieces.write_text(json.dumps(records))
+        write_page(entry)
+        patch = tmp / 'entry.json'
+        patch.write_text(json.dumps({'changeset': 1, 'ops': [
+            {'op': 'update', 'kind': 'investigation', 'id': 'fake-entry', 'set': {'append': 'More', 'section': INV_SECTIONS[3]}},
+            {'op': 'update', 'kind': 'investigations', 'set': {'intro': 'Hello'}},
+            {'op': 'create', 'kind': 'investigation', 'id': 'new', 'set': {'title': 'New', 'section': INV_SECTIONS[1]}},
+            {'op': 'delete', 'kind': 'investigation', 'id': 'new'}]}))
+        valid = run(r, [patch], True)
+        print(('ok   ' if not valid else 'FAIL ') + 'public investigations and local changeset pass'); ok = ok and not valid
+        note = tmp / 'entry.md'
+        note.write_text('---\nkind: investigation\ntitle: Notes\nsection: Ideas & Arguments\nplanned: video, post\n---\nSample.\n')
+        promotion = tmp / 'promote.json'
+        promotion.write_text(json.dumps({'changeset': 1, 'ops': [
+            {'op': 'promote', 'kind': 'investigation', 'id': 'fake-entry', 'set': {'pieceId': 'fake-seed'}}]}))
+        valid = run(r, [note, promotion], True)
+        print(('ok   ' if not valid else 'FAIL ') + 'investigation Markdown and promotion pass'); ok = ok and not valid
+        promotion.write_text(promotion.read_text().replace('fake-seed', 'fake-live'))
+        expect('promotion to existing live piece', check_changeset(promotion, r, []), 'overwrite')
+        public_patch = r / 'blawg' / 'entry.json'
+        public_patch.write_text(patch.read_text())
+        expect('draft changeset inside repo', check_changeset(public_patch, r, []), 'private investigation state')
+        public_patch.unlink()
+        patch.write_text(json.dumps({'changeset': 1, 'ops': [
+            {'op': 'update', 'kind': 'investigation', 'id': 'fake-entry', 'set': {'note': 'private'}}]}))
+        expect('changeset carries editorial notes', check_changeset(patch, r, []), 'unexpected investigation field')
+        for edit, pattern in [({'state': 'draft'}, 'private investigation state'), ({'origin': 'test'}, 'unexpected or missing'),
+                              ({'question': 'true'}, 'question flag'), ({'question': True}, 'title-only'),
+                              ({'tags': ['blawg.editorial/1']}, 'private tag'), ({'tags': [{'id': 1}]}, 'invalid tag'),
+                              ({'tags': [' Film ']}, 'normalized'), ({'sourceIds': ['x']}, 'unexpected or missing'),
+                              ({'body': ''}, 'empty live'), ({'body': '[Link](piece:fake-seed)'}, 'unavailable inline'),
+                              ({'video': 'https://www.youtube.com/watch?v=ZZZZZZZZZZZ&v=aaaaaaaaaaa'}, 'invalid investigation media'),
+                              ({'links': [{'kind': 'essay', 'id': 'fake-seed', 'label': 'Link'}]}, 'unavailable or duplicate')]:
+            write_page({**entry, **edit})
+            expect('investigations: ' + pattern, run(r, [], True), pattern)
+        write_page(entry, entry)
+        expect('duplicate investigation', run(r, [], True), 'duplicate investigation')
+        inv.unlink()
+        (r / 'scratch.html').write_text('<script id="seed">{"inventory":[{}]}</script>')
+        expect('misplaced working document outside blawg', run(r, [], True), 'private investigation material')
         r = fresh(); p = r / 'blawg' / 'data' / 'pieces.json'
         d = json.loads(p.read_text()); d[1]['desc'] = 'mentions the FAKE held-title Omega here'; p.write_text(json.dumps(d))
         expect('planted held title (content.json held_titles) in pieces.json', run(r, [], True), r'held title #1 appears in blawg/data/pieces.json')
@@ -387,7 +697,7 @@ def selftest():
         cs.write_text(json.dumps({'changeset': 1, 'author': 'warb', 'ops': [
             {'op': 'update', 'kind': 'piece', 'id': 'nope', 'set': {'desc': 'x'}},
             {'op': 'create', 'kind': 'piece', 'id': 'fake-dup', 'set': {'title': 'Fake live piece', 'group': 'alpha', 'state': 'live'}},
-            {'op': 'create', 'kind': 'piece', 'id': 'fake-enum', 'set': {'title': 'Fake enum', 'group': 'zzz', 'type': 'Essay', 'state': 'gone'}},
+            {'op': 'create', 'kind': 'piece', 'id': 'fake-enum', 'set': {'title': 'Fake enum', 'group': 'zzz', 'type': 'Invalid format', 'state': 'gone'}},
             {'op': 'delete', 'kind': 'piece', 'id': 'fake-seed'},
             {'op': 'create', 'kind': 'connection', 'id': 'lk-002', 'set': {'ends': ['fake-live', 'fake-seed'], 'state': 'live'}},
             {'op': 'update', 'kind': 'piece', 'id': 'fake-live', 'set': {'img': 'blawg/img/Bad.webp'}}]}))

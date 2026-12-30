@@ -2,6 +2,7 @@
 // The model never touches files. Everything it does goes through model.js applyOps, the same rules as the editor.
 // No DOM in this file: the editor page and the reader's edit mode both use it, and so do the node tests.
 import * as M from './model.js';
+import { workingDocument } from './investigation-model.js';
 
 export const ANTHROPIC = 'https://api.anthropic.com/v1/messages';
 export const OPENAI = 'https://api.openai.com/v1/responses';
@@ -34,54 +35,91 @@ The rules that follow from that
 
 How the blog is stored
 - Sections (called groups in the data): id, name, order, hidden, and an intro in Markdown.
-- Pieces: id, title, desc (the one-line description), group, type (one of: ${M.TYPES.join(', ')}), state ("live" = shown, "draft" = hidden), img (a preview picture path or null), art (TV art ids), and a Markdown body.
+- Pieces: id, title, desc (the introduction on the full piece), corePreview (optional Markdown for Core Collections, empty for the opening paragraphs or null to inherit desc), optional group, type (one of: ${M.TYPES.join(', ')}), state ("live" = shown unless its group is hidden, "draft" = hidden), img (a preview picture path or null), art (TV art ids), and a Markdown body.
+- Core Collections lists available pieces in ascending coreOrder, followed by pieces without an order in their original sequence. To arrange pieces set positive numeric coreOrder values. Use null to clear one. A group is optional. Leave existing groups unchanged unless specifically instructed.
+- Both pieces and investigations take tags, an array of labels. Preserve unrelated tags and the author's spelling. Send the full array on each change and [] to clear it. Never include private notes, source references or inventory in any field.
 - Connections between pieces: id (lk-NNN), ends (two or more piece ids), text, label, state.
-- The blog intro: the Markdown under the blog's title on the home page.
+- The blog's own introduction is @site. The TV introduction at @tv applies to the whole gallery. Each artwork also has its own independent caption at @art:<artId>. The introduction to browsing Core Collections and Entries is @browse. These are separate Markdown passages. Never use an art assignment to change a caption.
+- Entries (investigations in the data) has its own Markdown intro and independently ordered entries. The seven section names are ${M.sections.join(' / ')}. Use the exact name. These sections are separate from piece groups. An entry and a piece may have the same name.
 - In Markdown: a link to a piece is [words](piece:<id>); ==words== is a highlight; a picture is ![words](img/<name>.jpg) and must be a file that exists or one attached to this command.
 - Locked pieces hold ciphertext. You cannot read or edit their bodies.
 
 Your tools
-- read: get the current text of pieces, the blog intro, or a section intro. Read a text before editing it.
+- read: get a piece, an intro, an artwork caption or an entry. Read a text before editing it. Use @i:<id> for an entry and @investigations for its own intro. The metadata line above an entry is separate from the Markdown.
 - search: find where words appear when he refers to a passage without naming the piece.
-- edit_text: replace one exact passage in a text. Use this for every change inside a body or an intro, with the smallest passage that pins the spot, so the words around it cannot drift. To move a passage, remove it in one call and insert it in another.
-- change: structural changes as ops, for anything that is not an edit inside a text: titles, descriptions, section, type, shown or hidden, preview picture, new pieces, deletes, connections, sections, TV art.
+- edit_text: replace one exact passage in a body or intro. Use the smallest passage that pins the spot so the words around it cannot drift. To move a passage, remove it in one call and insert it in another.
+- change: structural changes as ops, including titles, descriptions, sections, types, visibility, pictures, pieces, connections, TV art, investigations and their append and promote actions.
 Tool errors tell you what was wrong. Fix the call and try again.
 
 Op format for the change tool
 {"op":"update","kind":"piece","id":"<id>","set":{"title":"...","desc":"...","group":"<groupId>","type":"Note","state":"live","img":"blawg/img/<name>.jpg"}}
-{"op":"create","kind":"piece","id":"<new-lowercase-slug>","set":{"title":"...","desc":"...","group":"<groupId>","type":"Note","state":"draft","body":"..."}}
+{"op":"create","kind":"piece","id":"<new-lowercase-slug>","set":{"title":"...","desc":"...","type":"Note","state":"draft","body":"..."}}
+{"op":"update","kind":"piece","id":"<id>","set":{"tags":["<tag>"],"coreOrder":2}}
 {"op":"delete","kind":"piece","id":"<id>"}
 {"op":"create","kind":"connection","id":"<next lk-NNN>","set":{"ends":["<id>","<id>"],"text":"","label":"","state":"live"}}
 {"op":"update","kind":"connection","id":"lk-001","set":{"state":"draft"}}   {"op":"delete","kind":"connection","id":"lk-001"}
 {"op":"update","kind":"group","id":"<groupId>","set":{"name":"...","order":2,"hidden":true}}   (create and delete work the same way; a section must be empty to delete)
 {"op":"assign","kind":"art","target":"piece|type|group|gallery","key":"<pieceId|type|groupId>","art":["<artId>"]}
+{"op":"update","kind":"site","set":{"tvIntro":"...","browseIntro":"..."}}
+{"op":"update","kind":"art","id":"<artId>","set":{"caption":"..."}}
+Use change to fill an empty passage or caption, or edit_text for an existing one. Only send the fields he asks for. Use an empty string to clear the passage.
 New pieces are created hidden (state "draft") unless he says to show them. Ids are lowercase words joined by hyphens and never change once made.
+
+Entries in the change tool
+{"op":"create","kind":"investigation","id":"<slug>","set":{"title":"...","section":"Case Studies","body":"...","state":"draft"}}
+{"op":"update","kind":"investigation","id":"<id>","set":{"section":"Ideas & Arguments","order":2,"planned":["essay","video"],"append":"...","links":[{"id":"<pieceId>","label":"<piece title>","kind":"related"}]}}
+{"op":"create","kind":"investigation","id":"<slug>","set":{"title":"...","section":"Answers & Guides","question":true,"planned":["short"],"tags":["<tag>"]}}
+{"op":"promote","kind":"investigation","id":"<id>","set":{"kind":"essay","keep":2}}
+{"op":"update","kind":"investigations","set":{"intro":"..."}}
+- Use bare entry ids in ops. For bulk changes send several ops together. Update only the requested fields. Use append for new paragraphs and edit_text for passages. Use body or intro to fill empty text. Delete and state work as for pieces. New investigations start as drafts. Never import editorial notes or inventories.
+- Set question to true only for a deliberately title-only investigation with no body, links or attached media. Adding an answer clears the flag. Never treat an empty draft as a public question without the author's instruction.
+- planned lists future formats (post, essay, video for a video essay, short for a reel or short, demo). An entry can stand alone with an empty list. A plan creates no media. Set video to the actual YouTube URL or demo to the actual demonstration URL only when supplied. Use links for existing pieces, kind related for references and essay or post for actual treatments. Arrays replace earlier values, so read first and retain other links and plans. Never turn a related piece into a treatment by inference.
+- To make an independent essay or post, read the entry and check the piece list for existing seeds, drafts and published work first. Use promote with kind essay or post. Pass pieceId to reuse a matching empty seed and title for a requested new title. Promotion inherits tags from the entry and seed. Optionally pass coreOrder or tags. Omit keep to copy the full entry. Only set keep to split it explicitly, retaining that many leading paragraphs here and moving the rest into the linked draft. A draft is hidden from readers but ordinary piece files are public on GitHub when saved.
 
 When you are done
 Reply with one or two plain sentences saying what you changed, naming the pieces. If you changed nothing, say why or ask your question. He reads the diff himself, so do not recite it.`;
 
 // ---------- what the model is shown of the site ----------
 const one = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+const siteTargets = new Map([
+  ['@site', ['intro', 'blog introduction']],
+  ['@tv', ['tvIntro', 'TV introduction']],
+  ['@browse', ['browseIntro', 'browsing introduction']],
+]);
 export function siteIndex(doc) {
   const groups = [...doc.groups].sort((a, b) => a.order - b.order);
   const lines = ['SECTIONS (id | name | intro length)'];
   for (const g of groups) lines.push(`${g.id} | ${one(g.name)}${g.hidden ? ' | hidden section' : ''} | intro ${(g.intro || '').length} chars`);
-  lines.push('', `BLOG INTRO: ${(doc.site.intro || '').length} chars`, '', 'PIECES (id | title | section | type | shown or hidden | body length | description)');
-  const order = Object.fromEntries(groups.map((g, i) => [g.id, i]));
-  const ps = [...doc.pieces].sort((a, b) => (order[a.group] ?? 99) - (order[b.group] ?? 99) || a.title.localeCompare(b.title));
-  for (const p of ps) lines.push(`${p.id} | ${one(p.title)} | ${p.group ?? '-'} | ${p.type ?? '-'} | ${p.state === 'live' ? 'shown' : 'hidden'} | ${p.locked ? 'locked' : (p.bodyText || '').length + ' chars'}${p.img ? ' | img ' + p.img : ''} | ${one(p.desc)}`);
+  for (const [target, [field, name]] of siteTargets) lines.push(`${target} | ${name} | ${M.siteText(doc.site, field).length} chars`);
+  lines.push('', 'PIECES in Core order then hidden pieces (id | title | optional group | type | state | body length | description | coreOrder | tags)');
+  const ps = [...M.corePieces(doc), ...doc.pieces.filter((p) => !M.isPieceVisible(doc, p))];
+  for (const p of ps) {
+    const state = p.state === 'live' && !M.isPieceVisible(doc, p) ? 'live but hidden' : p.state;
+    lines.push(`${p.id} | ${one(p.title)} | ${p.group ?? '-'} | ${p.type ?? '-'} | ${state} | ${p.locked ? 'locked' : (p.bodyText || '').length + ' chars'}${p.img ? ' | img ' + p.img : ''} | ${one(p.desc)} | ${p.coreOrder ?? '-'} | ${p.tags?.join(', ') || '-'}`);
+  }
+  lines.push('', `INVESTIGATIONS (@investigations intro: ${doc.investigations.intro.length} chars)`, 'target | title | order | state | planned | attached works | tags');
+  for (const section of M.sections) {
+    const entries = doc.investigations.entries.filter((e) => e.section === section).sort((a, b) => a.order - b.order);
+    if (!entries.length) continue;
+    lines.push(section);
+    for (const e of entries) {
+      const works = [...e.links.map((l) => l.kind + ':' + l.id), e.video && 'video', e.demo && 'demo'].filter(Boolean);
+      lines.push(`@i:${e.id} | ${one(e.title)} | ${e.order} | ${e.state}${e.question ? ' question' : ''} | ${e.planned.join(',') || '-'} | ${works.join(',') || '-'} | ${e.tags?.join(', ') || '-'}`);
+    }
+  }
   lines.push('', 'CONNECTIONS (id | ends | state | text)');
   for (const c of doc.connections) lines.push(`${c.id} | ${c.ends.join(' , ')} | ${c.state} | ${one(c.text)}`);
-  lines.push('', 'TV ART IDS: ' + (doc.art.library.map((a) => a.id).join(', ') || 'none'));
+  lines.push('', 'TV ART (caption target | name | caption length)');
+  for (const a of doc.art.library) lines.push(`@art:${a.id} | ${one(a.name)} | ${(a.caption || '').length} chars`);
   return lines.join('\n');
 }
 
 export const TOOLS = [
-  { name: 'read', description: 'Get the current text. Each target is a piece id (its Markdown body), "@site" (the blog intro), or "@g:<sectionId>" (that section\'s intro).',
+  { name: 'read', description: 'Get a piece by id, "@site" (blog intro), "@tv" (TV intro), "@browse" (browsing intro), "@art:<artId>" (artwork caption), "@g:<sectionId>" (section intro), "@investigations" (Entries intro) or "@i:<entryId>" (entry metadata and Markdown).',
     input_schema: { type: 'object', properties: { targets: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 12 } }, required: ['targets'], additionalProperties: false } },
-  { name: 'search', description: 'Find pieces and intros whose title, description or text contains these words (case does not matter). Returns ids with a short excerpt around each hit.',
-    input_schema: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'], additionalProperties: false } },
-  { name: 'edit_text', description: 'Replace one exact passage in a text. target: a piece id, "@site", or "@g:<sectionId>". find must appear exactly once in the current text, character for character; include enough around the spot to make it unique. replace is what goes in its place (an empty string removes the passage). To add text, find the words just before the spot and replace them with those same words followed by the addition.',
+  { name: 'search', description: 'Find words in titles, descriptions, intros, artwork captions and bodies, ignoring case. Optionally limit the search to Entries or blog pieces. Returns up to 20 targets and excerpts at a time.',
+    input_schema: { type: 'object', properties: { query: { type: 'string' }, scope: { type: 'string', enum: ['investigations', 'pieces'] }, offset: { type: 'integer', minimum: 0 } }, required: ['query'], additionalProperties: false } },
+  { name: 'edit_text', description: 'Replace one exact passage in a text using the same target as read. For investigation entries this edits the Markdown body only. find must appear exactly once. Include enough surrounding text to make it unique. replace is the new text (an empty string removes the passage).',
     input_schema: { type: 'object', properties: { target: { type: 'string' }, find: { type: 'string' }, replace: { type: 'string' } }, required: ['target', 'find', 'replace'], additionalProperties: false } },
   { name: 'change', description: 'Apply structural ops (see the op format in your instructions). All ops in one call apply together or not at all.',
     input_schema: { type: 'object', properties: { ops: { type: 'array', items: { type: 'object' }, minItems: 1 } }, required: ['ops'], additionalProperties: false } },
@@ -95,7 +133,23 @@ export function createSession(doc, files = {}) {
 function keepKnown(from, to) { to._knownFiles = from._knownFiles || []; return to; }
 
 function textOf(doc, target) {
-  if (target === '@site') return { text: doc.site.intro || '', op: (v) => ({ op: 'update', kind: 'site', set: { intro: v } }), name: 'the blog intro' };
+  if (siteTargets.has(target)) {
+    const [field, name] = siteTargets.get(target);
+    return { text: M.siteText(doc.site, field), op: (v) => ({ op: 'update', kind: 'site', set: { [field]: v } }), name: 'the ' + name };
+  }
+  if (typeof target === 'string' && target.startsWith('@art:')) {
+    const a = M.artItem(doc, target.slice(5));
+    if (!a) return { error: `no artwork with id "${target.slice(5)}"` };
+    return { text: a.caption || '', op: (v) => ({ op: 'update', kind: 'art', id: a.id, set: { caption: v } }), name: `caption for "${a.name}"` };
+  }
+  if (target === '@investigations') return { text: doc.investigations.intro, op: (v) => ({ op: 'update', kind: 'investigations', set: { intro: v } }), name: 'the Entries intro' };
+  if (typeof target === 'string' && target.startsWith('@i:')) {
+    const e = M.investigation(doc, target.slice(3));
+    if (!e) return { error: `no investigation with id "${target.slice(3)}"` };
+    const { id, title, section, order, state, planned, links, video, demo } = e;
+    const meta = JSON.stringify({ id, title, section, order, state, planned, links, video, demo, question: e.question, tags: e.tags });
+    return { text: e.body, meta, op: (v) => ({ op: 'update', kind: 'investigation', id, set: { body: v } }), name: `investigation "${title}"` };
+  }
   if (typeof target === 'string' && target.startsWith('@g:')) {
     const g = M.group(doc, target.slice(3));
     if (!g) return { error: `no section "${target.slice(3)}"` };
@@ -111,9 +165,12 @@ function applyToSession(s, ops) {
   const trial = M.applyOps(keepKnown(s.start, s.doc), ops, s.files);
   if (trial.errorCount) return { errors: trial.results.flatMap((r, i) => r.errors.map((e) => `op ${i + 1}: ${e}`)) };
   const missing = [];
-  for (const op of ops) for (const t of [op?.set?.body, op?.set?.intro]) for (const p of M.textImages(t)) if (!s.files[p] && !(s.start._knownFiles || []).includes(p)) missing.push(p.slice(6));
+  // Store the ordinary edits behind a promotion so a later replay never re-splits changed prose.
+  for (const op of trial.ops) for (const field of ['body', 'intro', 'append', 'tvIntro', 'browseIntro', 'caption']) {
+    for (const p of M.textImages(op.set?.[field])) if (!s.files[p] && !(s.start._knownFiles || []).includes(p)) missing.push(p.slice(6));
+  }
   if (missing.length) return { errors: [...new Set(missing)].map((m) => `picture "${m}" is not in the repo and was not attached to this command`) };
-  s.doc = trial.doc; s.ops.push(...M.clone(ops));
+  s.doc = trial.doc; s.ops.push(...M.clone(trial.ops));
   return { warnings: [...new Set(trial.results.flatMap((r) => r.warnings || []))], cascaded: trial.results.flatMap((r) => r.cascaded || []) };
 }
 
@@ -128,7 +185,7 @@ export function runTool(s, name, input) {
     for (const t of targets) {
       const r = textOf(s.doc, t);
       if (r.error) parts.push(`### ${t}\nERROR: ${r.error}`);
-      else { parts.push(`### ${t}\n${r.text || '(empty)'}`); names.push(r.name); }
+      else { parts.push(`### ${t}\n${r.meta ? r.meta + '\n' : ''}${r.text || '(empty)'}`); names.push(r.name); }
     }
     return { text: parts.join('\n\n'), isError: false, step: names.length ? `read ${names.join(', ')}` : null };
   }
@@ -141,10 +198,20 @@ export function runTool(s, name, input) {
       while (i >= 0 && n < 3) { ex.push('…' + one(String(text).slice(Math.max(0, i - 70), i + q.length + 70)) + '…'); n++; i = low.indexOf(q, i + q.length); }
       if (ex.length) hits.push(`${id} (${label}):\n  ${ex.join('\n  ')}`);
     };
-    look('@site', 'blog intro', s.doc.site.intro);
-    for (const g of s.doc.groups) look(`@g:${g.id}`, `intro of section ${g.name}`, g.intro);
-    for (const p of s.doc.pieces) look(p.id, p.title, `${p.title}\n${p.desc}\n${p.locked ? '' : p.bodyText}`);
-    return { text: hits.length ? hits.slice(0, 20).join('\n') : 'no matches', isError: false, step: `searched for "${one(input.query)}"` };
+    if (input.scope !== 'investigations') {
+      for (const [target, [field, name]] of siteTargets) look(target, name, M.siteText(s.doc.site, field));
+      for (const a of s.doc.art.library) look('@art:' + a.id, a.name, [a.name, a.caption].join('\n'));
+      for (const g of s.doc.groups) look(`@g:${g.id}`, `intro of section ${g.name}`, g.intro);
+      for (const p of s.doc.pieces) look(p.id, p.title, [p.title, p.desc, p.corePreview, ...(p.tags || []), p.locked ? '' : p.bodyText].join('\n'));
+    }
+    if (input.scope !== 'pieces') {
+      look('@investigations', 'Entries intro', s.doc.investigations.intro);
+      for (const e of s.doc.investigations.entries) look(`@i:${e.id}`, e.title, [e.title, e.body, ...(e.tags || []), ...e.links.map((l) => l.id + ' ' + l.label)].join('\n'));
+    }
+    const offset = Number.isSafeInteger(input.offset) && input.offset > 0 ? input.offset : 0;
+    const page = hits.slice(offset, offset + 20);
+    if (hits.length > offset + 20) page.push(`More matches available. Search again with offset ${offset + 20}.`);
+    return { text: page.join('\n') || 'no matches', isError: false, step: `searched for "${one(input.query)}"` };
   }
   if (name === 'edit_text') {
     const r = textOf(s.doc, input.target);
@@ -234,6 +301,7 @@ const ADAPTERS = {
 // keys: {anthropic, openai}. The model decides the provider; a session stays with the provider it started on.
 // Resolves {reply, changed}. The session keeps the ops and the working document.
 export async function runCommand(s, command, { keys = {}, model = DEFAULT_MODEL, attached = [], onStep = () => {}, fetchFn = fetch } = {}) {
+  if (workingDocument(command)) throw new OperatorError('The private working document cannot be sent to the Operator. Paste only the entry text you want to use.');
   const provider = providerOf(model), who = PROVIDERS[provider], A = ADAPTERS[provider], key = keys[provider];
   if (!key) throw new OperatorError(`No ${who.name} API key yet. Add one in settings.`);
   if (s.provider && s.provider !== provider) throw new OperatorError('The model was changed in the middle of this change. Start over, or switch the model back.');
@@ -269,8 +337,10 @@ export function words(t) { return String(t ?? '').split(/\s+/).map((x) => wordKe
 
 // Everything Waleed has written: the command(s) plus every text on the site before the change.
 export function corpus(doc, commands = []) {
-  const texts = [...commands, doc.site.intro, ...doc.groups.flatMap((g) => [g.name, g.intro]),
-    ...doc.pieces.flatMap((p) => [p.title, p.desc, p.locked ? '' : p.bodyText]), ...doc.connections.flatMap((c) => [c.text, c.label])];
+  const texts = [...commands, ...[...siteTargets.values()].map(([field]) => M.siteText(doc.site, field)),
+    ...doc.art.library.flatMap((a) => [a.name, a.caption]), ...doc.groups.flatMap((g) => [g.name, g.intro]),
+    doc.investigations.intro, ...doc.investigations.entries.flatMap((e) => [e.title, e.body, ...e.links.map((l) => l.label)]),
+    ...doc.pieces.flatMap((p) => [p.title, p.desc, p.corePreview || '', p.locked ? '' : p.bodyText]), ...doc.connections.flatMap((c) => [c.text, c.label])];
   return texts.map((t) => ' ' + words(t).join(' ') + ' ').join('\n');
 }
 
@@ -302,7 +372,19 @@ export function wordDiff(a, b) {
 }
 
 // The text fields of a diff entry that hold his words.
-const WORD_FIELDS = { piece: ['title', 'desc', 'body'], group: ['name', 'intro'], connection: ['text', 'label'], site: ['intro'] };
+const WORD_FIELDS = { piece: ['title', 'desc', 'corePreview', 'body'], group: ['name', 'intro'], connection: ['text', 'label'], site: ['intro', 'tvIntro', 'browseIntro'], art: ['caption'], investigation: ['title', 'body'], investigations: ['intro'] };
+
+function wordFields(e) {
+  const fields = e.fields.filter((f) => (WORD_FIELDS[e.kind] || []).includes(f.f) && typeof f.new === 'string');
+  if (e.kind === 'investigation') {
+    const links = e.fields.find((f) => f.f === 'links');
+    for (const [i, link] of (links?.new || []).entries()) {
+      const old = links.old?.find((x) => x.id === link.id)?.label || '';
+      if (link.label && link.label !== old) fields.push({ f: `link ${i + 1} label`, old, new: link.label });
+    }
+  }
+  return fields;
+}
 
 // For the diff between two documents: each changed text with its word diff, and the added words that are not his.
 // An added word is his when it sits in a run of three words of the new text (fewer when the text is shorter) that also
@@ -313,8 +395,7 @@ export function review(before, after, commands = []) {
   const body = corpus(before, commands);
   const out = [];
   for (const e of M.diff(before, after)) {
-    for (const f of e.fields) {
-      if (!(WORD_FIELDS[e.kind] || []).includes(f.f) || typeof f.new !== 'string') continue;
+    for (const f of wordFields(e)) {
       // every token of the new text, in order: {s, key, added}
       const toks = [];
       const diff = wordDiff(typeof f.old === 'string' ? f.old : '', f.new);

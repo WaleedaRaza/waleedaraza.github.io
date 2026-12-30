@@ -74,6 +74,7 @@ export async function loadSnapshot(gh, branch) {
     groups: await readJSON('blawg/data/groups.json', []),
     site: await readJSON('blawg/data/site.json', null),
     sections: await readJSON('blawg/data/sections.json', null),
+    investigations: await readJSON('blawg/data/investigations.json', null),
     featured: await readJSON('blawg/data/featured.json', null),
   };
   const bodies = {};

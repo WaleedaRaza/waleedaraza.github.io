@@ -6,12 +6,16 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Blawg editor</title>
 <link rel="stylesheet" href="editor/editor.css">
+<link rel="stylesheet" href="editor/investigations.css">
+<link rel="stylesheet" href="editor/inventory.css">
 </head>
 <body>
 <header id="top" hidden>
   <div class="brand">blawg <span class="acc">/ edit</span></div>
   <nav id="tabs">
+    <button data-view="inventory" hidden>Inventory</button>
     <button data-view="pieces">pieces</button>
+    <button data-view="investigations">Entries</button>
     <button data-view="connections">connections</button>
     <button data-view="art">art</button>
     <button data-view="site">site</button>
@@ -20,7 +24,8 @@
     <button data-view="unsaved">unsaved <span id="pending-count" class="badge">0</span></button>
     <button data-view="settings">settings</button>
   </nav>
-  <div class="who"><span id="save-state" class="acc2"></span><span id="branch-note"></span>
+  <div class="who"><a href="./" id="review-site" target="_blank" rel="noopener" hidden>Reader ↗</a><span id="save-state" class="acc2"></span><span id="branch-note"></span>
+    <button id="writing-publish" hidden>Publish…</button>
     <button id="sign-out" class="ghost">sign out</button>
   </div>
 </header>

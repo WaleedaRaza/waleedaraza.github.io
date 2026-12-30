@@ -16,40 +16,58 @@
   "title": "Warb — A Case Study",
   "desc": "An app I built and use for everything, a personal knowledgebase, spatial workspace and intelligent agent runtime designed to accommodate years of accumulated notes, texts, emails, and any other kind of personal data, activity and creative work across disciplines.\n\nAn account of its development, underlying architecture, context management, personalization, multi-agent organizations and integrations with external software. Includes experiments in autonomous software development, the commercial applications of personal data infrastructure and the potential for a marketplace of specialized intelligent working environments.",
   "group": "make",
-  "type": null,
+  "type": "Blog post",
   "state": "live",
   "art": [
    "LabHeaders.warb"
   ],
   "img": "blawg/img/warb.jpg",
   "locked": false,
-  "body": true
+  "body": true,
+  "tags": [
+   "Warb",
+   "AI",
+   "Software"
+  ],
+  "coreOrder": 1
  },
  {
   "id": "libxndr-a-case-study",
   "title": "Libxndr",
   "desc": "\"Name ten books\"- Matan evans\n\nA shared digital library for sourcing, reading, annotating and discovering literature.\n\nThe development of LIBXNDR from a PDF sourcing tool to a platform for experimenting with recommendation systems, semantic search, local language models and the identification of relationships between ideas across hundreds of books.",
   "group": "make",
-  "type": null,
+  "type": "Blog post",
   "state": "live",
   "art": [],
   "img": "blawg/img/libxndr.jpg",
   "locked": false,
-  "body": true
+  "body": true,
+  "tags": [
+   "Libxndr",
+   "Reading",
+   "Software"
+  ],
+  "coreOrder": 2
  },
  {
   "id": "pokeraio-a-case-study",
   "title": "PokerAIO ",
   "desc": "I wanted somewhere my friends and I could play poker for free. I ended up building a multiplayer platform for playing and learning Texas Hold’em, a Rust engine capable of simulating millions of hands and a collection of bots I could train and pit against one another.\n\nI've included quite a bit of the engineering behind PokerAIO, from synchronizing a live multiplayer game across devices to training a heads-up poker strategy over 244 million iterations and evaluating its performance against earlier generations of my bots.\n\nI also discuss what the data collected over the course of thousands of hands affords in the way of personalized education, how my experiments with modeling player behavior influenced the development of Warb and how I now use four agents to run PokerAIO as a one-person company.",
   "group": "make",
-  "type": null,
+  "type": "Blog post",
   "state": "live",
   "art": [
    "LabObjects.pokerChip"
   ],
   "img": "blawg/img/pokeraio.jpg",
   "locked": false,
-  "body": true
+  "body": true,
+  "tags": [
+   "Poker",
+   "PokerAIO",
+   "Software"
+  ],
+  "coreOrder": 3
  },
  {
   "id": "music-and-software-similarities",
@@ -110,12 +128,17 @@
   "title": "Current and Future Project Experiments",
   "desc": "A living catalogue of completed projects, ongoing experiments and things I’d like to make across software engineering, artificial intelligence, computing, music, game development, visual art, fashion and film.\n\nIncludes technical approaches, research questions, commercial possibilities and opportunities for collaboration.",
   "group": "make",
-  "type": null,
+  "type": "Collection",
   "state": "live",
   "art": [],
   "img": null,
   "locked": false,
-  "body": true
+  "body": true,
+  "tags": [
+   "Projects",
+   "Workshop"
+  ],
+  "coreOrder": 4
  },
  {
   "id": "everyone-says-they-have-a-passion-for-building-systems-that",
@@ -248,24 +271,35 @@
   "title": "First principles thinking(s) ",
   "desc": "The application of first principles thinking to understanding human behavior, relationships, markets, creative pursuits and personal convictions. The relationship between critical thought, investigating the genealogy of things and developing the capacity to accept uncomfortable truths.",
   "group": "phil",
-  "type": null,
+  "type": "Essay",
   "state": "live",
   "art": [],
   "img": null,
   "locked": false,
-  "body": true
+  "body": true,
+  "tags": [
+   "Philosophy",
+   "Markets",
+   "Startups"
+  ],
+  "coreOrder": 5
  },
  {
   "id": "think-about-the-tool-until-you-think-through-it",
   "title": "Think About the Tool Until You Think Through It",
   "desc": "How developing proficiency with a tool changes the way you think, express yourself and conceive of new ideas. Drawing from personal experiences with programming, music and video games, alongside Robert Greene’s observations on apprenticeship, intuition and mastery.",
   "group": "phil",
-  "type": null,
+  "type": "Essay",
   "state": "live",
   "art": [],
   "img": null,
   "locked": false,
-  "body": true
+  "body": true,
+  "tags": [
+   "Tools",
+   "Learning"
+  ],
+  "coreOrder": 6
  },
  {
   "id": "lens-limited-perception-knowledge-vs-intelligence",
@@ -472,12 +506,17 @@
   "title": "True Work Is Play",
   "desc": "The relationship between intrinsic motivation, difficulty, discipline and the development of competence. How the pursuit of recognition and the expectations we attach to our abilities can compromise our enjoyment of the activities through which we develop them.",
   "group": "phil",
-  "type": null,
+  "type": "Essay",
   "state": "live",
   "art": [],
   "img": null,
   "locked": false,
-  "body": true
+  "body": true,
+  "tags": [
+   "Work",
+   "Play"
+  ],
+  "coreOrder": 7
  },
  {
   "id": "what-you-seek-seeks-you-unconitentious-work-and-unknown-alli",
@@ -694,14 +733,19 @@
   "title": "Darwinism is pretty relevant",
   "desc": "An examination of contemporary human behavior through the lens of evolutionary biology. Sexual selection, social adaptation, professional ambition, the accumulation of resources and the extent to which our evolutionary history informs what we desire.",
   "group": "phil",
-  "type": null,
+  "type": "Essay",
   "state": "live",
   "art": [
    "LabBatch.life"
   ],
   "img": null,
   "locked": false,
-  "body": true
+  "body": true,
+  "tags": [
+   "Evolution",
+   "Behavior"
+  ],
+  "coreOrder": 8
  },
  {
   "id": "pavel-durov-a-deep-dive",
@@ -2158,23 +2202,33 @@
   "title": "Abstraction",
   "desc": "An introduction to abstraction for people without a technical background, its role in the accumulation of human knowledge and technological capability, and the circumstances under which understanding the underlying complexity of something becomes advantageous.",
   "group": "ans",
-  "type": null,
+  "type": "Essay",
   "state": "live",
   "art": [],
   "img": null,
   "locked": false,
-  "body": true
+  "body": true,
+  "tags": [
+   "Software",
+   "Learning"
+  ],
+  "coreOrder": 9
  },
  {
   "id": "human-beings-are-like-chemicals-reactions-jung",
   "title": "Human beings are like chemicals - Reactions (jung)",
   "desc": "An examination of Carl Jung’s analogy between human interactions and chemical reactions. What our reactions reveal about us, how we influence one another subconsciously and the applications of understanding and anticipating human reactions in art, design and interpersonal relationships.",
   "group": "phil",
-  "type": null,
+  "type": "Essay",
   "state": "live",
   "art": [],
   "img": null,
   "locked": false,
-  "body": true
+  "body": true,
+  "tags": [
+   "Jung",
+   "Psychology"
+  ],
+  "coreOrder": 10
  }
 ]

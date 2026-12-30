@@ -1,0 +1,1378 @@
+{
+ "intro": "I love a good video essay. I'll happily spend an hour listening to somebody give an account of something I wouldn't have thought to spend five minutes looking into myself. By the end of it I'm usually going through the rest of their work hoping they've taken an interest in something I care about.\n\nI'd be delighted to find that somebody who discovered me through a video about Minecraft was willing to hear me out on American trade policy.\n\nSome of what follows I'll elaborate on in writing. In a few cases the entry here is about all I have to say on the subject. Much of the rest I want to make into video essays, in part for the pleasure of writing, directing, editing and scoring them myself.",
+ "entries": [
+  {
+   "id": "1-01",
+   "title": "favorite_things.HTML 2018",
+   "section": "Recommendations & Favorites",
+   "body": "**Foods**  French Fries · Falafel · Pizza\n\n**TV shows**  The Office · Parks & Recreation · Friends\n\n**Movies**  Tokyo Drift · Get Smart · Doctor Strange\n\n**Summer vacation**  Matterhorn · Hagia Sofia · Mount Rigi · Grand Bazar · Cappadocia",
+   "order": 1,
+   "state": "live",
+   "planned": [],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Taste",
+    "Archives"
+   ]
+  },
+  {
+   "id": "1-02",
+   "title": "Books That Changed How I Think",
+   "section": "Recommendations & Favorites",
+   "body": "- Marie-Louise von Franz — Shadow and Evil in Fairy Tales\n- Blaise Agüera y Arcas — What Is Intelligence?\n- Rick Rubin — The Creative Act\n- Schopenhauer — The World as Will and Representation\n- Camus — The Myth of Sisyphus and The Rebel\n- Jung — Memories, Dreams, Reflections\n- Musashi — The Book of Five Rings\n- Marcus Aurelius — Meditations\n- Mark Fisher — Capitalist Realism",
+   "order": 2,
+   "state": "live",
+   "planned": [],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Books",
+    "Reading"
+   ]
+  },
+  {
+   "id": "1-03",
+   "title": "Reading List",
+   "section": "Recommendations & Favorites",
+   "body": "Slaughterhouse-Five · The Stranger · Crime and Punishment · The Metamorphosis · Klara and the Sun · Fire & Blood",
+   "order": 3,
+   "state": "live",
+   "planned": [],
+   "links": [
+    {
+     "id": "libxndr-a-case-study",
+     "label": "LIBXNDR",
+     "kind": "related"
+    }
+   ],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Books",
+    "Reading"
+   ]
+  },
+  {
+   "id": "1-06",
+   "title": "Children’s Shows I’d Actually Want My Kids to Watch",
+   "section": "Recommendations & Favorites",
+   "body": "Justice League · Regular Show · SpongeBob SquarePants, seasons 1–3 · Dragon Ball Z · Teen Titans",
+   "order": 4,
+   "state": "live",
+   "planned": [],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Television",
+    "Animation"
+   ]
+  },
+  {
+   "id": "1-17",
+   "title": "Archive Fashion, Grails & Things I Like",
+   "section": "Recommendations & Favorites",
+   "body": "Pre-2011 BAPE, Human Made, some of my favorite things Supreme has made over the years. I think silhouette and proportion matter a hell of a lot more than brand. I'm also perfectly capable of recognizing a pair of jeans from a collection released fifteen years ago and spending the better part of an evening trying to find them in my size.\n\nFor things I own I'd put up the product shot alongside a picture of how I wear them. There are things I'd have never bought going off the former.",
+   "order": 5,
+   "state": "live",
+   "planned": [],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Fashion",
+    "Design"
+   ]
+  },
+  {
+   "id": "2-03",
+   "title": "How Do You Find a Sound Before You Know Its Name?",
+   "section": "Answers & Guides",
+   "body": "There are a few seconds in certain songs I could spend an entire evening listening to. Occasionally I'll entertain the prospect of recreating them and discover that I have several months' worth of things to learn.",
+   "order": 4,
+   "state": "live",
+   "planned": [
+    "demo",
+    "short"
+   ],
+   "links": [
+    {
+     "id": "current-and-future-project-experiments",
+     "label": "Current and Future Project Experiments",
+     "kind": "related"
+    }
+   ],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Music",
+    "Sound design"
+   ]
+  },
+  {
+   "id": "2-18",
+   "title": "What Can You Actually Make With a 3D Printer?",
+   "section": "Answers & Guides",
+   "body": "Suppose I change the diameter of a rail. I'd like the dimensions of every part I've designed to fit around it to change accordingly. I'd also like the fit to take into account what my printer actually produced the last time I asked it for something of that diameter.",
+   "order": 3,
+   "state": "live",
+   "planned": [
+    "demo",
+    "short"
+   ],
+   "links": [
+    {
+     "id": "current-and-future-project-experiments",
+     "label": "Current and Future Project Experiments",
+     "kind": "related"
+    }
+   ],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "3D printing",
+    "Making"
+   ]
+  },
+  {
+   "id": "2-19",
+   "title": "How Do You Keep a Minecraft World Going?",
+   "section": "Answers & Guides",
+   "body": "Keep a world going with your friends for a few years. I'm curious how much of what you end up building is transportation infrastructure so you can all live as far away from each other as you please and still see each other every day.\n\nI've built some exceptionally capable gaming computers considering how much of my gaming consists of playing Minecraft.",
+   "order": 7,
+   "state": "live",
+   "planned": [
+    "video"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Minecraft",
+    "Games"
+   ]
+  },
+  {
+   "id": "2-20",
+   "title": "FC27 · How Do You Get to Division One?",
+   "section": "Answers & Guides",
+   "body": "My older cousin used to beat the shit out of me. I'd have him record clips of himself playing and send them to me. I eventually got better than him.\n\nWhen you're watching somebody dribble you're liable to miss how much room the other guy is happy to give him in a direction in which he's got nobody to pass to.",
+   "order": 5,
+   "state": "live",
+   "planned": [
+    "demo"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Football",
+    "Games"
+   ]
+  },
+  {
+   "id": "2-21",
+   "title": "How Do You Study a Wrestler Before You Face Them?",
+   "section": "Answers & Guides",
+   "body": "In wrestling I'd occasionally give someone an incentive to take an escape point because I liked the position it put me in to ankle pick them.\n\nThere's a fair amount of overlap between being able to tell what somebody's going to do and being good at giving them a reason to do it.",
+   "order": 6,
+   "state": "live",
+   "planned": [
+    "demo"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Wrestling",
+    "Sport"
+   ]
+  },
+  {
+   "id": "2-23",
+   "title": "How Do You Read Across Several Books at Once?",
+   "section": "Answers & Guides",
+   "body": "With nonfiction, I’m usually reading about something or seeking a specific piece of knowledge or perspective, so I tend to go through it much faster than fiction. It could be a technical problem, a market, a person or a question about human behavior. I’ll skim several books on the subject, read a few sections closely and mark others to come back to. By the time I do, I usually have better questions.",
+   "order": 1,
+   "state": "live",
+   "planned": [],
+   "links": [
+    {
+     "id": "libxndr-a-case-study",
+     "label": "LIBXNDR",
+     "kind": "related"
+    }
+   ],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Reading",
+    "Books"
+   ]
+  },
+  {
+   "id": "3-02",
+   "title": "Different Types of Talented People",
+   "section": "Case Studies",
+   "body": "One of the officers of the computer science club we started at Mason was, in my opinion, a good deal smarter than I was. Part of what went into deciding what he'd be responsible for was figuring out under what circumstances this would be as apparent to everybody else as it was to me.\n\nI've been fortunate enough to have a few people do this for me.\n\nWhat do you do with somebody who's exceptionally good at something they have absolutely no interest in doing?",
+   "order": 2,
+   "state": "live",
+   "planned": [
+    "video"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Talent",
+    "Learning"
+   ]
+  },
+  {
+   "id": "3-03",
+   "title": "The Ye Saga",
+   "section": "Case Studies",
+   "body": "An aunt of mine put me onto Kanye West. He was the first artist I remember taking an individual interest in.\n\nOne of the more interesting difficulties you can run into is getting practically everybody to agree you're exceptionally good at something and subsequently having a hell of a time convincing any of them to let you do anything else.",
+   "order": 4,
+   "state": "live",
+   "planned": [
+    "video"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Ye",
+    "Music"
+   ]
+  },
+  {
+   "id": "3-04",
+   "title": "Why Does Kanye Always Come Back?",
+   "section": "Case Studies",
+   "body": "Pick one of his supposed comebacks. What exactly did he get back?\n\nYou and I may have been listening to his music the entire time. A business partner, a collaborator and a friend of his might give you three entirely different dates. I suspect how hard you are to replace has quite a bit to do with how soon someone will work with you again. I'd be careful inferring how much they've forgiven you from the date on a contract.",
+   "order": 5,
+   "state": "live",
+   "planned": [
+    "post"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Ye",
+    "Music"
+   ]
+  },
+  {
+   "id": "3-06",
+   "title": "Colin Benders at Flash",
+   "section": "Case Studies",
+   "body": "One of the things I appreciated about watching Colin Benders play was how much variation he could derive from relatively few sounds. There are pieces of techno in which I'm perfectly content listening to the same sequence for several minutes whilst somebody acquaints me with the extraordinary number of things that can be done to it.",
+   "order": 6,
+   "state": "live",
+   "planned": [
+    "short"
+   ],
+   "links": [
+    {
+     "id": "current-and-future-project-experiments",
+     "label": "Current and Future Project Experiments",
+     "kind": "related"
+    }
+   ],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Live music",
+    "Techno"
+   ]
+  },
+  {
+   "id": "3-18",
+   "title": "What PokerAIO Taught Warb",
+   "section": "Case Studies",
+   "body": "In developing [PokerAIO](piece:pokeraio-a-case-study), I became interested in how accurately you could characterize a player given sufficiently granular records of their decisions. In [LIBXNDR](piece:libxndr-a-case-study), I was exploring much the same thing with readers and an increasingly sophisticated representation of the literature available to them.",
+   "order": 1,
+   "state": "live",
+   "planned": [
+    "post"
+   ],
+   "links": [
+    {
+     "id": "warb-a-case-study",
+     "label": "Warb",
+     "kind": "related"
+    }
+   ],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Poker",
+    "PokerAIO",
+    "Warb",
+    "Software"
+   ]
+  },
+  {
+   "id": "3-20",
+   "title": "Instagram Reels",
+   "section": "Case Studies",
+   "body": "I've been asked whether somebody's likes appearing above a friend's Instagram Reels are any indication that that person likes them.\n\nI find it pretty funny that in order to give my friend a satisfactory answer about the state of his love life I'd have to know something about the implementation of a recommendation algorithm at Meta.",
+   "order": 11,
+   "state": "live",
+   "planned": [
+    "short"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Social media",
+    "Algorithms"
+   ]
+  },
+  {
+   "id": "3-25",
+   "title": "China, Manufacturing and Trade",
+   "section": "Case Studies",
+   "body": "I want to live within walking distance of Huaqiangbei in Shenzhen, assemble a machine with components I bought down the street and have agents running on it handle my affairs in America.\n\nI suspect I'd have an easier time assembling the machine in China and an easier time experimenting with what I could have it do for me in America.\n\nI'd follow a part I could buy in both countries from the person who designed it to the person who'd agree to make me a hundred slightly different ones. What does it cost to change my mind after seeing the first one? How many people do I have to know? Can I walk back over there tomorrow?\n\nI think about the amount of time, education and public investment it takes for a trip like that to be possible in the first place. I'm curious which of the advantages of being down the street we think an American manufacturer can acquire simply by making it more expensive for me to buy from his competitor. How long do we intend to give him, and what do we expect him to have figured out by then?",
+   "order": 10,
+   "state": "live",
+   "planned": [
+    "essay",
+    "video"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "China",
+    "Manufacturing",
+    "Trade"
+   ]
+  },
+  {
+   "id": "4-01",
+   "title": "Think About the Tool Until You Think Through It",
+   "section": "Ideas & Arguments",
+   "body": "The tools you become literate in determine not only how you can express your ideas, but also the kinda ideas you can have in the first place.",
+   "order": 8,
+   "state": "live",
+   "planned": [
+    "essay"
+   ],
+   "links": [
+    {
+     "id": "think-about-the-tool-until-you-think-through-it",
+     "label": "Read the essay",
+     "kind": "essay"
+    }
+   ],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Tools",
+    "Learning"
+   ]
+  },
+  {
+   "id": "4-02",
+   "title": "True Work Is Play",
+   "section": "Ideas & Arguments",
+   "body": "It's incredibly difficult to compete with someone whose idea of a good time is something you have to exercise discipline to do.",
+   "order": 9,
+   "state": "live",
+   "planned": [
+    "essay"
+   ],
+   "links": [
+    {
+     "id": "true-work-is-play",
+     "label": "Read the essay",
+     "kind": "essay"
+    }
+   ],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Work",
+    "Play"
+   ]
+  },
+  {
+   "id": "4-03",
+   "title": "Avoiding Something You Already Love",
+   "section": "Ideas & Arguments",
+   "body": "The more invested you become in the idea of being good at something, the more uncomfortable it becomes to actually be bad at it. You can spend hundreds of hours researching equipment, consuming educational content and planning your progression without engaging in the very activity you enjoy.",
+   "order": 2,
+   "state": "live",
+   "planned": [],
+   "links": [
+    {
+     "id": "true-work-is-play",
+     "label": "True Work Is Play",
+     "kind": "related"
+    }
+   ],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Creativity",
+    "Practice"
+   ]
+  },
+  {
+   "id": "4-06",
+   "title": "Abstraction",
+   "section": "Ideas & Arguments",
+   "body": "When you drive a car, you don't have to understand the mechanics of an internal combustion engine. You press a pedal and the car accelerates. An enormous amount of engineering sits between your foot and the wheels, but you're afforded a relatively simple way of interacting with it. Much of that complexity has been abstracted away from you.",
+   "order": 10,
+   "state": "live",
+   "planned": [
+    "essay"
+   ],
+   "links": [
+    {
+     "id": "abstraction",
+     "label": "Read the essay",
+     "kind": "essay"
+    }
+   ],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Software",
+    "Learning"
+   ]
+  },
+  {
+   "id": "4-10",
+   "title": "First Principles Thinking",
+   "section": "Ideas & Arguments",
+   "body": "If you lose your savings on a bad stock trade, wake up the next day and not at all feel that you got \"unlucky\", and that while it hurts, you did it to yourself and there is a highly rational explanation as to why.\n\nHad you made a fortune on that same trade, would you have been equally capable of recognizing how stupid a decision you'd made?",
+   "order": 11,
+   "state": "live",
+   "planned": [
+    "essay"
+   ],
+   "links": [
+    {
+     "id": "first-principles-thinkings-markets-startups-geneology-of-the",
+     "label": "Read the essay",
+     "kind": "essay"
+    }
+   ],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Philosophy",
+    "Markets",
+    "Startups"
+   ]
+  },
+  {
+   "id": "4-12",
+   "title": "Things I Learned While Lost",
+   "section": "Ideas & Arguments",
+   "body": "There was a period of my life during which I'd spend hours explaining my circumstances to a language model only to get irritated when it'd ask me what I'd spend my time doing if nobody expected anything of me.\n\nI needed a successful startup. Preferably immediately.\n\nI was asking a lot of whatever project I chose to pursue at the time. Among other things I needed it to compensate for a fairly extensive list of things I felt had gone wrong in my life.\n\nIn going through my journals from that period I recognized an awful lot of what I spend my days doing now. I don't know that I'd have considered any of it a satisfactory answer to the question.\n\nAs a kid I'd get upset with how much better other people were at drawing eyes than I was. After a few people were kind enough to point it out to me I quit drawing. I've recently taken it up again. I spent a good portion of a day drawing monkeys and left one on a coworker's desk. I doubt I've ever gotten that kind of reception to a pull request.\n\nI have friends in circumstances under which I'd find it insulting to be told to take up drawing. I could've used somebody's help distinguishing what I needed to do something about that afternoon from what I was going to be upset about for a while regardless of how well the afternoon went.\n\nThere was time to try a few things in the meantime.",
+   "order": 1,
+   "state": "live",
+   "planned": [
+    "post"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Personal",
+    "Learning"
+   ]
+  },
+  {
+   "id": "4-19",
+   "title": "Poker Philosophy",
+   "section": "Ideas & Arguments",
+   "body": "If you took real money out of poker, how much of the game would you still be interested in?",
+   "order": 7,
+   "state": "live",
+   "planned": [
+    "essay",
+    "video"
+   ],
+   "links": [
+    {
+     "id": "pokeraio-a-case-study",
+     "label": "PokerAIO",
+     "kind": "related"
+    }
+   ],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Poker",
+    "Games",
+    "Philosophy"
+   ]
+  },
+  {
+   "id": "4-27",
+   "title": "Relationships Becoming Investments",
+   "section": "Ideas & Arguments",
+   "body": "I have a few friends I'd happily go into business with. I wonder how many of them I'd have made had I been looking for somebody to go into business with.",
+   "order": 4,
+   "state": "live",
+   "planned": [],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Relationships",
+    "Work"
+   ]
+  },
+  {
+   "id": "4-33",
+   "title": "Places You Don’t See Darwinism",
+   "section": "Ideas & Arguments",
+   "body": "I think human beings have developed such elaborate means of conducting themselves that they often forget what they are.",
+   "order": 22,
+   "state": "live",
+   "planned": [
+    "essay"
+   ],
+   "links": [
+    {
+     "id": "places-you-dont-see-darwinism",
+     "label": "Read the essay",
+     "kind": "essay"
+    }
+   ],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Evolution",
+    "Behavior"
+   ]
+  },
+  {
+   "id": "4-35",
+   "title": "Does Power Corrupt or Do Corrupt People Get Power Quicker?",
+   "section": "Ideas & Arguments",
+   "body": "What does somebody who's sincere about wanting to improve the circumstances of other people have to be willing to do to acquire enough power to do so? At which point in the process would somebody unwilling to make those concessions have stopped being a candidate?",
+   "order": 6,
+   "state": "live",
+   "planned": [
+    "essay",
+    "video"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Politics",
+    "Power"
+   ]
+  },
+  {
+   "id": "4-36",
+   "title": "What Is True Innovation?",
+   "section": "Ideas & Arguments",
+   "body": "If you and I are arguing over which days of the week each of us gets to water his crops, there are a number of political arrangements we might arrive at. I'm interested in what somebody who knows a thing or two about irrigation has to say.\n\nOne of my favorite things about technology is its ability to render entire political disagreements obsolete. It has a pretty good track record of introducing new ones as well. Who owns the pump?",
+   "order": 12,
+   "state": "live",
+   "planned": [
+    "essay",
+    "video"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Innovation",
+    "Technology"
+   ]
+  },
+  {
+   "id": "4-37",
+   "title": "The Socialist Question",
+   "section": "Ideas & Arguments",
+   "body": "An earlier title I had for this was *Yes, We Want Socialism.*\n\nI think I was taking a few liberties with the word *we*.\n\nI think everybody ought to have food, shelter, healthcare and an education. I'm in favor of free trade, entrepreneurship and people making an extraordinary amount of money doing something exceptionally well. I'm no closer to knowing how much of that you agree with once you've told me you're a socialist too.\n\nTake universal childcare. Ask the parents what they're spending, ask somebody taking care of eight children how much of that money makes it to them and ask a ninth child's parents how long they've been on a waiting list.\n\nSuppose we agreed tomorrow to pay everybody's bill. Who's going to look after the ninth kid?\n\nNow I want to know what it'd cost to open another place, what we'd have to pay people to work there, who'd pay for it and who stands to lose enough money under the arrangement to take an interest in whether we ever get to vote on it.\n\nSuppose we managed to elect everybody we wanted to tomorrow. I'd like to know exactly what would still stand in our way.",
+   "order": 20,
+   "state": "live",
+   "planned": [
+    "essay",
+    "video"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Politics",
+    "Economics"
+   ]
+  },
+  {
+   "id": "4-39",
+   "title": "Meaningful vs. Meaningless Startups",
+   "section": "Ideas & Arguments",
+   "body": "There's a difference between the conversation I have with someone who's spent years wishing a product existed and someone who's spent years looking for a company to start.\n\nI've been both of these people.",
+   "order": 13,
+   "state": "live",
+   "planned": [
+    "essay",
+    "video"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Startups",
+    "Work"
+   ]
+  },
+  {
+   "id": "4-44",
+   "title": "What Did AI Do to Coding?",
+   "section": "Ideas & Arguments",
+   "body": "The cost of satisfying my curiosity about whether something can be done has gone down enough that I'll occasionally have two or three versions of it sitting in front of me before I've decided which one I want.\n\nSuppose they all work. Ask each to let a second person edit the same document. Disconnect one of them, let them both make changes and reconnect them. I'd be interested in which version you would've picked before seeing what each of them did with your writing.\n\nI'd give somebody learning to program today a much smaller version of the same problem.",
+   "order": 18,
+   "state": "live",
+   "planned": [
+    "essay",
+    "video"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Programming",
+    "AI"
+   ]
+  },
+  {
+   "id": "4-46",
+   "title": "The Golden Age of Data",
+   "section": "Ideas & Arguments",
+   "body": "How accurately could I assess your ability to play poker given a record of every hand you've ever played?\n\nDeveloping player profiles for [PokerAIO](piece:pokeraio-a-case-study), I ran into the possibility of having an extraordinarily detailed account of a mistake you'd long since stopped making. The more frequently you'd made it, the more convincing my evidence would be.\n\nSuppose you stopped making it the day somebody pointed it out to you. How many hands would you have to play before my software gave you the same credit your friends did that evening?",
+   "order": 19,
+   "state": "live",
+   "planned": [
+    "essay",
+    "video"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Data",
+    "Technology"
+   ]
+  },
+  {
+   "id": "4-49",
+   "title": "Ten Minutes",
+   "section": "Ideas & Arguments",
+   "body": "I have very little difficulty believing an artist when he tells me something I've enjoyed for years took him ten minutes to make. I'd love to see what he did with the other few thousand ten minutes.",
+   "order": 15,
+   "state": "live",
+   "planned": [],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Art",
+    "Time"
+   ]
+  },
+  {
+   "id": "4-51",
+   "title": "Why Do Human Beings Like Music?",
+   "section": "Ideas & Arguments",
+   "body": "At a techno show recently I could tell you well in advance when the bass was going to come back in and what it'd sound like. I was pleased with myself for getting it right and considerably more pleased with the bass.\n\nI like Schopenhauer's account of music in part because I can sit here and describe to you how badly I wanted something, what it felt like to get it and how long it took me to start wanting something else, without either of us having to establish what the hell it was I wanted.\n\nThere's also the matter of how I knew when the bass was coming back. How much of the pleasure could I share with somebody listening to techno for the first time? How much would they miss simply by sitting where they couldn't feel it?",
+   "order": 24,
+   "state": "live",
+   "planned": [
+    "video",
+    "demo"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Music",
+    "Philosophy"
+   ]
+  },
+  {
+   "id": "4-58",
+   "title": "Jungian Reactions",
+   "section": "Ideas & Arguments",
+   "body": "Envy, for instance, can give away an ambition you haven't admitted to yourself. You can spend weeks trying to decide between two things and feel an overwhelming sense of relief the moment one of them falls through.",
+   "order": 23,
+   "state": "live",
+   "planned": [
+    "essay"
+   ],
+   "links": [
+    {
+     "id": "human-beings-are-like-chemicals-reactions-jung",
+     "label": "Read the essay",
+     "kind": "essay"
+    }
+   ],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Jung",
+    "Psychology"
+   ]
+  },
+  {
+   "id": "4-59",
+   "title": "When an Experience Acquires a Vocabulary",
+   "section": "Ideas & Arguments",
+   "body": "If you had a say in how you were educated, the circumstances under which you worked and what you were held responsible for, what would you arrange differently? I suspect two friends with the same diagnosis could make a pretty good case for opposite arrangements.\n\nHow much of what you just described could you arrange for yourself presently?",
+   "order": 17,
+   "state": "live",
+   "planned": [
+    "post"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Psychology",
+    "Language"
+   ]
+  },
+  {
+   "id": "4-63",
+   "title": "We Will Live Forever. We Will Not Feel Forever.",
+   "section": "Ideas & Arguments",
+   "body": "There are people who've been dead for several hundred years whose opinions on something that happened this morning I'd love to have.\n\nIn a few instances I'm familiar enough with their work to give you a pretty good idea of what they'd have to say. I'd give quite a bit to be surprised by their answer.\n\nOne of the things I've considered for the version of this blog you'll be able to interact with after I die is allowing people to contribute their own accounts of having known me. I'd keep these separate from my own.\n\nA friend could tell you what became of something we'd started together. Somebody could explain the significance of a conversation I'd forgotten having. An idea I never got around to doing anything with could have a fairly extensive history by the time you encounter it.\n\nIf you asked me in 2032 whether I was right about something in 2026, I could change my mind in the course of trying to convince you I was.\n\nA few hundred years from now you ought to be able to ask the same question and know which part of the answer I wrote, which part a friend contributed after I died and which part the software came up with that morning.\n\nYou could eventually have access to an account of my life more comprehensive than any I'll ever be acquainted with. I've never been sold on having to be conscious for eternity to enjoy it.\n\nI opened this blog with [an observation of Jung's](piece:human-beings-are-like-chemicals-reactions-jung) concerning the meeting of two personalities. If there's a reaction, both are transformed.\n\nIt's possible that a conversation with a representation of me could change your understanding of something. It's also possible that what you had to say would change its understanding of something.\n\nI'm curious whether you'd have changed mine.",
+   "order": 25,
+   "state": "live",
+   "planned": [
+    "essay",
+    "video"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Legacy",
+    "Philosophy"
+   ]
+  },
+  {
+   "id": "5-02",
+   "title": "Paleolithic Emotions, Medieval Institutions, Godlike Technology",
+   "section": "Thought Experiments",
+   "body": "If we had to organize civilization again with everything we know about human beings and everything we've invented up until December of 2026, which of our institutions would we immediately have to reinvent?",
+   "order": 1,
+   "state": "live",
+   "planned": [
+    "essay",
+    "video"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Technology",
+    "History"
+   ]
+  },
+  {
+   "id": "5-04",
+   "title": "Are Human Beings a Special Animal?",
+   "section": "Thought Experiments",
+   "body": "It's entirely conceivable to me that somebody could have a perfectly good view of the Earth and miss the entirety of human history between observations.",
+   "order": 2,
+   "state": "live",
+   "planned": [
+    "essay"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Animals",
+    "Humanity"
+   ]
+  },
+  {
+   "id": "5-05",
+   "title": "The 4D Self",
+   "section": "Thought Experiments",
+   "body": "If you asked me what I thought about something at seventeen and I gave you an answer that contradicted what I'd written in my journal at seventeen, which of us would you believe?\n\nI'd probably side with the kid. There are a few things about him I'd love to explain to him though.",
+   "order": 3,
+   "state": "live",
+   "planned": [
+    "essay",
+    "video"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Time",
+    "Identity"
+   ]
+  },
+  {
+   "id": "5-06",
+   "title": "Do You Have Free Will?",
+   "section": "Thought Experiments",
+   "body": "I can give you a fairly exhaustive account of the biological and circumstantial reasons somebody conducts themselves the way they do and be absolutely furious with them for having done something they knew better than to do.\n\nMy contempt requires a degree of freedom my determinism denies them.",
+   "order": 4,
+   "state": "live",
+   "planned": [
+    "essay",
+    "video"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Philosophy",
+    "Agency"
+   ]
+  },
+  {
+   "id": "5-10",
+   "title": "A Universal Data Reserve",
+   "section": "Thought Experiments",
+   "body": "I'd love to ask a few million people what they thought would make them happy at 23 and ask those same people at 75 what did.\n\nHow much would you have to know about me for my answers to those questions to be useful to you? At what point have I given you enough information to figure out who I am?",
+   "order": 6,
+   "state": "live",
+   "planned": [
+    "essay"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Data",
+    "Society"
+   ]
+  },
+  {
+   "id": "5-11",
+   "title": "How Should One Go About Selecting a Religion?",
+   "section": "Thought Experiments",
+   "body": "I've found the observation that I'd probably believe something entirely different had I been born elsewhere an excellent reason to investigate a belief and a fairly poor reason to conclude it's false.",
+   "order": 7,
+   "state": "live",
+   "planned": [
+    "essay",
+    "video"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Religion",
+    "Philosophy"
+   ]
+  },
+  {
+   "id": "6-03",
+   "title": "Modular vs. Digital Techno",
+   "section": "Experiments & Discoveries",
+   "body": "I spend a fair amount of time at shows watching people's hands. I want to hear the same person make a set with a modular rig and in a digital audio workstation, then have them show me what they were doing during the thirty seconds in which I was certain nothing had changed.",
+   "order": 1,
+   "state": "live",
+   "planned": [
+    "video",
+    "demo"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Techno",
+    "Music"
+   ]
+  },
+  {
+   "id": "6-04",
+   "title": "An Education by Ear",
+   "section": "Experiments & Discoveries",
+   "body": "Suppose I spent a month trying to recreate a different passage of music every evening and another month making variations on a single passage. I'd be interested in which month yielded more music I liked. I'd be even more interested in sitting down on the first of the following month with a piece I'd never heard and seeing what I knew to do with it.",
+   "order": 2,
+   "state": "live",
+   "planned": [
+    "post",
+    "demo"
+   ],
+   "links": [
+    {
+     "id": "current-and-future-project-experiments",
+     "label": "Current and Future Project Experiments",
+     "kind": "related"
+    }
+   ],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Music",
+    "Learning"
+   ]
+  },
+  {
+   "id": "6-12",
+   "title": "Local Models and Compute",
+   "section": "Experiments & Discoveries",
+   "body": "I've built three PCs, experimented with local inference, rented GPUs and made little handheld computers for people. My current desktop has a Ryzen 9 7950X, an RTX 4080 Super and 64 GB of G.Skill DDR5 in a Corsair 5000D Airflow. I'd quite like to spend some time around the people who make the components I know how to assemble.",
+   "order": 3,
+   "state": "live",
+   "planned": [
+    "post",
+    "demo"
+   ],
+   "links": [
+    {
+     "id": "current-and-future-project-experiments",
+     "label": "Current and Future Project Experiments",
+     "kind": "related"
+    }
+   ],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "AI",
+    "GPUs",
+    "Computing"
+   ]
+  },
+  {
+   "id": "6-13",
+   "title": "What a Civilization Remembers",
+   "section": "Experiments & Discoveries",
+   "body": "I'd want to encounter a creature in one period of history, acquaint myself with the circumstances under which it lived and subsequently encounter a rather flattering and historically inaccurate representation of it in the religious art of a civilization a thousand years later.",
+   "order": 4,
+   "state": "live",
+   "planned": [
+    "post"
+   ],
+   "links": [
+    {
+     "id": "current-and-future-project-experiments",
+     "label": "Current and Future Project Experiments",
+     "kind": "related"
+    }
+   ],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Games",
+    "Worldbuilding"
+   ]
+  },
+  {
+   "id": "6-16",
+   "title": "Conway’s Law and AI Agents",
+   "section": "Experiments & Discoveries",
+   "body": "I've experimented with different forms of government amongst the agents working on [Warb](piece:warb-a-case-study). One of the more successful arrangements involved a pharaoh.\n\nGive several groups the same application to develop. In one, every decision goes through one agent. In another, agents can speak directly to one another. Give the resulting code to an engineer who wasn't there. Can they tell me how the agents that wrote it were allowed to communicate?",
+   "order": 5,
+   "state": "live",
+   "planned": [
+    "video",
+    "demo"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "AI",
+    "Organizations"
+   ]
+  },
+  {
+   "id": "6-21",
+   "title": "Software for One Person or a Small Community",
+   "section": "Experiments & Discoveries",
+   "body": "I'd love to spend a day with somebody who's been doing something for years, make them a tool, see how they use it and subsequently make it better. There are things I'd learn through doing this with a hundred different people that I wouldn't learn through making a single application for a hundred thousand.",
+   "order": 6,
+   "state": "live",
+   "planned": [
+    "post"
+   ],
+   "links": [
+    {
+     "id": "current-and-future-project-experiments",
+     "label": "Current and Future Project Experiments",
+     "kind": "related"
+    }
+   ],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Software",
+    "Community"
+   ]
+  },
+  {
+   "id": "6-22",
+   "title": "Poker Bots as Research",
+   "section": "Experiments & Discoveries",
+   "body": "The same engine that runs the multiplayer game can be used to simulate hands, test strategies and evaluate poker bots against one another.",
+   "order": 7,
+   "state": "live",
+   "planned": [
+    "demo"
+   ],
+   "links": [
+    {
+     "id": "pokeraio-a-case-study",
+     "label": "PokerAIO",
+     "kind": "related"
+    }
+   ],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Poker",
+    "AI",
+    "Games"
+   ]
+  },
+  {
+   "id": "7-14",
+   "title": "Paul Atreides and Eren Yeager",
+   "section": "Critiques & Reactions",
+   "body": "*Attack on Titan* is my favorite show. One of the privileges I'd have as a viewer watching it a second time is knowing what becomes of everybody. Give that privilege to somebody in the story and I start holding him responsible for things I was prepared to forgive him for the first time around.\n\nI'd put Paul and Eren side by side at the last point at which I think each could've done something else.",
+   "order": 1,
+   "state": "live",
+   "planned": [
+    "video"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Film",
+    "Attack on Titan",
+    "Dune"
+   ]
+  },
+  {
+   "id": "7-21",
+   "title": "The Tragedy of Anakin Skywalker",
+   "section": "Critiques & Reactions",
+   "body": "I think the Jedi bear some responsibility for the rise of Darth Vader.\n\nThey could've freed his mom.",
+   "order": 2,
+   "state": "live",
+   "planned": [
+    "video"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "tags": [
+    "Star Wars",
+    "Film"
+   ]
+  },
+  {
+   "id": "2-15",
+   "title": "How Would You Explain a Computer to Three Different People?",
+   "section": "Answers & Guides",
+   "body": "",
+   "order": 2,
+   "state": "live",
+   "planned": [
+    "demo"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "question": true,
+   "tags": [
+    "Teaching",
+    "Computers"
+   ]
+  },
+  {
+   "id": "3-32",
+   "title": "How Much of the Jung on the Internet Is Jung?",
+   "section": "Case Studies",
+   "body": "",
+   "order": 3,
+   "state": "live",
+   "planned": [
+    "video"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "question": true,
+   "tags": [
+    "Jung",
+    "Books"
+   ]
+  },
+  {
+   "id": "3-07",
+   "title": "What’s the DJ Doing Up There?",
+   "section": "Case Studies",
+   "body": "",
+   "order": 7,
+   "state": "live",
+   "planned": [
+    "video",
+    "demo"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "question": true,
+   "tags": [
+    "DJing",
+    "Music"
+   ]
+  },
+  {
+   "id": "3-13",
+   "title": "Why Do Some Companies Die With Their Founder?",
+   "section": "Case Studies",
+   "body": "",
+   "order": 8,
+   "state": "live",
+   "planned": [
+    "essay",
+    "video"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "question": true,
+   "tags": [
+    "Founders",
+    "Business"
+   ]
+  },
+  {
+   "id": "3-26",
+   "title": "What Did Each Tech Boom Leave Behind?",
+   "section": "Case Studies",
+   "body": "",
+   "order": 9,
+   "state": "live",
+   "planned": [
+    "essay",
+    "video"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "question": true,
+   "tags": [
+    "Markets",
+    "Technology"
+   ]
+  },
+  {
+   "id": "3-19",
+   "title": "Who Started Reporting Time Saved by AI?",
+   "section": "Case Studies",
+   "body": "",
+   "order": 12,
+   "state": "live",
+   "planned": [
+    "post"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "question": true,
+   "tags": [
+    "AI",
+    "Work"
+   ]
+  },
+  {
+   "id": "4-05",
+   "title": "Which Part of a Skill Travels?",
+   "section": "Ideas & Arguments",
+   "body": "",
+   "order": 3,
+   "state": "live",
+   "planned": [],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "question": true,
+   "tags": [
+    "Learning",
+    "Skills"
+   ]
+  },
+  {
+   "id": "who-gets-to-be-eccentric",
+   "title": "Who Gets to Be Eccentric?",
+   "section": "Ideas & Arguments",
+   "body": "",
+   "order": 5,
+   "state": "live",
+   "planned": [],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "question": true,
+   "tags": [
+    "Society",
+    "Identity"
+   ]
+  },
+  {
+   "id": "4-41",
+   "title": "Does a Good Product Sell Itself?",
+   "section": "Ideas & Arguments",
+   "body": "",
+   "order": 14,
+   "state": "live",
+   "planned": [
+    "essay"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "question": true,
+   "tags": [
+    "Marketing",
+    "Products"
+   ]
+  },
+  {
+   "id": "4-56",
+   "title": "What Makes an Unfamiliar Subject Worth Watching?",
+   "section": "Ideas & Arguments",
+   "body": "",
+   "order": 16,
+   "state": "live",
+   "planned": [
+    "video"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "question": true,
+   "tags": [
+    "Video essays",
+    "Storytelling"
+   ]
+  },
+  {
+   "id": "what-could-overcome-nationalism",
+   "title": "What Could Overcome Nationalism?",
+   "section": "Ideas & Arguments",
+   "body": "",
+   "order": 21,
+   "state": "live",
+   "planned": [
+    "essay"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "question": true,
+   "tags": [
+    "Politics",
+    "Nationalism"
+   ]
+  },
+  {
+   "id": "5-07",
+   "title": "What Recedes When You Become Absorbed?",
+   "section": "Thought Experiments",
+   "body": "",
+   "order": 5,
+   "state": "live",
+   "planned": [],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "question": true,
+   "tags": [
+    "Attention",
+    "Psychology"
+   ]
+  },
+  {
+   "id": "5-15",
+   "title": "Does Explaining Talent Diminish the Accomplishment?",
+   "section": "Thought Experiments",
+   "body": "",
+   "order": 8,
+   "state": "live",
+   "planned": [
+    "essay"
+   ],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "question": true,
+   "tags": [
+    "Talent",
+    "Learning"
+   ]
+  },
+  {
+   "id": "5-16",
+   "title": "What Would Justify Keeping an Animal?",
+   "section": "Thought Experiments",
+   "body": "",
+   "order": 9,
+   "state": "live",
+   "planned": [],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "question": true,
+   "tags": [
+    "Ethics",
+    "Animals"
+   ]
+  },
+  {
+   "id": "5-17",
+   "title": "Would the Same People Freely Choose to Work Together?",
+   "section": "Thought Experiments",
+   "body": "",
+   "order": 10,
+   "state": "live",
+   "planned": [],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "question": true,
+   "tags": [
+    "Work",
+    "Collaboration"
+   ]
+  },
+  {
+   "id": "5-21",
+   "title": "What Could a Coffee Shop Improve Every Quarter?",
+   "section": "Thought Experiments",
+   "body": "",
+   "order": 11,
+   "state": "live",
+   "planned": [],
+   "links": [],
+   "video": "",
+   "demo": "",
+   "question": true,
+   "tags": [
+    "Business",
+    "Design"
+   ]
+  }
+ ]
+}

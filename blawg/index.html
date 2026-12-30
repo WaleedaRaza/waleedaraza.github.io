@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Blawg</title>
-<meta name="description" content="Waleed Raza's blawg: essays in groups, and a map of how they connect.">
+<meta name="description" content="Waleed Raza's blawg: entries, essays and a map of how they connect.">
 <!-- the web fonts load on the side: if their host never answers (some work networks), the page still shows, in the device's own fonts -->
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap"></noscript>
 <style>
-/* A plain blog in the board's look: TV, two rows of six tabs, cards. The map sits behind one button and opens over the page. */
+/* BLAWG reader, artwork and map. */
 :root {
   color-scheme: dark;
   --bg: #000; --card: #0b0b12; --line: #1c1c28; --line2: #2c2c3d;
@@ -48,22 +48,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #q { margin: 12px 16px 6px; height: 40px; padding: 0 12px; background: #000; border: 1px solid var(--line2); color: var(--ink); font: 14px var(--mono); }
 #q:focus { outline: none; border-color: var(--orange); }
 #mlist { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 6px 0 40px; }
-.mg { border-bottom: 1px solid var(--line); }
-.mg > button { width: 100%; display: grid; grid-template-columns: 30px 1fr auto 14px; align-items: center; gap: 8px; padding: 12px 16px; text-align: left; border-left: 3px solid var(--acc); }
-.mg > button .no { font: 11px var(--mono); color: var(--acc); }
-.mg > button .nm { font-weight: 500; font-size: 15px; line-height: 1.3; }
-.mg > button .ct { font: 11px var(--mono); color: var(--ink3); }
-.mg > button i { font-style: normal; color: var(--ink3); transition: transform .15s; }
-.mg.open > button i { transform: rotate(90deg); color: var(--acc); }
-.mg > button:hover .nm { color: var(--acc); }
-.mg ul { list-style: none; margin: 0; padding: 0 0 8px; display: none; }
-.mg.open ul { display: block; }
-.mg li a, .mhit a { display: block; padding: 7px 16px 7px 49px; font-size: 14px; color: var(--ink2); line-height: 1.35; }
-.mhit a { padding-left: 16px; }
-.mhit small { display: block; font: 10.5px var(--mono); color: var(--ink3); letter-spacing: .04em; }
-.mg li a:hover, .mhit a:hover { color: var(--ink); background: #10101a; }
-.mg li a.cur, .mhit a.cur { color: var(--orange); background: rgba(255,107,53,.08); }
-.mg li a .rd, .row .rd { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: rgba(236,236,242,.5); margin-left: 7px; vertical-align: middle; }
+.mhit a { display:block; padding:10px 16px; font-size:15px; color:var(--ink2); line-height:1.35; }
+.mhit a:hover { color:var(--ink); background:#10101a; }
+.mhit a.cur { color:var(--orange); background:rgba(255,107,53,.08); }
+.mhit a .rd { display:inline-block; width:6px; height:6px; border-radius:50%; background:rgba(236,236,242,.5); margin-left:7px; vertical-align:middle; }
+.menu-views { display:flex; flex-wrap:wrap; gap:12px 18px; border-bottom:1px solid var(--line); padding:12px 16px 16px; color:var(--teal); font:13px var(--mono); }
 
 /* page */
 #view { min-height: 70vh; }
@@ -103,52 +92,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .tvcap a { color: var(--orange); }
 .tvcap .n { margin-left: auto; }
 
-/* home: the TV and the seven buttons on one side, the words for the picked button on the other (they run on under the TV when long) */
-.hpage { padding-top: 22px; padding-bottom: 60px; }
-.hpage h1 { font: 700 clamp(30px, 4.6vw, 46px)/1 var(--sans); letter-spacing: -.02em; margin: 4px 0 14px; }
-.hero { display: flow-root; }
-.hleft { margin: 0 0 20px; }
-@media (min-width: 860px) { .hleft { float: left; width: 41%; max-width: 430px; margin: 4px 36px 20px 0; } }
-.navl { display: flex; justify-content: space-between; gap: 10px; margin: 16px 0 7px; font: 500 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink2); }
-.navl em { font-style: normal; color: var(--ink3); letter-spacing: .04em; text-transform: none; }
-.snav { display: grid; gap: 6px; }
-.sb { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto 10px; align-items: center; gap: 4px 9px; min-height: 44px; padding: 7px 11px 7px 12px; border: 1px solid var(--line2); border-left: 3px solid var(--acc, var(--orange)); background: var(--card); text-align: left; transition: background .12s, border-color .12s; }
-.sb i { font: 500 11px var(--mono); font-style: normal; color: var(--acc, var(--orange)); }
-.sb span { font: 500 15px/1.22 var(--sans); color: var(--ink); }
-.sb em { font: 11px var(--mono); font-style: normal; color: var(--ink2); white-space: nowrap; }
-.sb u { text-decoration: none; color: var(--ink3); font-size: 17px; line-height: 1; }
-.sb:hover { border-color: var(--orange); background: #12121c; }
-.sb:hover u { color: var(--orange); }
-.sb.on { background: var(--orange); border-color: var(--orange); }
-.sb.on i, .sb.on span, .sb.on em, .sb.on u { color: #000; }
-.sb.on span { font-weight: 600; }
-.sb:focus-visible, .prow:focus-visible, .seemap:focus-visible, #mapbtn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-@media (max-width: 859px) { .snav { grid-template-columns: 1fr 1fr; } .sb.hm { grid-column: 1 / -1; } .sb:not(.hm) { grid-template-columns: 20px minmax(0, 1fr); align-items: start; } .sb:not(.hm) em { grid-column: 2; } .sb:not(.hm) u { display: none; } .sb span { font-size: 14.5px; } }
-.htext { min-width: 0; }
-.htext .intro { font: 18px/1.6 var(--serif); margin: 0 0 12px; max-width: none; }
-.htext .intro > :first-child { margin-top: 0; }
-.htext .intro.clamp { max-height: 15.5em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
-.more { font: 600 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--orange); padding: 8px 0; }
-.htext .ghead { margin: 0 0 10px; }
-.htext .plist { margin-top: 14px; }
-.plbl { margin: 18px 0 0; font: 500 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink2); }
-.plbl + .plist { margin-top: 7px; }
-.hfoot { clear: both; padding-top: 26px; }
-.hfoot .seemap { margin-top: 0; }
-.ghead { display: flex; align-items: baseline; gap: 12px; margin-top: 8px; scroll-margin-top: 70px; }
-.ghead h2 { margin: 0; font: 600 24px/1.2 var(--sans); text-wrap: balance; }
-.ghead em { margin-left: auto; font: 12px var(--mono); font-style: normal; color: var(--ink3); white-space: nowrap; }
-.plist { display: grid; border-top: 1px solid var(--line2); }
-.prow { scroll-margin-top: 72px; display: grid; gap: 2px; width: 100%; padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: left; transition: background .12s; }
-.prow.pic { grid-template-columns: minmax(0, 1fr) 64px; column-gap: 12px; } .prow.pic > * { grid-column: 1; } .prow.pic .th { grid-column: 2; grid-row: 1 / span 3; width: 64px; height: 64px; object-fit: cover; border: 1px solid var(--line2); align-self: center; }
-.prow b { font: 500 15.5px/1.28 var(--sans); }
-.prow small { color: var(--ink3); font: 14.5px/1.35 var(--serif); }
-.prow .m { display: flex; gap: 10px; font: 10.5px var(--mono); color: var(--ink3); }
-.prow .m .ln { color: var(--teal); } .prow .m .ar { color: var(--orange); }
-.prow:hover { background: #0e0e17; } .prow:hover b { color: var(--orange); }
-.prow.on { background: rgba(255,107,53,.09); box-shadow: inset 3px 0 0 var(--orange); }
-.prow.on b { color: var(--orange); }
-.prow.rd b::after { content: " ✓"; color: var(--ink3); font-size: 12px; }
+/* The map uses the same reading pane and controls as the essay reader. */
+.seemap:focus-visible, #mapbtn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .pane { scroll-margin-top: 72px; border: 1px solid var(--line2); background: var(--card); padding: 18px 20px 18px; display: grid; gap: 10px; align-content: start; min-width: 0; }
 .plist .pane { border-color: var(--orange); border-width: 0 0 1px 0; box-shadow: inset 3px 0 0 var(--orange); background: rgba(255,107,53,.04); padding: 4px 14px 16px 15px; }
 .pane .pt { display: flex; align-items: center; gap: 8px; font: 11px var(--mono); color: var(--ink3); letter-spacing: .04em; }
@@ -317,14 +262,19 @@ footer .ed { opacity: .45; margin-left: 8px; }
 #boot { padding: 80px 18px; text-align: center; font: 12px var(--mono); color: var(--ink3); letter-spacing: .2em; text-transform: uppercase; }
 @media (prefers-reduced-motion: reduce) { #menu { transition: none !important; } }
 </style>
+<link rel="stylesheet" href="app/investigations.css">
+<link rel="stylesheet" href="app/core.css">
+<link rel="stylesheet" href="app/entry-columns.css">
+<link rel="stylesheet" href="app/navigator.css">
 </head><body>
 <header id="bar">
   <button id="menubtn" type="button" aria-expanded="false" aria-controls="menu"><b>☰</b><span class="tx">Menu</span></button>
   <a class="name" href="#">BLAWG</a>
   <span class="sp"></span>
-  <a class="home" href="../">← portfolio</a>
+  <a class="home" href="../" aria-label="Back to portfolio">← portfolio</a>
   <button id="mapbtn" type="button"><b>⬡</b>Map</button>
 </header>
+<script src="app/navigator.js"></script>
 <nav id="menu" aria-label="All pieces">
   <div class="mh"><b>ALL PIECES</b><button type="button" id="mclose" aria-label="Close menu">✕</button></div>
   <input id="q" type="search" placeholder="find a piece" aria-label="Find a piece">
@@ -334,7 +284,8 @@ footer .ed { opacity: .45; margin-left: 8px; }
 <!-- The blog's words as plain HTML, written on every save (blawg/editor/static.js). They show at once and with no script; the script below
      swaps in the full page (TV, sections, map). If any script cannot run, this is what stays. -->
 <main id="view"><!--plain:start--><div id="plain" class="wide"><div class="body">
-<h2>Hi.</h2>
+<style>#plain .body{overflow-wrap:anywhere}#plain [id]{scroll-margin-top:80px}#plain .plain-hi{max-width:var(--col);margin:auto;max-height:min(38vh,18rem);overflow-y:auto;padding-right:.5em}#plain .plain-hi>:first-child{margin-top:0}#plain summary,#plain .plain-question{margin:0;padding:.45em 0;font:500 17px/1.4 var(--sans)}#plain summary{cursor:pointer}#plain summary::marker,#plain details[open]>summary{color:var(--teal)}#plain .plain-question{padding-left:1em;color:var(--ink2)}#plain details:target>summary,#plain summary span:target,#plain .plain-question:target{color:var(--orange)}#plain .plain-core>ol{list-style:none;padding:0}#plain .plain-core>ol>li{border-top:1px solid var(--line2);margin:0}#plain .plain-piece{position:relative}#plain .plain-piece summary{padding:.65em 48px .65em 0;font-size:19px}#plain .plain-preview{max-width:var(--col);max-height:min(40vh,22rem);overflow:auto;padding-right:.6em}#plain .plain-preview p{margin:0 0 .7em}#plain .plain-preview .thumbnail{float:right;width:min(40%,220px);margin:.2em 0 .5em .7em}#plain .plain-piece>a{display:inline-block;padding:.5em;min-width:44px;text-align:right;color:var(--teal)}#plain .plain-piece details:not([open])+a{position:absolute;top:0;right:0}#plain .plain-piece details:not([open])+a span{display:none}#plain .plain-core>summary,#plain .plain-entries>summary{font-size:26px;margin-top:.85em}#plain summary h2{display:inline;font-size:inherit}#plain .plain-core>summary h2{color:var(--orange)}#plain .plain-core>p,#plain .plain-entries>p{max-width:var(--col)}#plain .plain-type{margin:1em 0}#plain .plain-type>summary{font-size:19px;border-bottom:1px solid var(--line2);margin-bottom:.4em}#plain .plain-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5%}@media(max-width:800px){#plain .plain-columns{display:flex;flex-direction:column;gap:0}#plain .plain-columns>div{display:contents}}#plain .k{font:13px/1.6 var(--mono);color:var(--ink2)}#plain nav{display:flex;gap:1.25em;flex-wrap:wrap;margin:1.6em 0 1em;padding:1em 0;border-block:1px solid var(--line2);font:600 16px var(--sans);scroll-margin-top:70px}#plain nav a{color:var(--ink2);text-decoration:none;scroll-margin-top:90px}#plain nav a:hover{color:var(--teal);text-decoration:underline}</style>
+<div class="plain-hi" role="region" aria-label="Introduction" tabindex="0"><h2>Hi.</h2>
 <blockquote><p>The meeting of two personalities is like the contact of two chemical substances: if there is any reaction, both are transformed.</p>
 <p>— Carl Jung</p></blockquote>
 <p>This blog exists for a few reasons.</p>
@@ -355,47 +306,347 @@ footer .ed { opacity: .45; margin-left: 8px; }
 <p>Some of what I have in mind would occupy a great many capable people for years. I intend to earn the means to bring those people together, compensate them well and lead those efforts.</p>
 <p>Some of you reading this in 2032 may have the privilege of knowing how certain things I'm presently quite optimistic about panned out. Those of you reading in 2026 can still have a considerable bearing on how they do.</p>
 <p>If you're working on something yourself, feel free to go into an unreasonable amount of detail.</p>
-<p>Get in touch.</p>
-<h2>What I hold true</h2>
-<p>These are principles, observations and conclusions I've arrived at through my own experiences and the things I've studied. Many of them have profoundly influenced how I navigate life.</p>
-<p>I hope that by articulating them, I can afford you another perspective through which to examine your own.</p>
-<ul><li><a href="read/places-you-dont-see-darwinism.html">Darwinism is pretty relevant</a><br><span class="pd">An examination of contemporary human behavior through the lens of evolutionary biology. Sexual selection, social adaptation, professional ambition, the accumulation of resources and the extent to which our evolutionary history informs what we desire.</span></li>
-<li><a href="read/first-principles-thinkings-markets-startups-geneology-of-the.html">First principles thinking(s) </a><br><span class="pd">The application of first principles thinking to understanding human behavior, relationships, markets, creative pursuits and personal convictions. The relationship between critical thought, investigating the genealogy of things and developing the capacity to accept uncomfortable truths.</span></li>
-<li><a href="read/human-beings-are-like-chemicals-reactions-jung.html">Human beings are like chemicals - Reactions (jung)</a><br><span class="pd">An examination of Carl Jung’s analogy between human interactions and chemical reactions. What our reactions reveal about us, how we influence one another subconsciously and the applications of understanding and anticipating human reactions in art, design and interpersonal relationships.</span></li>
-<li><a href="read/think-about-the-tool-until-you-think-through-it.html">Think About the Tool Until You Think Through It</a><br><span class="pd">How developing proficiency with a tool changes the way you think, express yourself and conceive of new ideas. Drawing from personal experiences with programming, music and video games, alongside Robert Greene’s observations on apprenticeship, intuition and mastery.</span></li>
-<li><a href="read/true-work-is-play.html">True Work Is Play</a><br><span class="pd">The relationship between intrinsic motivation, difficulty, discipline and the development of competence. How the pursuit of recognition and the expectations we attach to our abilities can compromise our enjoyment of the activities through which we develop them.</span></li></ul>
-<h2>Answers</h2>
-<p>There are questions people have brought to me, questions I've spent considerable time contemplating myself, and things I would've loved to have understood earlier in life.</p>
-<p>Here's what I've come to understand about them, in the hope that it may be useful to you.</p>
-<ul><li><a href="read/abstraction.html">Abstraction</a><br><span class="pd">An introduction to abstraction for people without a technical background, its role in the accumulation of human knowledge and technological capability, and the circumstances under which understanding the underlying complexity of something becomes advantageous.</span></li></ul>
-<h2>What I make and how</h2>
-<p>I like exploring what's possible across different mediums, disciplines and technologies. Here you'll find things I've made, things I'm experimenting with, how they came to be and what I'd like to make next.</p>
-<p>If something here excites you and you'd like to contribute to its existence, reach out.</p>
-<ul><li><a href="read/current-and-future-project-experiments.html">Current and Future Project Experiments</a><br><span class="pd">A living catalogue of completed projects, ongoing experiments and things I’d like to make across software engineering, artificial intelligence, computing, music, game development, visual art, fashion and film.
+<p>Get in touch.</p></div>
+<nav aria-label="Browse Blawg"><a href="#collections">Core Collections</a><a href="#entries">Entries</a></nav>
+<section id="collections"><details class="plain-core" open><summary><h2>Core Collections</h2></summary>
 
-Includes technical approaches, research questions, commercial possibilities and opportunities for collaboration.</span></li>
-<li><a href="read/libxndr-a-case-study.html">Libxndr</a><br><span class="pd">&quot;Name ten books&quot;- Matan evans
-
-A shared digital library for sourcing, reading, annotating and discovering literature.
-
-The development of LIBXNDR from a PDF sourcing tool to a platform for experimenting with recommendation systems, semantic search, local language models and the identification of relationships between ideas across hundreds of books.</span></li>
-<li><a href="read/pokeraio-a-case-study.html">PokerAIO </a><br><span class="pd">I wanted somewhere my friends and I could play poker for free. I ended up building a multiplayer platform for playing and learning Texas Hold’em, a Rust engine capable of simulating millions of hands and a collection of bots I could train and pit against one another.
-
-I've included quite a bit of the engineering behind PokerAIO, from synchronizing a live multiplayer game across devices to training a heads-up poker strategy over 244 million iterations and evaluating its performance against earlier generations of my bots.
-
-I also discuss what the data collected over the course of thousands of hands affords in the way of personalized education, how my experiments with modeling player behavior influenced the development of Warb and how I now use four agents to run PokerAIO as a one-person company.</span></li>
-<li><a href="read/warb-a-case-study.html">Warb — A Case Study</a><br><span class="pd">An app I built and use for everything, a personal knowledgebase, spatial workspace and intelligent agent runtime designed to accommodate years of accumulated notes, texts, emails, and any other kind of personal data, activity and creative work across disciplines.
-
-An account of its development, underlying architecture, context management, personalization, multi-agent organizations and integrations with external software. Includes experiments in autonomous software development, the commercial applications of personal data infrastructure and the potential for a marketplace of specialized intelligent working environments.</span></li></ul>
-<h2>Case studies</h2>
-<p>There is an extraordinary amount to be learned from examining what other people have conceived, created and accomplished.</p>
-<p>Here I explore people, works, institutions and phenomena that I find particularly interesting, what I understand about them and what I think can be extrapolated from them.</p>
-<h2>What I like</h2>
-<p>Things I find beautiful, fascinating, enjoyable or exceptionally well-made.</p>
-<p>Music, films, literature, clothing, technology and whatever else I happen to develop an appreciation for. Perhaps you'll discover something you like too.</p>
-<h2>Thought experiments</h2>
-<p>Things I wonder about, ideas I find interesting to entertain and questions I haven't necessarily arrived at satisfying answers to.</p>
-<p>I'd encourage you to entertain them yourself.</p>
+<ol><li class="plain-piece"><details><summary>Warb — A Case Study</summary><p class="k">Blog post · Warb · AI · Software</p><div class="plain-preview" role="region" tabindex="0" aria-label="Warb — A Case Study"><img class="thumbnail" loading="lazy" src="img/warb.jpg" alt=""><p>An app I built and use for everything, a personal knowledgebase, spatial workspace and intelligent agent runtime designed to accommodate years of accumulated notes, texts, emails, and any other kind of personal data, activity and creative work across disciplines.</p>
+<p>An account of its development, underlying architecture, context management, personalization, multi-agent organizations and integrations with external software. Includes experiments in autonomous software development, the commercial applications of personal data infrastructure and the potential for a marketplace of specialized intelligent working environments.</p></div></details><a href="read/warb-a-case-study.html" aria-label="Read the full piece, Warb — A Case Study"><span>Read the full piece </span>→</a></li>
+<li class="plain-piece"><details><summary>Libxndr</summary><p class="k">Blog post · Libxndr · Reading · Software</p><div class="plain-preview" role="region" tabindex="0" aria-label="Libxndr"><img class="thumbnail" loading="lazy" src="img/libxndr.jpg" alt=""><p>&quot;Name ten books&quot;- Matan evans</p>
+<p>A shared digital library for sourcing, reading, annotating and discovering literature.</p>
+<p>The development of LIBXNDR from a PDF sourcing tool to a platform for experimenting with recommendation systems, semantic search, local language models and the identification of relationships between ideas across hundreds of books.</p></div></details><a href="read/libxndr-a-case-study.html" aria-label="Read the full piece, Libxndr"><span>Read the full piece </span>→</a></li>
+<li class="plain-piece"><details><summary>PokerAIO </summary><p class="k">Blog post · Poker · PokerAIO · Software</p><div class="plain-preview" role="region" tabindex="0" aria-label="PokerAIO "><img class="thumbnail" loading="lazy" src="img/pokeraio.jpg" alt=""><p>I wanted somewhere my friends and I could play poker for free. I ended up building a multiplayer platform for playing and learning Texas Hold’em, a Rust engine capable of simulating millions of hands and a collection of bots I could train and pit against one another.</p>
+<p>I've included quite a bit of the engineering behind PokerAIO, from synchronizing a live multiplayer game across devices to training a heads-up poker strategy over 244 million iterations and evaluating its performance against earlier generations of my bots.</p>
+<p>I also discuss what the data collected over the course of thousands of hands affords in the way of personalized education, how my experiments with modeling player behavior influenced the development of Warb and how I now use four agents to run PokerAIO as a one-person company.</p></div></details><a href="read/pokeraio-a-case-study.html" aria-label="Read the full piece, PokerAIO "><span>Read the full piece </span>→</a></li>
+<li class="plain-piece"><details><summary>Current and Future Project Experiments</summary><p class="k">Collection · Projects · Workshop</p><div class="plain-preview" role="region" tabindex="0" aria-label="Current and Future Project Experiments"><p>A living catalogue of completed projects, ongoing experiments and things I’d like to make across software engineering, artificial intelligence, computing, music, game development, visual art, fashion and film.</p>
+<p>Includes technical approaches, research questions, commercial possibilities and opportunities for collaboration.</p></div></details><a href="read/current-and-future-project-experiments.html" aria-label="Read the full piece, Current and Future Project Experiments"><span>Read the full piece </span>→</a></li>
+<li class="plain-piece"><details><summary>First principles thinking(s) </summary><p class="k">Essay · Philosophy · Markets · Startups</p><div class="plain-preview" role="region" tabindex="0" aria-label="First principles thinking(s) "><p>The application of first principles thinking to understanding human behavior, relationships, markets, creative pursuits and personal convictions. The relationship between critical thought, investigating the genealogy of things and developing the capacity to accept uncomfortable truths.</p></div></details><a href="read/first-principles-thinkings-markets-startups-geneology-of-the.html" aria-label="Read the full piece, First principles thinking(s) "><span>Read the full piece </span>→</a></li>
+<li class="plain-piece"><details><summary>Think About the Tool Until You Think Through It</summary><p class="k">Essay · Tools · Learning</p><div class="plain-preview" role="region" tabindex="0" aria-label="Think About the Tool Until You Think Through It"><p>How developing proficiency with a tool changes the way you think, express yourself and conceive of new ideas. Drawing from personal experiences with programming, music and video games, alongside Robert Greene’s observations on apprenticeship, intuition and mastery.</p></div></details><a href="read/think-about-the-tool-until-you-think-through-it.html" aria-label="Read the full piece, Think About the Tool Until You Think Through It"><span>Read the full piece </span>→</a></li>
+<li class="plain-piece"><details><summary>True Work Is Play</summary><p class="k">Essay · Work · Play</p><div class="plain-preview" role="region" tabindex="0" aria-label="True Work Is Play"><p>The relationship between intrinsic motivation, difficulty, discipline and the development of competence. How the pursuit of recognition and the expectations we attach to our abilities can compromise our enjoyment of the activities through which we develop them.</p></div></details><a href="read/true-work-is-play.html" aria-label="Read the full piece, True Work Is Play"><span>Read the full piece </span>→</a></li>
+<li class="plain-piece"><details><summary>Darwinism is pretty relevant</summary><p class="k">Essay · Evolution · Behavior</p><div class="plain-preview" role="region" tabindex="0" aria-label="Darwinism is pretty relevant"><p>An examination of contemporary human behavior through the lens of evolutionary biology. Sexual selection, social adaptation, professional ambition, the accumulation of resources and the extent to which our evolutionary history informs what we desire.</p></div></details><a href="read/places-you-dont-see-darwinism.html" aria-label="Read the full piece, Darwinism is pretty relevant"><span>Read the full piece </span>→</a></li>
+<li class="plain-piece"><details><summary>Abstraction</summary><p class="k">Essay · Software · Learning</p><div class="plain-preview" role="region" tabindex="0" aria-label="Abstraction"><p>An introduction to abstraction for people without a technical background, its role in the accumulation of human knowledge and technological capability, and the circumstances under which understanding the underlying complexity of something becomes advantageous.</p></div></details><a href="read/abstraction.html" aria-label="Read the full piece, Abstraction"><span>Read the full piece </span>→</a></li>
+<li class="plain-piece"><details><summary>Human beings are like chemicals - Reactions (jung)</summary><p class="k">Essay · Jung · Psychology</p><div class="plain-preview" role="region" tabindex="0" aria-label="Human beings are like chemicals - Reactions (jung)"><p>An examination of Carl Jung’s analogy between human interactions and chemical reactions. What our reactions reveal about us, how we influence one another subconsciously and the applications of understanding and anticipating human reactions in art, design and interpersonal relationships.</p></div></details><a href="read/human-beings-are-like-chemicals-reactions-jung.html" aria-label="Read the full piece, Human beings are like chemicals - Reactions (jung)"><span>Read the full piece </span>→</a></li></ol>
+</details></section>
+<section id="entries"><details class="plain-entries" open><summary id="investigations"><h2>Entries</h2></summary>
+<p>I love a good video essay. I'll happily spend an hour listening to somebody give an account of something I wouldn't have thought to spend five minutes looking into myself. By the end of it I'm usually going through the rest of their work hoping they've taken an interest in something I care about.</p>
+<p>I'd be delighted to find that somebody who discovered me through a video about Minecraft was willing to hear me out on American trade policy.</p>
+<p>Some of what follows I'll elaborate on in writing. In a few cases the entry here is about all I have to say on the subject. Much of the rest I want to make into video essays, in part for the pleasure of writing, directing, editing and scoring them myself.</p>
+<div class="plain-columns"><div><details class="plain-type" open style="order:0"><summary><h2>Recommendations &amp; Favorites</h2></summary>
+<details id="investigations&amp;entry=1-01"><summary><span id="entries&amp;entry=1-01">favorite_things.HTML 2018</span></summary>
+<p><strong>Foods</strong>  French Fries · Falafel · Pizza</p>
+<p><strong>TV shows</strong>  The Office · Parks &amp; Recreation · Friends</p>
+<p><strong>Movies</strong>  Tokyo Drift · Get Smart · Doctor Strange</p>
+<p><strong>Summer vacation</strong>  Matterhorn · Hagia Sofia · Mount Rigi · Grand Bazar · Cappadocia</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20favorite_things.HTML%202018">Email Waleed</a> · <a href="read/investigations.html#1-01">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=1-02"><summary><span id="entries&amp;entry=1-02">Books That Changed How I Think</span></summary>
+<ul><li>Marie-Louise von Franz — Shadow and Evil in Fairy Tales</li><li>Blaise Agüera y Arcas — What Is Intelligence?</li><li>Rick Rubin — The Creative Act</li><li>Schopenhauer — The World as Will and Representation</li><li>Camus — The Myth of Sisyphus and The Rebel</li><li>Jung — Memories, Dreams, Reflections</li><li>Musashi — The Book of Five Rings</li><li>Marcus Aurelius — Meditations</li><li>Mark Fisher — Capitalist Realism</li></ul>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Books%20That%20Changed%20How%20I%20Think">Email Waleed</a> · <a href="read/investigations.html#1-02">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=1-03"><summary><span id="entries&amp;entry=1-03">Reading List</span></summary>
+<p>Slaughterhouse-Five · The Stranger · Crime and Punishment · The Metamorphosis · Klara and the Sun · Fire &amp; Blood</p>
+<p><a class="plink" href="read/libxndr-a-case-study.html">LIBXNDR</a></p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Reading%20List">Email Waleed</a> · <a href="read/investigations.html#1-03">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=1-06"><summary><span id="entries&amp;entry=1-06">Children’s Shows I’d Actually Want My Kids to Watch</span></summary>
+<p>Justice League · Regular Show · SpongeBob SquarePants, seasons 1–3 · Dragon Ball Z · Teen Titans</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Children%E2%80%99s%20Shows%20I%E2%80%99d%20Actually%20Want%20My%20Kids%20to%20Watch">Email Waleed</a> · <a href="read/investigations.html#1-06">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=1-17"><summary><span id="entries&amp;entry=1-17">Archive Fashion, Grails &amp; Things I Like</span></summary>
+<p>Pre-2011 BAPE, Human Made, some of my favorite things Supreme has made over the years. I think silhouette and proportion matter a hell of a lot more than brand. I'm also perfectly capable of recognizing a pair of jeans from a collection released fifteen years ago and spending the better part of an evening trying to find them in my size.</p>
+<p>For things I own I'd put up the product shot alongside a picture of how I wear them. There are things I'd have never bought going off the former.</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Archive%20Fashion%2C%20Grails%20%26%20Things%20I%20Like">Email Waleed</a> · <a href="read/investigations.html#1-17">Link to entry</a></p>
+</details>
+</details>
+<details class="plain-type" open style="order:2"><summary><h2>Case Studies</h2></summary>
+<details id="investigations&amp;entry=3-18"><summary><span id="entries&amp;entry=3-18">What PokerAIO Taught Warb</span></summary>
+<p>In developing <a class="plink" href="read/pokeraio-a-case-study.html">PokerAIO</a>, I became interested in how accurately you could characterize a player given sufficiently granular records of their decisions. In <a class="plink" href="read/libxndr-a-case-study.html">LIBXNDR</a>, I was exploring much the same thing with readers and an increasingly sophisticated representation of the literature available to them.</p>
+<p><a class="plink" href="read/warb-a-case-study.html">Warb</a></p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20What%20PokerAIO%20Taught%20Warb">Email Waleed</a> · <a href="read/investigations.html#3-18">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=3-02"><summary><span id="entries&amp;entry=3-02">Different Types of Talented People</span></summary>
+<p>One of the officers of the computer science club we started at Mason was, in my opinion, a good deal smarter than I was. Part of what went into deciding what he'd be responsible for was figuring out under what circumstances this would be as apparent to everybody else as it was to me.</p>
+<p>I've been fortunate enough to have a few people do this for me.</p>
+<p>What do you do with somebody who's exceptionally good at something they have absolutely no interest in doing?</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Different%20Types%20of%20Talented%20People">Email Waleed</a> · <a href="read/investigations.html#3-02">Link to entry</a></p>
+</details>
+<p class="plain-question" id="investigations&amp;entry=3-32"><span id="entries&amp;entry=3-32">How Much of the Jung on the Internet Is Jung?</span></p>
+<details id="investigations&amp;entry=3-03"><summary><span id="entries&amp;entry=3-03">The Ye Saga</span></summary>
+<p>An aunt of mine put me onto Kanye West. He was the first artist I remember taking an individual interest in.</p>
+<p>One of the more interesting difficulties you can run into is getting practically everybody to agree you're exceptionally good at something and subsequently having a hell of a time convincing any of them to let you do anything else.</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20The%20Ye%20Saga">Email Waleed</a> · <a href="read/investigations.html#3-03">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=3-04"><summary><span id="entries&amp;entry=3-04">Why Does Kanye Always Come Back?</span></summary>
+<p>Pick one of his supposed comebacks. What exactly did he get back?</p>
+<p>You and I may have been listening to his music the entire time. A business partner, a collaborator and a friend of his might give you three entirely different dates. I suspect how hard you are to replace has quite a bit to do with how soon someone will work with you again. I'd be careful inferring how much they've forgiven you from the date on a contract.</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Why%20Does%20Kanye%20Always%20Come%20Back%3F">Email Waleed</a> · <a href="read/investigations.html#3-04">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=3-06"><summary><span id="entries&amp;entry=3-06">Colin Benders at Flash</span></summary>
+<p>One of the things I appreciated about watching Colin Benders play was how much variation he could derive from relatively few sounds. There are pieces of techno in which I'm perfectly content listening to the same sequence for several minutes whilst somebody acquaints me with the extraordinary number of things that can be done to it.</p>
+<p><a class="plink" href="read/current-and-future-project-experiments.html">Current and Future Project Experiments</a></p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Colin%20Benders%20at%20Flash">Email Waleed</a> · <a href="read/investigations.html#3-06">Link to entry</a></p>
+</details>
+<p class="plain-question" id="investigations&amp;entry=3-07"><span id="entries&amp;entry=3-07">What’s the DJ Doing Up There?</span></p>
+<p class="plain-question" id="investigations&amp;entry=3-13"><span id="entries&amp;entry=3-13">Why Do Some Companies Die With Their Founder?</span></p>
+<p class="plain-question" id="investigations&amp;entry=3-26"><span id="entries&amp;entry=3-26">What Did Each Tech Boom Leave Behind?</span></p>
+<details id="investigations&amp;entry=3-25"><summary><span id="entries&amp;entry=3-25">China, Manufacturing and Trade</span></summary>
+<p>I want to live within walking distance of Huaqiangbei in Shenzhen, assemble a machine with components I bought down the street and have agents running on it handle my affairs in America.</p>
+<p>I suspect I'd have an easier time assembling the machine in China and an easier time experimenting with what I could have it do for me in America.</p>
+<p>I'd follow a part I could buy in both countries from the person who designed it to the person who'd agree to make me a hundred slightly different ones. What does it cost to change my mind after seeing the first one? How many people do I have to know? Can I walk back over there tomorrow?</p>
+<p>I think about the amount of time, education and public investment it takes for a trip like that to be possible in the first place. I'm curious which of the advantages of being down the street we think an American manufacturer can acquire simply by making it more expensive for me to buy from his competitor. How long do we intend to give him, and what do we expect him to have figured out by then?</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20China%2C%20Manufacturing%20and%20Trade">Email Waleed</a> · <a href="read/investigations.html#3-25">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=3-20"><summary><span id="entries&amp;entry=3-20">Instagram Reels</span></summary>
+<p>I've been asked whether somebody's likes appearing above a friend's Instagram Reels are any indication that that person likes them.</p>
+<p>I find it pretty funny that in order to give my friend a satisfactory answer about the state of his love life I'd have to know something about the implementation of a recommendation algorithm at Meta.</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Instagram%20Reels">Email Waleed</a> · <a href="read/investigations.html#3-20">Link to entry</a></p>
+</details>
+<p class="plain-question" id="investigations&amp;entry=3-19"><span id="entries&amp;entry=3-19">Who Started Reporting Time Saved by AI?</span></p>
+</details>
+<details class="plain-type" open style="order:4"><summary><h2>Thought Experiments</h2></summary>
+<details id="investigations&amp;entry=5-02"><summary><span id="entries&amp;entry=5-02">Paleolithic Emotions, Medieval Institutions, Godlike Technology</span></summary>
+<p>If we had to organize civilization again with everything we know about human beings and everything we've invented up until December of 2026, which of our institutions would we immediately have to reinvent?</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Paleolithic%20Emotions%2C%20Medieval%20Institutions%2C%20Godlike%20Technology">Email Waleed</a> · <a href="read/investigations.html#5-02">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=5-04"><summary><span id="entries&amp;entry=5-04">Are Human Beings a Special Animal?</span></summary>
+<p>It's entirely conceivable to me that somebody could have a perfectly good view of the Earth and miss the entirety of human history between observations.</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Are%20Human%20Beings%20a%20Special%20Animal%3F">Email Waleed</a> · <a href="read/investigations.html#5-04">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=5-05"><summary><span id="entries&amp;entry=5-05">The 4D Self</span></summary>
+<p>If you asked me what I thought about something at seventeen and I gave you an answer that contradicted what I'd written in my journal at seventeen, which of us would you believe?</p>
+<p>I'd probably side with the kid. There are a few things about him I'd love to explain to him though.</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20The%204D%20Self">Email Waleed</a> · <a href="read/investigations.html#5-05">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=5-06"><summary><span id="entries&amp;entry=5-06">Do You Have Free Will?</span></summary>
+<p>I can give you a fairly exhaustive account of the biological and circumstantial reasons somebody conducts themselves the way they do and be absolutely furious with them for having done something they knew better than to do.</p>
+<p>My contempt requires a degree of freedom my determinism denies them.</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Do%20You%20Have%20Free%20Will%3F">Email Waleed</a> · <a href="read/investigations.html#5-06">Link to entry</a></p>
+</details>
+<p class="plain-question" id="investigations&amp;entry=5-07"><span id="entries&amp;entry=5-07">What Recedes When You Become Absorbed?</span></p>
+<details id="investigations&amp;entry=5-10"><summary><span id="entries&amp;entry=5-10">A Universal Data Reserve</span></summary>
+<p>I'd love to ask a few million people what they thought would make them happy at 23 and ask those same people at 75 what did.</p>
+<p>How much would you have to know about me for my answers to those questions to be useful to you? At what point have I given you enough information to figure out who I am?</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20A%20Universal%20Data%20Reserve">Email Waleed</a> · <a href="read/investigations.html#5-10">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=5-11"><summary><span id="entries&amp;entry=5-11">How Should One Go About Selecting a Religion?</span></summary>
+<p>I've found the observation that I'd probably believe something entirely different had I been born elsewhere an excellent reason to investigate a belief and a fairly poor reason to conclude it's false.</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20How%20Should%20One%20Go%20About%20Selecting%20a%20Religion%3F">Email Waleed</a> · <a href="read/investigations.html#5-11">Link to entry</a></p>
+</details>
+<p class="plain-question" id="investigations&amp;entry=5-15"><span id="entries&amp;entry=5-15">Does Explaining Talent Diminish the Accomplishment?</span></p>
+<p class="plain-question" id="investigations&amp;entry=5-16"><span id="entries&amp;entry=5-16">What Would Justify Keeping an Animal?</span></p>
+<p class="plain-question" id="investigations&amp;entry=5-17"><span id="entries&amp;entry=5-17">Would the Same People Freely Choose to Work Together?</span></p>
+<p class="plain-question" id="investigations&amp;entry=5-21"><span id="entries&amp;entry=5-21">What Could a Coffee Shop Improve Every Quarter?</span></p>
+</details>
+<details class="plain-type" open style="order:6"><summary><h2>Critiques &amp; Reactions</h2></summary>
+<details id="investigations&amp;entry=7-14"><summary><span id="entries&amp;entry=7-14">Paul Atreides and Eren Yeager</span></summary>
+<p><em>Attack on Titan</em> is my favorite show. One of the privileges I'd have as a viewer watching it a second time is knowing what becomes of everybody. Give that privilege to somebody in the story and I start holding him responsible for things I was prepared to forgive him for the first time around.</p>
+<p>I'd put Paul and Eren side by side at the last point at which I think each could've done something else.</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Paul%20Atreides%20and%20Eren%20Yeager">Email Waleed</a> · <a href="read/investigations.html#7-14">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=7-21"><summary><span id="entries&amp;entry=7-21">The Tragedy of Anakin Skywalker</span></summary>
+<p>I think the Jedi bear some responsibility for the rise of Darth Vader.</p>
+<p>They could've freed his mom.</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20The%20Tragedy%20of%20Anakin%20Skywalker">Email Waleed</a> · <a href="read/investigations.html#7-21">Link to entry</a></p>
+</details>
+</details>
+</div><div><details class="plain-type" open style="order:1"><summary><h2>Answers &amp; Guides</h2></summary>
+<details id="investigations&amp;entry=2-23"><summary><span id="entries&amp;entry=2-23">How Do You Read Across Several Books at Once?</span></summary>
+<p>With nonfiction, I’m usually reading about something or seeking a specific piece of knowledge or perspective, so I tend to go through it much faster than fiction. It could be a technical problem, a market, a person or a question about human behavior. I’ll skim several books on the subject, read a few sections closely and mark others to come back to. By the time I do, I usually have better questions.</p>
+<p><a class="plink" href="read/libxndr-a-case-study.html">LIBXNDR</a></p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20How%20Do%20You%20Read%20Across%20Several%20Books%20at%20Once%3F">Email Waleed</a> · <a href="read/investigations.html#2-23">Link to entry</a></p>
+</details>
+<p class="plain-question" id="investigations&amp;entry=2-15"><span id="entries&amp;entry=2-15">How Would You Explain a Computer to Three Different People?</span></p>
+<details id="investigations&amp;entry=2-18"><summary><span id="entries&amp;entry=2-18">What Can You Actually Make With a 3D Printer?</span></summary>
+<p>Suppose I change the diameter of a rail. I'd like the dimensions of every part I've designed to fit around it to change accordingly. I'd also like the fit to take into account what my printer actually produced the last time I asked it for something of that diameter.</p>
+<p><a class="plink" href="read/current-and-future-project-experiments.html">Current and Future Project Experiments</a></p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20What%20Can%20You%20Actually%20Make%20With%20a%203D%20Printer%3F">Email Waleed</a> · <a href="read/investigations.html#2-18">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=2-03"><summary><span id="entries&amp;entry=2-03">How Do You Find a Sound Before You Know Its Name?</span></summary>
+<p>There are a few seconds in certain songs I could spend an entire evening listening to. Occasionally I'll entertain the prospect of recreating them and discover that I have several months' worth of things to learn.</p>
+<p><a class="plink" href="read/current-and-future-project-experiments.html">Current and Future Project Experiments</a></p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20How%20Do%20You%20Find%20a%20Sound%20Before%20You%20Know%20Its%20Name%3F">Email Waleed</a> · <a href="read/investigations.html#2-03">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=2-20"><summary><span id="entries&amp;entry=2-20">FC27 · How Do You Get to Division One?</span></summary>
+<p>My older cousin used to beat the shit out of me. I'd have him record clips of himself playing and send them to me. I eventually got better than him.</p>
+<p>When you're watching somebody dribble you're liable to miss how much room the other guy is happy to give him in a direction in which he's got nobody to pass to.</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20FC27%20%C2%B7%20How%20Do%20You%20Get%20to%20Division%20One%3F">Email Waleed</a> · <a href="read/investigations.html#2-20">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=2-21"><summary><span id="entries&amp;entry=2-21">How Do You Study a Wrestler Before You Face Them?</span></summary>
+<p>In wrestling I'd occasionally give someone an incentive to take an escape point because I liked the position it put me in to ankle pick them.</p>
+<p>There's a fair amount of overlap between being able to tell what somebody's going to do and being good at giving them a reason to do it.</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20How%20Do%20You%20Study%20a%20Wrestler%20Before%20You%20Face%20Them%3F">Email Waleed</a> · <a href="read/investigations.html#2-21">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=2-19"><summary><span id="entries&amp;entry=2-19">How Do You Keep a Minecraft World Going?</span></summary>
+<p>Keep a world going with your friends for a few years. I'm curious how much of what you end up building is transportation infrastructure so you can all live as far away from each other as you please and still see each other every day.</p>
+<p>I've built some exceptionally capable gaming computers considering how much of my gaming consists of playing Minecraft.</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20How%20Do%20You%20Keep%20a%20Minecraft%20World%20Going%3F">Email Waleed</a> · <a href="read/investigations.html#2-19">Link to entry</a></p>
+</details>
+</details>
+<details class="plain-type" open style="order:3"><summary><h2>Ideas &amp; Arguments</h2></summary>
+<details id="investigations&amp;entry=4-12"><summary><span id="entries&amp;entry=4-12">Things I Learned While Lost</span></summary>
+<p>There was a period of my life during which I'd spend hours explaining my circumstances to a language model only to get irritated when it'd ask me what I'd spend my time doing if nobody expected anything of me.</p>
+<p>I needed a successful startup. Preferably immediately.</p>
+<p>I was asking a lot of whatever project I chose to pursue at the time. Among other things I needed it to compensate for a fairly extensive list of things I felt had gone wrong in my life.</p>
+<p>In going through my journals from that period I recognized an awful lot of what I spend my days doing now. I don't know that I'd have considered any of it a satisfactory answer to the question.</p>
+<p>As a kid I'd get upset with how much better other people were at drawing eyes than I was. After a few people were kind enough to point it out to me I quit drawing. I've recently taken it up again. I spent a good portion of a day drawing monkeys and left one on a coworker's desk. I doubt I've ever gotten that kind of reception to a pull request.</p>
+<p>I have friends in circumstances under which I'd find it insulting to be told to take up drawing. I could've used somebody's help distinguishing what I needed to do something about that afternoon from what I was going to be upset about for a while regardless of how well the afternoon went.</p>
+<p>There was time to try a few things in the meantime.</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Things%20I%20Learned%20While%20Lost">Email Waleed</a> · <a href="read/investigations.html#4-12">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=4-03"><summary><span id="entries&amp;entry=4-03">Avoiding Something You Already Love</span></summary>
+<p>The more invested you become in the idea of being good at something, the more uncomfortable it becomes to actually be bad at it. You can spend hundreds of hours researching equipment, consuming educational content and planning your progression without engaging in the very activity you enjoy.</p>
+<p><a class="plink" href="read/true-work-is-play.html">True Work Is Play</a></p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Avoiding%20Something%20You%20Already%20Love">Email Waleed</a> · <a href="read/investigations.html#4-03">Link to entry</a></p>
+</details>
+<p class="plain-question" id="investigations&amp;entry=4-05"><span id="entries&amp;entry=4-05">Which Part of a Skill Travels?</span></p>
+<details id="investigations&amp;entry=4-27"><summary><span id="entries&amp;entry=4-27">Relationships Becoming Investments</span></summary>
+<p>I have a few friends I'd happily go into business with. I wonder how many of them I'd have made had I been looking for somebody to go into business with.</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Relationships%20Becoming%20Investments">Email Waleed</a> · <a href="read/investigations.html#4-27">Link to entry</a></p>
+</details>
+<p class="plain-question" id="investigations&amp;entry=who-gets-to-be-eccentric"><span id="entries&amp;entry=who-gets-to-be-eccentric">Who Gets to Be Eccentric?</span></p>
+<details id="investigations&amp;entry=4-35"><summary><span id="entries&amp;entry=4-35">Does Power Corrupt or Do Corrupt People Get Power Quicker?</span></summary>
+<p>What does somebody who's sincere about wanting to improve the circumstances of other people have to be willing to do to acquire enough power to do so? At which point in the process would somebody unwilling to make those concessions have stopped being a candidate?</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Does%20Power%20Corrupt%20or%20Do%20Corrupt%20People%20Get%20Power%20Quicker%3F">Email Waleed</a> · <a href="read/investigations.html#4-35">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=4-19"><summary><span id="entries&amp;entry=4-19">Poker Philosophy</span></summary>
+<p>If you took real money out of poker, how much of the game would you still be interested in?</p>
+<p><a class="plink" href="read/pokeraio-a-case-study.html">PokerAIO</a></p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Poker%20Philosophy">Email Waleed</a> · <a href="read/investigations.html#4-19">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=4-01"><summary><span id="entries&amp;entry=4-01">Think About the Tool Until You Think Through It</span></summary>
+<p>The tools you become literate in determine not only how you can express your ideas, but also the kinda ideas you can have in the first place.</p>
+<p><a class="plink" href="read/think-about-the-tool-until-you-think-through-it.html">Read the essay</a></p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Think%20About%20the%20Tool%20Until%20You%20Think%20Through%20It">Email Waleed</a> · <a href="read/investigations.html#4-01">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=4-02"><summary><span id="entries&amp;entry=4-02">True Work Is Play</span></summary>
+<p>It's incredibly difficult to compete with someone whose idea of a good time is something you have to exercise discipline to do.</p>
+<p><a class="plink" href="read/true-work-is-play.html">Read the essay</a></p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20True%20Work%20Is%20Play">Email Waleed</a> · <a href="read/investigations.html#4-02">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=4-06"><summary><span id="entries&amp;entry=4-06">Abstraction</span></summary>
+<p>When you drive a car, you don't have to understand the mechanics of an internal combustion engine. You press a pedal and the car accelerates. An enormous amount of engineering sits between your foot and the wheels, but you're afforded a relatively simple way of interacting with it. Much of that complexity has been abstracted away from you.</p>
+<p><a class="plink" href="read/abstraction.html">Read the essay</a></p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Abstraction">Email Waleed</a> · <a href="read/investigations.html#4-06">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=4-10"><summary><span id="entries&amp;entry=4-10">First Principles Thinking</span></summary>
+<p>If you lose your savings on a bad stock trade, wake up the next day and not at all feel that you got &quot;unlucky&quot;, and that while it hurts, you did it to yourself and there is a highly rational explanation as to why.</p>
+<p>Had you made a fortune on that same trade, would you have been equally capable of recognizing how stupid a decision you'd made?</p>
+<p><a class="plink" href="read/first-principles-thinkings-markets-startups-geneology-of-the.html">Read the essay</a></p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20First%20Principles%20Thinking">Email Waleed</a> · <a href="read/investigations.html#4-10">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=4-36"><summary><span id="entries&amp;entry=4-36">What Is True Innovation?</span></summary>
+<p>If you and I are arguing over which days of the week each of us gets to water his crops, there are a number of political arrangements we might arrive at. I'm interested in what somebody who knows a thing or two about irrigation has to say.</p>
+<p>One of my favorite things about technology is its ability to render entire political disagreements obsolete. It has a pretty good track record of introducing new ones as well. Who owns the pump?</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20What%20Is%20True%20Innovation%3F">Email Waleed</a> · <a href="read/investigations.html#4-36">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=4-39"><summary><span id="entries&amp;entry=4-39">Meaningful vs. Meaningless Startups</span></summary>
+<p>There's a difference between the conversation I have with someone who's spent years wishing a product existed and someone who's spent years looking for a company to start.</p>
+<p>I've been both of these people.</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Meaningful%20vs.%20Meaningless%20Startups">Email Waleed</a> · <a href="read/investigations.html#4-39">Link to entry</a></p>
+</details>
+<p class="plain-question" id="investigations&amp;entry=4-41"><span id="entries&amp;entry=4-41">Does a Good Product Sell Itself?</span></p>
+<details id="investigations&amp;entry=4-49"><summary><span id="entries&amp;entry=4-49">Ten Minutes</span></summary>
+<p>I have very little difficulty believing an artist when he tells me something I've enjoyed for years took him ten minutes to make. I'd love to see what he did with the other few thousand ten minutes.</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Ten%20Minutes">Email Waleed</a> · <a href="read/investigations.html#4-49">Link to entry</a></p>
+</details>
+<p class="plain-question" id="investigations&amp;entry=4-56"><span id="entries&amp;entry=4-56">What Makes an Unfamiliar Subject Worth Watching?</span></p>
+<details id="investigations&amp;entry=4-59"><summary><span id="entries&amp;entry=4-59">When an Experience Acquires a Vocabulary</span></summary>
+<p>If you had a say in how you were educated, the circumstances under which you worked and what you were held responsible for, what would you arrange differently? I suspect two friends with the same diagnosis could make a pretty good case for opposite arrangements.</p>
+<p>How much of what you just described could you arrange for yourself presently?</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20When%20an%20Experience%20Acquires%20a%20Vocabulary">Email Waleed</a> · <a href="read/investigations.html#4-59">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=4-44"><summary><span id="entries&amp;entry=4-44">What Did AI Do to Coding?</span></summary>
+<p>The cost of satisfying my curiosity about whether something can be done has gone down enough that I'll occasionally have two or three versions of it sitting in front of me before I've decided which one I want.</p>
+<p>Suppose they all work. Ask each to let a second person edit the same document. Disconnect one of them, let them both make changes and reconnect them. I'd be interested in which version you would've picked before seeing what each of them did with your writing.</p>
+<p>I'd give somebody learning to program today a much smaller version of the same problem.</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20What%20Did%20AI%20Do%20to%20Coding%3F">Email Waleed</a> · <a href="read/investigations.html#4-44">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=4-46"><summary><span id="entries&amp;entry=4-46">The Golden Age of Data</span></summary>
+<p>How accurately could I assess your ability to play poker given a record of every hand you've ever played?</p>
+<p>Developing player profiles for <a class="plink" href="read/pokeraio-a-case-study.html">PokerAIO</a>, I ran into the possibility of having an extraordinarily detailed account of a mistake you'd long since stopped making. The more frequently you'd made it, the more convincing my evidence would be.</p>
+<p>Suppose you stopped making it the day somebody pointed it out to you. How many hands would you have to play before my software gave you the same credit your friends did that evening?</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20The%20Golden%20Age%20of%20Data">Email Waleed</a> · <a href="read/investigations.html#4-46">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=4-37"><summary><span id="entries&amp;entry=4-37">The Socialist Question</span></summary>
+<p>An earlier title I had for this was <em>Yes, We Want Socialism.</em></p>
+<p>I think I was taking a few liberties with the word <em>we</em>.</p>
+<p>I think everybody ought to have food, shelter, healthcare and an education. I'm in favor of free trade, entrepreneurship and people making an extraordinary amount of money doing something exceptionally well. I'm no closer to knowing how much of that you agree with once you've told me you're a socialist too.</p>
+<p>Take universal childcare. Ask the parents what they're spending, ask somebody taking care of eight children how much of that money makes it to them and ask a ninth child's parents how long they've been on a waiting list.</p>
+<p>Suppose we agreed tomorrow to pay everybody's bill. Who's going to look after the ninth kid?</p>
+<p>Now I want to know what it'd cost to open another place, what we'd have to pay people to work there, who'd pay for it and who stands to lose enough money under the arrangement to take an interest in whether we ever get to vote on it.</p>
+<p>Suppose we managed to elect everybody we wanted to tomorrow. I'd like to know exactly what would still stand in our way.</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20The%20Socialist%20Question">Email Waleed</a> · <a href="read/investigations.html#4-37">Link to entry</a></p>
+</details>
+<p class="plain-question" id="investigations&amp;entry=what-could-overcome-nationalism"><span id="entries&amp;entry=what-could-overcome-nationalism">What Could Overcome Nationalism?</span></p>
+<details id="investigations&amp;entry=4-33"><summary><span id="entries&amp;entry=4-33">Places You Don’t See Darwinism</span></summary>
+<p>I think human beings have developed such elaborate means of conducting themselves that they often forget what they are.</p>
+<p><a class="plink" href="read/places-you-dont-see-darwinism.html">Read the essay</a></p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Places%20You%20Don%E2%80%99t%20See%20Darwinism">Email Waleed</a> · <a href="read/investigations.html#4-33">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=4-58"><summary><span id="entries&amp;entry=4-58">Jungian Reactions</span></summary>
+<p>Envy, for instance, can give away an ambition you haven't admitted to yourself. You can spend weeks trying to decide between two things and feel an overwhelming sense of relief the moment one of them falls through.</p>
+<p><a class="plink" href="read/human-beings-are-like-chemicals-reactions-jung.html">Read the essay</a></p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Jungian%20Reactions">Email Waleed</a> · <a href="read/investigations.html#4-58">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=4-51"><summary><span id="entries&amp;entry=4-51">Why Do Human Beings Like Music?</span></summary>
+<p>At a techno show recently I could tell you well in advance when the bass was going to come back in and what it'd sound like. I was pleased with myself for getting it right and considerably more pleased with the bass.</p>
+<p>I like Schopenhauer's account of music in part because I can sit here and describe to you how badly I wanted something, what it felt like to get it and how long it took me to start wanting something else, without either of us having to establish what the hell it was I wanted.</p>
+<p>There's also the matter of how I knew when the bass was coming back. How much of the pleasure could I share with somebody listening to techno for the first time? How much would they miss simply by sitting where they couldn't feel it?</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Why%20Do%20Human%20Beings%20Like%20Music%3F">Email Waleed</a> · <a href="read/investigations.html#4-51">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=4-63"><summary><span id="entries&amp;entry=4-63">We Will Live Forever. We Will Not Feel Forever.</span></summary>
+<p>There are people who've been dead for several hundred years whose opinions on something that happened this morning I'd love to have.</p>
+<p>In a few instances I'm familiar enough with their work to give you a pretty good idea of what they'd have to say. I'd give quite a bit to be surprised by their answer.</p>
+<p>One of the things I've considered for the version of this blog you'll be able to interact with after I die is allowing people to contribute their own accounts of having known me. I'd keep these separate from my own.</p>
+<p>A friend could tell you what became of something we'd started together. Somebody could explain the significance of a conversation I'd forgotten having. An idea I never got around to doing anything with could have a fairly extensive history by the time you encounter it.</p>
+<p>If you asked me in 2032 whether I was right about something in 2026, I could change my mind in the course of trying to convince you I was.</p>
+<p>A few hundred years from now you ought to be able to ask the same question and know which part of the answer I wrote, which part a friend contributed after I died and which part the software came up with that morning.</p>
+<p>You could eventually have access to an account of my life more comprehensive than any I'll ever be acquainted with. I've never been sold on having to be conscious for eternity to enjoy it.</p>
+<p>I opened this blog with <a class="plink" href="read/human-beings-are-like-chemicals-reactions-jung.html">an observation of Jung's</a> concerning the meeting of two personalities. If there's a reaction, both are transformed.</p>
+<p>It's possible that a conversation with a representation of me could change your understanding of something. It's also possible that what you had to say would change its understanding of something.</p>
+<p>I'm curious whether you'd have changed mine.</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20We%20Will%20Live%20Forever.%20We%20Will%20Not%20Feel%20Forever.">Email Waleed</a> · <a href="read/investigations.html#4-63">Link to entry</a></p>
+</details>
+</details>
+<details class="plain-type" open style="order:5"><summary><h2>Experiments &amp; Discoveries</h2></summary>
+<details id="investigations&amp;entry=6-03"><summary><span id="entries&amp;entry=6-03">Modular vs. Digital Techno</span></summary>
+<p>I spend a fair amount of time at shows watching people's hands. I want to hear the same person make a set with a modular rig and in a digital audio workstation, then have them show me what they were doing during the thirty seconds in which I was certain nothing had changed.</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Modular%20vs.%20Digital%20Techno">Email Waleed</a> · <a href="read/investigations.html#6-03">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=6-04"><summary><span id="entries&amp;entry=6-04">An Education by Ear</span></summary>
+<p>Suppose I spent a month trying to recreate a different passage of music every evening and another month making variations on a single passage. I'd be interested in which month yielded more music I liked. I'd be even more interested in sitting down on the first of the following month with a piece I'd never heard and seeing what I knew to do with it.</p>
+<p><a class="plink" href="read/current-and-future-project-experiments.html">Current and Future Project Experiments</a></p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20An%20Education%20by%20Ear">Email Waleed</a> · <a href="read/investigations.html#6-04">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=6-12"><summary><span id="entries&amp;entry=6-12">Local Models and Compute</span></summary>
+<p>I've built three PCs, experimented with local inference, rented GPUs and made little handheld computers for people. My current desktop has a Ryzen 9 7950X, an RTX 4080 Super and 64 GB of G.Skill DDR5 in a Corsair 5000D Airflow. I'd quite like to spend some time around the people who make the components I know how to assemble.</p>
+<p><a class="plink" href="read/current-and-future-project-experiments.html">Current and Future Project Experiments</a></p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Local%20Models%20and%20Compute">Email Waleed</a> · <a href="read/investigations.html#6-12">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=6-13"><summary><span id="entries&amp;entry=6-13">What a Civilization Remembers</span></summary>
+<p>I'd want to encounter a creature in one period of history, acquaint myself with the circumstances under which it lived and subsequently encounter a rather flattering and historically inaccurate representation of it in the religious art of a civilization a thousand years later.</p>
+<p><a class="plink" href="read/current-and-future-project-experiments.html">Current and Future Project Experiments</a></p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20What%20a%20Civilization%20Remembers">Email Waleed</a> · <a href="read/investigations.html#6-13">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=6-16"><summary><span id="entries&amp;entry=6-16">Conway’s Law and AI Agents</span></summary>
+<p>I've experimented with different forms of government amongst the agents working on <a class="plink" href="read/warb-a-case-study.html">Warb</a>. One of the more successful arrangements involved a pharaoh.</p>
+<p>Give several groups the same application to develop. In one, every decision goes through one agent. In another, agents can speak directly to one another. Give the resulting code to an engineer who wasn't there. Can they tell me how the agents that wrote it were allowed to communicate?</p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Conway%E2%80%99s%20Law%20and%20AI%20Agents">Email Waleed</a> · <a href="read/investigations.html#6-16">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=6-21"><summary><span id="entries&amp;entry=6-21">Software for One Person or a Small Community</span></summary>
+<p>I'd love to spend a day with somebody who's been doing something for years, make them a tool, see how they use it and subsequently make it better. There are things I'd learn through doing this with a hundred different people that I wouldn't learn through making a single application for a hundred thousand.</p>
+<p><a class="plink" href="read/current-and-future-project-experiments.html">Current and Future Project Experiments</a></p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Software%20for%20One%20Person%20or%20a%20Small%20Community">Email Waleed</a> · <a href="read/investigations.html#6-21">Link to entry</a></p>
+</details>
+<details id="investigations&amp;entry=6-22"><summary><span id="entries&amp;entry=6-22">Poker Bots as Research</span></summary>
+<p>The same engine that runs the multiplayer game can be used to simulate hands, test strategies and evaluate poker bots against one another.</p>
+<p><a class="plink" href="read/pokeraio-a-case-study.html">PokerAIO</a></p>
+<p class="k"><a href="mailto:waleedraza1211@gmail.com?subject=Entries%20%C2%B7%20Poker%20Bots%20as%20Research">Email Waleed</a> · <a href="read/investigations.html#6-22">Link to entry</a></p>
+</details>
+</details>
+</div></div>
+<p class="k"><a href="read/investigations.html">Open the Entries page</a></p>
+</details></section>
 </div></div><!--plain:end--></main>
 <script>window.BLAWG_PLAIN = document.getElementById('view').innerHTML;</script>
 <footer><a href="../">waleedaraza</a> · blawg <a class="ed" href="#edit" title="Edit (needs the owner's key)" aria-label="Edit">✎</a></footer>
@@ -423,7 +674,11 @@ window.BLAWG_START = function (D, RAW) {
   var SITE = (RAW && RAW[4]) || {};
   /* every piece and group in the files, shown or not: a link to a piece that is not out yet still shows, and says so */
   var RP = {}, RG = {}; ((RAW && RAW[1]) || []).forEach(function (p) { RP[p.id] = p; }); ((RAW && RAW[0]) || []).forEach(function (g) { RG[g.id] = g; });
-  var SEC = (RAW && RAW[5] && RAW[5].intros) || {}, ADM = !!(window.BlawgAdmin && window.BlawgAdmin.on);
+  var ADM = !!(window.BlawgAdmin && window.BlawgAdmin.on);
+  /* Map coordinates keep their original indices. Reading order is independent of map groups. */
+  var core = P.map(function (p, i) { return i; }).sort(function (a, b) {
+    return (P[a].coreOrder || Infinity) - (P[b].coreOrder || Infinity) || P[a].sourceOrder - P[b].sourceOrder;
+  });
   var MDO = { piece: function (id) { return PI[id] != null ? pref(PI[id]) : null; }, ghost: function (id) { return !!RP[id]; }, flag: ADM };
   function getMd(id) { return window.BlawgFetch ? window.BlawgFetch('pieces/' + id + '.md') : fetch('pieces/' + encodeURIComponent(id) + '.md', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }); }
   function unpeek() { var o = $('peek'); if (o) o.remove(); }
@@ -432,46 +687,87 @@ window.BLAWG_START = function (D, RAW) {
     document.body.appendChild(h('div', { id: 'peek', role: 'status' }, [h('small', { text: 'Not written yet' + (open ? ' · ' + g.name : '') }), open ? h('b', { text: p.title }) : h('b', { text: 'A piece that is not out yet.' }), open && p.desc ? h('p', { text: p.desc }) : null,
       ADM ? h('a', { href: '#e=' + p.id, text: '✎ Write it' }) : null, x])); });
   function introEl() { if (!SITE.intro || !BMD) return null; var e = h('div', { class: 'body intro' }); e.innerHTML = BMD.render(SITE.intro, MDO); return e; }
-  if (!G.length) { $('mapbtn').style.display = 'none'; $('menubtn').style.display = 'none'; }
-
+  if (!G.length) $('mapbtn').style.display = 'none';
   /* your trail: pieces you have opened glow on the map (kept on this device only) */
   var READ = {}; try { (JSON.parse(store.get('blawg-read') || '[]') || []).forEach(function (id) { READ[id] = 1; }); } catch (e) {}
   function markRead(i) { if (READ[P[i].id]) return; READ[P[i].id] = 1; store.set('blawg-read', JSON.stringify(Object.keys(READ))); }
 
   /* ── menu ── */
-  var OPEN = null, Q = '';
+  var Q = '';
   function menuOn(on) { $('menu').classList.toggle('on', on); $('scrim').classList.toggle('on', on); $('menubtn').setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) { renderMenu(); var c = $('mlist').querySelector('.cur'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'center' }); } }
   $('menubtn').onclick = function () { menuOn(!$('menu').classList.contains('on')); };
   $('mclose').onclick = $('scrim').onclick = function () { menuOn(false); };
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') menuOn(false); });
   $('q').addEventListener('input', function () { Q = this.value.trim().toLowerCase(); renderMenu(); });
-  function renderMenu() { var L = $('mlist'), cur = ROUTE.p; L.textContent = '';
-    if (Q) { var hits = P.filter(function (p) { return (p.title + ' ' + p.desc).toLowerCase().indexOf(Q) >= 0; });
-      if (!hits.length) L.appendChild(h('p', { class: 'slot', text: 'Nothing matches “' + Q + '”.', style: 'margin:12px 16px' }));
-      hits.forEach(function (p) { L.appendChild(h('div', { class: 'mhit' }, [h('a', { href: pref(PI[p.id]), class: PI[p.id] === cur ? 'cur' : null }, [p.title, h('small', { text: GI[p.group].name })])])); }); return; }
-    if (OPEN == null && cur != null) OPEN = P[cur].group;
-    G.forEach(function (g) { var w = h('div', { class: 'mg' + (OPEN === g.id ? ' open' : ''), style: '--acc:' + g.acc }), ids = inGroup(g.id);
-      var b = h('button', { type: 'button', 'aria-expanded': OPEN === g.id ? 'true' : 'false' }, [h('span', { class: 'no', text: pad2(g.order) }), h('span', { class: 'nm', text: g.name }), h('span', { class: 'ct', text: String(ids.length) }), h('i', { text: '›' })]);
-      b.onclick = function () { OPEN = OPEN === g.id ? null : g.id; renderMenu(); }; w.appendChild(b);
-      var ul = h('ul'); ids.forEach(function (i) { ul.appendChild(h('li', null, [h('a', { href: pref(i), class: i === cur ? 'cur' : null }, [P[i].title, READ[P[i].id] ? h('span', { class: 'rd', title: 'you have read this' }) : null])])); }); w.appendChild(ul); L.appendChild(w); }); }
+  function renderMenu() {
+    var list = $('mlist'), found = false;
+    list.textContent = '';
+    list.appendChild(h('div', { class: 'menu-views' }, [
+      h('a', { href: '#collections', text: 'Core Collections' }),
+      h('a', { href: '#entries', text: 'Entries' }),
+      h('a', { class:'menu-portfolio', href: '../', text:'Portfolio' })
+    ]));
+    core.forEach(function (i) {
+      var p = P[i];
+      if (Q && [p.title, p.desc, p.tags.join(' ')].join(' ').toLowerCase().indexOf(Q) === -1) return;
+      found = true;
+      list.appendChild(h('div', { class: 'mhit' }, [
+        h('a', { href: pref(i), class: i === ROUTE.p ? 'cur' : null }, [
+          p.title, READ[p.id] ? h('span', { class: 'rd', title: 'You have read this' }) : null
+        ])
+      ]));
+    });
+    if (!found) list.appendChild(h('p', { class: 'slot', text: 'No pieces found.', style: 'margin:12px 16px' }));
+  }
   $('mlist').addEventListener('click', function (e) { if (e.target.closest('a')) menuOn(false); });
 
   /* ── the TV: each piece is a short silent video (media/<piece>/loop.mp4) over its first frame (poster.jpg).
      One video at a time; it is let go of when you move on, and paused while it is off screen. Nothing is drawn live. ── */
-  var MEDIA = (RAW && RAW[6]) || {};
+  var MEDIA = (RAW && RAW[6]) || {}, artwork = Object.create(null);
+  ((RAW && RAW[3] && RAW[3].library) || []).forEach(function (art) { artwork[art.id] = art; });
+  function passage(name, fallback) {
+    var copy = SITE[name] == null ? fallback : SITE[name];
+    if (!copy || !BMD) return null;
+    var p = h('div', { class: 'body ' + name });
+    p.innerHTML = BMD.render(copy, MDO);
+    return p;
+  }
   var GAL = (RAW && RAW[3] && RAW[3].gallery && RAW[3].gallery.length ? RAW[3].gallery : Object.keys(MEDIA)).filter(function (k) { return MEDIA[k]; });
   var ARTUSE = {}; P.forEach(function (p, i) { if (p.art) (ARTUSE[p.art] = ARTUSE[p.art] || []).push(i); });
   var LIVE = null, STILL = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   function stopArt() { var L0 = LIVE; LIVE = null; if (!L0) return; if (L0.io) { try { L0.io.disconnect(); } catch (e) {} }
     if (L0.v) { try { L0.v.pause(); L0.v.removeAttribute('src'); L0.v.load(); } catch (e) {} if (L0.v.parentNode) L0.v.parentNode.removeChild(L0.v); } }
   /* the TV in a window view: the same art over the whole page, with the arrows; ✕ or Esc closes it and the page's TV carries on from the same piece */
-  function tvWindow(keys, at, done) { var t = tv(keys, at, true, true), x = h('button', { class: 'x', type: 'button', 'aria-label': 'Close the window view', text: '✕' }), ov = h('div', { id: 'tvwin', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Art, window view' }, [x, h('div', { class: 'tvw' }, [t])]);
-    function close() { document.removeEventListener('keydown', key); stopArt(); ov.remove(); document.documentElement.style.overflow = ''; done(t.at()); }
-    function key(e) { if (e.key === 'Escape') close(); }
-    x.onclick = close; ov.addEventListener('click', function (e) { if (e.target === ov) close(); }); document.addEventListener('keydown', key);
-    document.documentElement.style.overflow = 'hidden'; document.body.appendChild(ov); x.focus(); }
+  function tvWindow(keys, at, done) {
+    var t = tv(keys, at, true, true);
+    var x = h('button', { class: 'x', type: 'button', 'aria-label': 'Close the window view', text: '×' });
+    var about = passage('tvIntro', 'These animations are drawn with text. Each frame is a grid of characters, recorded here so you can watch it on any screen.');
+    var ov = h('div', { id: 'tvwin', role:'dialog', 'aria-modal':'true', 'aria-label':'Art, window view' }, [x, h('div',{class:'tvw'},[t,about])]);
+    var focused = document.activeElement;
+    function close() {
+      document.removeEventListener('keydown', key); stopArt(); ov.remove();
+      document.documentElement.style.overflow = ''; done(t.at());
+      if (focused && focused.isConnected) focused.focus({ preventScroll:true });
+    }
+    function key(e) {
+      if (e.key === 'Escape') close();
+      else if (e.key === 'Tab') {
+        var focusable = ov.querySelectorAll('button, a[href], [tabindex="0"]'), last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === x) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); x.focus(); }
+      } else if (e.target === x && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        var btn = t.querySelector(e.key === 'ArrowLeft' ? '.arr.l' : '.arr.r');
+        if (btn) btn.click();
+      }
+    }
+    x.onclick = close;
+    ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('a[href^="#"]')) close(); });
+    document.addEventListener('keydown', key);
+    document.documentElement.style.overflow = 'hidden'; document.body.appendChild(ov); x.focus();
+  }
   function tv(keys, startAt, withCaption, inWin) {
     var box = h('div', { class: 'tv' }), scr = h('div', { class: 'screen' }), cap = h('div', { class: 'tvcap' }), at = startAt || 0; box.appendChild(scr);
+    var caption = h('div', { class:'body art-caption', 'aria-live':'polite' });
     function show() { stopArt(); scr.textContent = ''; var key = keys[at], m = MEDIA[key];
       if (!m) { scr.appendChild(h('div', { class: 'none', text: 'NO ART YET' })); return; }
       /* the screen takes the piece's shape, between 21:9 and 16:10; the picture sits whole inside it */
@@ -493,7 +789,12 @@ window.BLAWG_START = function (D, RAW) {
       if (STILL) ask('Play', '▶');
       else if (window.IntersectionObserver) { try { me.io = new IntersectionObserver(function (en) { if (LIVE !== me) return; var on = en[en.length - 1].isIntersecting; if (on) { if (!v || !v.ended) go(); } else if (v) { try { v.pause(); } catch (e) {} } }, { threshold: .15 }); me.io.observe(scr); } catch (e) { go(); } }
       else go();
-      if (withCaption) { cap.textContent = ''; var used = ARTUSE[key] || []; cap.appendChild(h('b', { text: m.title || '' }));
+      if (withCaption) {
+        var art = artwork[key] || {};
+        caption.hidden = !(art.caption && BMD);
+        caption.innerHTML = caption.hidden ? '' : BMD.render(art.caption, MDO);
+        cap.textContent = ''; var used = ARTUSE[key] || [];
+        cap.appendChild(h('b', { text: art.name || m.title || '' }));
         if (used.length) cap.appendChild(h('span', null, ['from ', h('a', { href: pref(used[0]), text: P[used[0]].title })]));
         if (keys.length > 1) cap.appendChild(h('span', { class: 'n', text: (at + 1) + ' / ' + keys.length + ' · swipe or use the arrows' })); } }
     if (keys.length > 1) { var l = h('button', { class: 'arr l', type: 'button', 'aria-label': 'Previous art', text: '‹' }), r = h('button', { class: 'arr r', type: 'button', 'aria-label': 'Next art', text: '›' });
@@ -503,7 +804,8 @@ window.BLAWG_START = function (D, RAW) {
       box.addEventListener('pointercancel', function () { x0 = null; });
       box.addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft') l.onclick(); if (e.key === 'ArrowRight') r.onclick(); }); box.tabIndex = 0; }
     if (!inWin && keys.length) { var ex = h('button', { class: 'exp', type: 'button', 'aria-label': 'Open the art in a window view', title: 'Window view', text: '⤢' }); ex.onclick = function () { stopArt(); scr.textContent = ''; tvWindow(keys, at, function (n) { at = n; show(); }); }; box.appendChild(ex); }
-    var wrap = h('div', null, [box, withCaption ? cap : null]); wrap.at = function () { return at; }; setTimeout(show, 0); return wrap; }
+    /* Reserve the artwork's exact height and caption before restoring a reading position. */
+    var wrap = h('div', null, [box, withCaption ? cap : null, withCaption ? caption : null]); wrap.at = function () { return at; }; show(); return wrap; }
 
   /* ── the map: all 12 groups as a still picture; your trail and the open piece lit ── */
   var ND = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]], L = 88, T = L - 9;
@@ -513,8 +815,8 @@ window.BLAWG_START = function (D, RAW) {
   var MAPS = {};
   function mapLayout(narrow) { var k = narrow ? 'left' : 'top'; if (!MAPS[k]) MAPS[k] = window.BlawgLayout(RAW[0], RAW[1], RAW[2], RAW[3], k); return MAPS[k]; }
   /* the map is its own page (#map): app/map.js draws it and opens the picked piece under it */
-  function curPiece() { return ROUTE.p != null ? ROUTE.p : (HOME && HOME.sel != null && !HOME.auto ? HOME.sel : null); }
-  function readHere(i) { return '#g=' + encodeURIComponent(P[i].group) + '&s=' + encodeURIComponent(P[i].id); }
+  function curPiece() { return ROUTE.p != null ? ROUTE.p : HOME && HOME.core ? HOME.sel : null; }
+  function readHere(i) { return '#collections&s=' + encodeURIComponent(P[i].id); }
   function mapRef(i) { return '#map' + (i != null ? '&s=' + encodeURIComponent(P[i].id) : ''); }
   function gotoMap(i) { location.hash = mapRef(typeof i === 'number' ? i : curPiece()); }
   var MAPPG = null;
@@ -532,92 +834,327 @@ window.BLAWG_START = function (D, RAW) {
   /* ── pages ── */
   var ROUTE = {};
   function parse() { var m = {}; (location.hash || '').replace(/^#/, '').split('&').forEach(function (kv) { var a = kv.split('='); if (a[0]) m[a[0]] = decodeURIComponent(a[1] || ''); }); return m; }
-  function emptyHome(V) { var w = h('div', { class: 'wrap' });
-    w.appendChild(h('div', { class: 'eyebrow', text: 'Waleed Raza · essays' })); w.appendChild(h('h1', { text: 'Blawg' }));
-    var intro = introEl(); if (intro) w.appendChild(intro);
-    w.appendChild(h('p', { class: 'slot', text: 'Nothing published yet.' })); V.appendChild(w); window.scrollTo(0, 0); }
-  function render() { var m = parse(), V = $('view'), isMap = m.map != null; unpeek();
-    if ((m.e != null || m.edit != null) && !window.BlawgAdmin) { location.reload(); return; }   /* the edit code is fetched on a load that asks for it */
-    if ((m.e != null || m.edit != null) && window.BlawgAdmin) { if (MAPPG) { MAPPG.destroy(); MAPPG = null; } stopArt(); V.textContent = ''; ROUTE = {}; HOME = null; window.BlawgAdmin.page(V, m, { h: h, BMD: BMD, RAW: RAW }); return; }
-    if (!G.length) { stopArt(); V.textContent = ''; ROUTE = {}; HOME = null; emptyHome(V); return; }
+  var HOME = null, lastHome;
+  function render() {
+    var m = parse(), V = $('view'), isMap = m.map != null && G.length > 0;
+    unpeek();
+    if ((m.e != null || m.edit != null) && !window.BlawgAdmin) { location.reload(); return; }
     if (isMap && MAPPG && V.contains(MAPPG.root)) { MAPPG.pick(PI[m.s] != null ? PI[m.s] : null, true); return; }
     if (MAPPG) { MAPPG.destroy(); MAPPG = null; }
-    var isHome = !isMap && !(m.p != null && PI[m.p] != null) && !(m.c != null && B.some(function (b) { return b.id === m.c; }));
-    if (isHome && HOME && V.contains(HOME.root)) { var gi = GI[m.g] ? m.g : null; if (gi !== TAB) setTab(gi, true); var si = PI[m.s]; if (si != null && P[si].group === gi) select(si, true); return; }
+    if (HOME) HOME.leave();
     stopArt(); V.textContent = ''; ROUTE = {}; HOME = null;
-    if (isMap) mapPage(V, m.s);
+    if (m.e != null || m.edit != null) window.BlawgAdmin.page(V, m, { h: h, BMD: BMD, RAW: RAW });
+    else if (isMap) mapPage(V, m.s);
     else if (m.p != null && PI[m.p] != null) { ROUTE.p = PI[m.p]; essay(V, ROUTE.p); }
-    else if (!isHome) linkView(V, B.findIndex(function (b) { return b.id === m.c; }));
-    else home(V, m.g, m.s);
-    if ($('menu').classList.contains('on')) renderMenu(); }
-  function prow(i) { var p = P[i], n = linksOf(i).length;
-    var b = h('button', { class: 'prow' + (READ[p.id] ? ' rd' : '') + (p.img ? ' pic' : ''), type: 'button', 'aria-expanded': 'false' }, [p.img ? h('img', { class: 'th', src: p.img, alt: '', loading: 'lazy' }) : null, h('b', { text: p.title }), p.desc ? h('small', { text: p.desc }) : null,
-      (n || p.art) ? h('span', { class: 'm' }, [n ? h('span', { class: 'ln', text: '⇄ ' + n }) : null, p.art ? h('span', { class: 'ar', text: 'art' }) : null]) : null]);
-    b.pi = i; b.onclick = function () { if (HOME.sel === i && HOME.inline) { select(null, false); return; } select(i, false); }; return b; }
-  var HOME = null, TAB = null;   /* TAB: the picked section's id, or null for Home */
-  function plural(n) { return n + ' piece' + (n === 1 ? '' : 's'); }
-  function mdEl(md, cls) { var e = h('div', { class: 'body intro' + (cls || '') }); e.innerHTML = BMD ? BMD.render(md, MDO) : ''; return e; }
+    else if (m.c != null && B.some(function (b) { return b.id === m.c; })) linkView(V, B.findIndex(function (b) { return b.id === m.c; }));
+    else home(V, m);
+    if ($('menu').classList.contains('on')) renderMenu();
+  }
+
   function editLink(t, label) { return ADM ? h('a', { class: 'go2 adm', href: '#e=' + t, text: '✎ ' + label }) : null; }
-  /* the words beside the TV change with the picked button: Home shows the blog's intro, a section shows its own intro and its pieces */
-  function setTab(gid, scroll) { if (!HOME) return; if (!GI[gid]) gid = null; TAB = gid; var T = HOME.text, pane = HOME.pane;
-    HOME.tabs.forEach(function (t) { var on = t.gid === gid; t.classList.toggle('on', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); t.tabIndex = on ? 0 : -1; });
-    if (pane.parentNode) pane.parentNode.removeChild(pane); T.textContent = ''; HOME.rows = {}; HOME.sel = null;
-    if (!gid) {
-      if (SITE.intro) { var it = mdEl(SITE.intro); T.appendChild(it);
-        /* on a phone a long intro shows its start, with a button for the rest, so it never pushes everything off the page */
-        if (window.innerWidth < 860 && it.scrollHeight > 520) { it.classList.add('clamp'); var mb = h('button', { class: 'more', type: 'button', 'aria-expanded': 'false', text: 'Read the rest ↓' }); mb.onclick = function () { it.classList.remove('clamp'); mb.remove(); }; T.appendChild(mb); } }
-      else if (ADM) T.appendChild(h('p', { class: 'slot', text: 'No blog intro yet.' }));
-      var el = editLink('@site', 'Edit this intro'); if (el) T.appendChild(el);
-    } else { var g = GI[gid], ids = inGroup(gid);
-      T.appendChild(h('div', { class: 'ghead' }, [h('h2', { text: g.name }), h('em', { text: plural(ids.length) })]));
-      if (SEC[gid]) T.appendChild(mdEl(SEC[gid])); else if (ADM) T.appendChild(h('p', { class: 'slot', text: 'This section has no intro yet.' }));
-      var e2 = editLink('@g:' + gid, SEC[gid] ? 'Edit this intro' : 'Write this intro'); if (e2) T.appendChild(e2);
-      var list = h('div', { class: 'plist', role: 'tabpanel' }); HOME.list = list;
-      if (ids.length) T.appendChild(h('div', { class: 'plbl', text: ids.length === 1 ? 'The piece in this section' : 'The ' + ids.length + ' pieces in this section' }));
-      ids.forEach(function (i) { var r = prow(i); HOME.rows[i] = r; list.appendChild(r); });
-      if (!ids.length) list.appendChild(h('p', { class: 'slot', text: 'Nothing out in this section yet.' }));
-      T.appendChild(list);
-      if (window.BlawgAdmin && ADM) window.BlawgAdmin.sectionExtras(T, gid, { h: h, RAW: RAW }); }
-    if (scroll) { var r = T.getBoundingClientRect(); if (r.top > window.innerHeight * .62 || r.top < 60) window.scrollBy({ top: r.top - window.innerHeight * .42, behavior: 'smooth' }); } }
-  /* open piece i under its own row */
-  function select(i, scroll, quiet) { if (!HOME) return; var pane = HOME.pane; HOME.sel = i; HOME.auto = !!quiet; HOME.inline = true;
-    for (var k in HOME.rows) { var on = +k === i; HOME.rows[k].classList.toggle('on', on); HOME.rows[k].setAttribute('aria-expanded', on ? 'true' : 'false'); }
-    pane.textContent = ''; if (pane.parentNode) pane.parentNode.removeChild(pane);
-    if (!quiet) { try { history.replaceState(null, '', '#g=' + encodeURIComponent(TAB) + (i != null ? '&s=' + encodeURIComponent(P[i].id) : '')); } catch (e) {} }
-    if (i == null || !HOME.rows[i]) return;
-    var p = P[i], g = GI[p.group], ids = inGroup(p.group), at = ids.indexOf(i);
-    var pv = h('button', { class: 'st', type: 'button', 'aria-label': 'Previous piece', text: '‹' }), nx = h('button', { class: 'st', type: 'button', 'aria-label': 'Next piece', text: '›' });
-    pv.onclick = function () { select(ids[(at - 1 + ids.length) % ids.length], true); }; nx.onclick = function () { select(ids[(at + 1) % ids.length], true); };
-    pane.appendChild(h('div', { class: 'pt' }, [h('span', { text: pad2(g.order) + ' · ' + (at + 1) + ' of ' + ids.length }), h('span', { class: 'sp' }), ids.length > 1 ? pv : null, ids.length > 1 ? nx : null]));
-    var ls = linksOf(i); if (ls.length) { var ch = h('div', { class: 'chips' }); ls.forEach(function (j) { ch.appendChild(h('a', { class: 'chip', href: cref(j), text: '⇄ ' + P[other(j, i)].title })); }); pane.appendChild(ch); }
-    if (p.img) pane.appendChild(h('img', { src: p.img, alt: '', loading: 'lazy' }));
-    var pb = h('div', { class: 'pb body' }); pane.appendChild(pb);
-    if (p.body && BMD) { pb.appendChild(h('p', { class: 'slot', text: 'Loading…' }));
-      getMd(p.id).then(function (md) { if (HOME && HOME.sel === i) pb.innerHTML = BMD.render(md, MDO); }).catch(function () { pb.textContent = ''; pb.appendChild(h('p', { class: 'slot', text: 'This piece could not load. Try again in a moment.' })); }); }
-    else { pb.style.maxHeight = 'none'; pb.style.webkitMaskImage = pb.style.maskImage = 'none'; pb.appendChild(h('p', { class: 'slot', text: 'Not written yet.' })); }
-    var mb = h('button', { class: 'go2', type: 'button', text: '⬡ On the map' }); mb.onclick = function () { gotoMap(i); };
-    pane.appendChild(h('div', { class: 'acts' }, [h('a', { class: 'go', href: pref(i), text: '⤢ Read the full essay' }), mb, editLink(p.id, 'Edit')]));
-    var row = HOME.rows[i]; row.parentNode.insertBefore(pane, row.nextSibling);
-    if (!quiet) { markRead(i); HOME.rows[i].classList.add('rd'); }
-    if (scroll) { var r = row.getBoundingClientRect(); if (r.top < 70 || r.top > window.innerHeight - 160) row.scrollIntoView({ block: 'start' }); } }
-  function home(V, gid, sid) {
-    var root = h('div', { class: 'wide hpage' }), hero = h('div', { class: 'hero' }), left = h('div', { class: 'hleft' }), text = h('div', { class: 'htext', 'aria-live': 'polite' });
-    root.appendChild(h('div', { class: 'eyebrow', text: 'Waleed Raza · essays' })); root.appendChild(h('h1', { text: 'Blawg' }));
-    var t = tv(GAL, 0, true); left.appendChild(t);
-    left.appendChild(h('div', { class: 'navl' }, [h('span', { text: 'Pick a section' }), h('em', { text: plural(P.length) + ' in ' + G.length + ' section' + (G.length === 1 ? '' : 's') })]));
-    var nav = h('div', { class: 'snav', role: 'tablist', 'aria-label': 'Sections' }), list = [];
-    function btn(gid2, cls, style, kids, title) { var b = h('button', { class: 'sb' + cls, type: 'button', role: 'tab', style: style, title: title }, kids); b.gid = gid2;
-      b.onclick = function () { setTab(gid2, true); try { history.replaceState(null, '', gid2 ? '#g=' + encodeURIComponent(gid2) : location.pathname + location.search); } catch (e) {} }; list.push(b); nav.appendChild(b); }
-    btn(null, ' hm', null, [h('i', { text: '⌂' }), h('span', { text: 'Home' }), h('em', { text: 'start here' }), h('u', { text: '›' })], 'Home');
-    G.forEach(function (g) { btn(g.id, '', '--acc:' + g.acc, [h('i', { text: pad2(g.order) }), h('span', { text: g.name }), h('em', { text: plural(inGroup(g.id).length) }), h('u', { text: '›' })], g.name); });
-    nav.addEventListener('keydown', function (e) { var k = list.indexOf(document.activeElement); if (k < 0) return; var n = (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? k + 1 : (e.key === 'ArrowLeft' || e.key === 'ArrowUp') ? k - 1 : -9; if (n === -9) return; n = (n + list.length) % list.length; list[n].focus(); list[n].click(); e.preventDefault(); });
-    left.appendChild(nav); hero.appendChild(left); hero.appendChild(text); root.appendChild(hero);
-    var sm = h('button', { class: 'seemap', type: 'button' }, [h('b', { text: '⬡' }), 'See how the pieces connect on the map']); sm.onclick = function () { gotoMap(); }; root.appendChild(h('div', { class: 'hfoot' }, [sm]));
-    V.appendChild(root);
-    HOME = { root: root, tabs: list, text: text, head: text, list: null, pane: h('section', { class: 'pane', 'aria-live': 'polite' }), rows: {}, sel: null };
-    var g0 = GI[gid] ? gid : null; setTab(g0, false); var si = PI[sid];
-    if (si != null && g0 && P[si].group === g0) { select(si, false, true); HOME.auto = false; HOME.rows[si].scrollIntoView({ block: 'start' }); }
-    else if (g0 && window.innerWidth < 860) text.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0); }
+
+  /* Derive the excerpt from the rendered intro so its links and typography stay intact. */
+  function hiPreview(full) {
+    var preview = full.cloneNode(false), p = full.querySelector(':scope > p');
+    if (!p) return full;
+    for (var node = full.firstElementChild; node && node !== p; node = node.nextElementSibling) {
+      preview.appendChild(node.cloneNode(true));
+    }
+    var cut = p.textContent.slice(0, 192).replace(/\s+\S*$/, '').replace(/[,;:]$/, '').length;
+    if (p.textContent.length <= 192 || !cut) {
+      if (!p.nextElementSibling) return full;
+      preview.appendChild(p.cloneNode(true));
+    } else {
+      var walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), text;
+      while ((text = walker.nextNode()) && cut > text.length) cut -= text.length;
+      var range = document.createRange(), excerpt = h('p');
+      range.setStart(p, 0); range.setEnd(text, cut);
+      excerpt.appendChild(range.cloneContents()); excerpt.appendChild(document.createTextNode('…'));
+      preview.appendChild(excerpt);
+    }
+    return preview;
+  }
+  function hi(hero, saved, remember) {
+    var text = h('div', { class: 'htext' }), full = introEl();
+    if (full) {
+      var short = hiPreview(full), copy = h('div', { id: 'hi-copy' });
+      var toggle = h('button', { class: 'hi-toggle', type: 'button', 'aria-controls': 'hi-copy' });
+      function display() {
+        copy.textContent = ''; copy.appendChild(saved.full ? full : short);
+        copy.classList.toggle('hi-reading', !!saved.full);
+        copy.classList.remove('at-end');
+        if (saved.full) { copy.tabIndex = 0; copy.setAttribute('role','region'); copy.setAttribute('aria-label','Hi'); }
+        else { copy.removeAttribute('tabindex'); copy.removeAttribute('role'); copy.removeAttribute('aria-label'); }
+        toggle.setAttribute('aria-expanded', String(!!saved.full));
+        toggle.textContent = saved.full ? 'Show less ↑' : 'Continue reading ↓';
+      }
+      toggle.onclick = function () {
+        saved.full = !saved.full; display();
+        if (saved.full) {
+          copy.scrollTop = saved.hiY || 0; copy.onscroll();
+          copy.focus({ preventScroll:true });
+          if (text.getBoundingClientRect().bottom > window.innerHeight || text.getBoundingClientRect().top < 59) text.scrollIntoView({block:'start'});
+        } else if (text.getBoundingClientRect().top < 59) text.scrollIntoView();
+        remember();
+      };
+      copy.onscroll = function () {
+        if (saved.full) {
+          saved.hiY = copy.scrollTop;
+          copy.classList.toggle('at-end', copy.scrollHeight - copy.clientHeight - copy.scrollTop < 2);
+        }
+      };
+      display(); text.appendChild(copy);
+      if (short !== full) text.appendChild(toggle);
+    }
+    if (ADM) text.appendChild(editLink('@site', 'Edit this intro'));
+    if (text.firstChild) hero.appendChild(text);
+  }
+  /* Core bodies are fetched on the first text search and reused on later visits. */
+  var indexed = false;
+  var fullTexts = Object.create(null), indexing;
+  function indexPieces() {
+    if (indexing) return indexing;
+    var queue = core.filter(function (i) { return P[i].body && !P[i].locked; });
+    function next() {
+      if (!queue.length) return Promise.resolve();
+      var p = P[queue.shift()];
+      return getMd(p.id).then(function (md) { fullTexts[p.id] = md; }, function () {}).then(next);
+    }
+    indexing = Promise.all([next(), next(), next(), next()]);
+    return indexing;
+  }
+  function collectionView(panel, selected, tools, saved, remember) {
+    var list = h('div', { class:'collections' }), target;
+    function pieceLink(id) { return PI[id] == null ? null : pref(PI[id]) + '&from=collections'; }
+    function body(id) {
+      if (fullTexts[id] != null) return Promise.resolve(fullTexts[id]);
+      return getMd(id).then(function (text) { fullTexts[id] = text; return text; });
+    }
+    var row = window.BlawgCore && window.BlawgCore({
+      h:h, render:BMD.render, piece:pieceLink, body:body, lightbox:lightbox,
+      saved:saved, remember:remember, tag:tools.tag, select:function (i) { HOME.sel = i; }
+    });
+    if (row) window.BlawgCorePreview = function (p, text, images) {
+      stopArt();
+      document.body.classList.add('core-only');
+      var view = $('view'), preview = h('div', { class:'collections' });
+      view.textContent = ''; view.appendChild(h('div', { class:'hpage' }, [preview]));
+      preview.appendChild(row(p, true, { text:text || p.bodyText || '', images:images || {} }));
+      window.scrollTo(0, 0);
+    };
+    var rows = core.map(function (i) {
+      var p = P[i], item = row ? row(p, i === selected) : h('a', { class:'collection-piece', href:pieceLink(p.id), text:p.title });
+      if (i === selected) target = item;
+      list.appendChild(item);
+      return { p:p, item:item };
+    });
+    var more = h('button',{type:'button',class:'core-more-toggle','aria-controls':'core-list'});
+    list.id = 'core-list';
+    panel.appendChild(list); panel.appendChild(more);
+    if (ADM) list.appendChild(h('a', { class:'go2 adm', href:'edit.html', text:'Edit pieces' }));
+    var limit = 5;
+    if (target && !saved.coreVisited && core.indexOf(selected) >= limit) saved.allCore = true;
+    saved.coreVisited = true;
+    function apply() {
+      var total = 0, filtered = tools.filtered();
+      rows.forEach(function (r) {
+        var p = r.p;
+        var match = tools.matches([p.title, p.desc, p.corePreview, fullTexts[p.id] || ''].join(' '), p.tags);
+        r.item.hidden = !match || (!filtered && !saved.allCore && total >= limit);
+        if (match) total++;
+      });
+      more.hidden = filtered || total <= limit;
+      more.textContent = saved.allCore ? 'Show less' : 'Show all';
+      more.setAttribute('aria-expanded', String(!!saved.allCore));
+      return total;
+    }
+    more.onclick = function () {
+      var before = more.getBoundingClientRect().top;
+      saved.allCore = !saved.allCore;
+      apply();
+      if (saved.allCore) {
+        var next = rows[limit].item.querySelector('.core-toggle') || rows[limit].item;
+        next.focus({preventScroll:true});
+        next.scrollIntoView({block:'nearest'});
+      } else {
+        window.scrollBy(0,more.getBoundingClientRect().top - before);
+      }
+      remember();
+    };
+    return { apply:apply, target:target };
+  }
+  function home(V, m) {
+    var saved = (history.state || {}).home || (m.resume != null && lastHome) || {};
+    if (m.entry && (!saved.investigations || saved.investigations.entry !== m.entry)) saved = {};
+    var entries = window.BlawgInvestigations, sections = entries ? entries.sections : [];
+    var restoreY = saved.y, selected = PI[m.s] != null ? PI[m.s] : null;
+    if (restoreY == null && !m.entry && sections.indexOf(m.section) !== -1) {
+      saved.types = [m.section]; saved.scope = 'entries';
+    }
+    var root = h('div', {class:'wide hpage'}), hero = h('div', {class:'hero'});
+    var results = h('div',{class:'directory'}), tvArt, timer, filterEntries, waiting = !!entries;
+    var finished = false, searching = false, entriesError = !entries;
+    var tools = window.BlawgFilters(h,sections,P,saved,changed);
+    var key = tools.filterKey();
+    var message = h('p',{class:'inv-empty',role:'status'});
+    var blocks = {};
+    var header = $('bar');
+    header.classList.add('has-search');
+    header.insertBefore(tools.bar,header.querySelector('.sp'));
+
+    function remember(url) {
+      if (!root.isConnected || !finished) return;
+      saved.y = window.scrollY; saved.art = tvArt ? tvArt.at() : 0;
+      if (saved.full && $('hi-copy')) saved.hiY = $('hi-copy').scrollTop;
+      if (entries) {
+        var snapshot = entries.snapshot();
+        if (snapshot) saved.investigations = snapshot;
+      }
+      lastHome = saved;
+      var state = history.state || {}; state.home = saved;
+      try { history.replaceState(state,'',url || location.href); } catch (e) { if (url) location.hash = url; }
+    }
+    function capture() { remember(); }
+    function scroll() { clearTimeout(timer); timer = setTimeout(capture,120); }
+    function leave() {
+      finished = false;
+      clearTimeout(timer);
+      window.removeEventListener('scroll',scroll); window.removeEventListener('pagehide',capture);
+      document.removeEventListener('click',navigate);
+      tools.destroy(); header.classList.remove('has-search');
+      if (entries) entries.leave();
+    }
+    HOME = {leave:leave, sel:selected, core:true};
+    root.appendChild(h('h1',{class:'visually-hidden',text:'Blawg'}));
+    root.appendChild(hero);
+    if (GAL.length) {
+      tvArt = tv(GAL, GAL[saved.art] ? saved.art : 0, true);
+      hero.appendChild(h('div', { class:'hleft' }, [tvArt]));
+    }
+    hi(hero, saved, capture);
+    if (window.parent !== window) window.BlawgHiPreview = function (_, text, images) {
+      var old = hero.querySelector('.htext');
+      if (old) hero.removeChild(old);
+      SITE.intro = text;
+      hi(hero, {}, function () {});
+      Array.prototype.forEach.call(hero.querySelectorAll('.htext img'), function (img) {
+        var path = 'blawg/' + img.getAttribute('src');
+        if (images[path]) img.src = images[path];
+      });
+      window.scrollTo(0, 0);
+    };
+    root.appendChild(tools.shelf); root.appendChild(results);
+    function block(name, label, id) {
+      var icon = name === 'core' ? h('span',{class:'core-mark','aria-hidden':'true',text:'✦'}) : null;
+      var button = h('button',{id:name+'-toggle',type:'button',class:'directory-toggle','aria-controls':name+'-body'},[icon,label]);
+      var content = h('div',{class:'directory-content',id:name+'-body'});
+      var panel = h('section',{id:id,class:'home-panel','aria-labelledby':button.id},[h('h2',{},[button]),content]);
+      function display() {
+        var folds = key ? saved.filteredFolds : saved.folds;
+        content.hidden = !!(folds && folds[name]);
+        button.setAttribute('aria-expanded',String(!content.hidden));
+        if (name === 'entries' && content.hidden && entries) entries.pause();
+      }
+      function fold(closed) {
+        var field = key ? 'filteredFolds' : 'folds';
+        if (!saved[field]) saved[field] = {};
+        saved[field][name] = closed;
+        display();
+      }
+      button.onclick = function () { fold(!content.hidden); capture(); };
+      blocks[name] = {panel:panel,content:content,button:button,display:display,fold:fold};
+      results.appendChild(panel);
+      return blocks[name];
+    }
+    var primary = block('core','Core Collections','browse-1');
+    var note = passage('browseIntro','Core Collections brings together my longer pieces.');
+    if (note) primary.content.appendChild(note);
+    var collections = collectionView(primary.content,selected,tools,saved,capture);
+    var secondary = block('entries','Entries','browse-0');
+    secondary.content.appendChild(h('a',{class:'inv-retry',href:'read/investigations.html',text:'Read Entries →'}));
+    results.appendChild(message); V.appendChild(root);
+    if (saved.full && $('hi-copy')) { $('hi-copy').scrollTop = saved.hiY || 0; $('hi-copy').onscroll(); }
+
+    function apply() {
+      var wantCore = saved.scope !== 'entries', wantEntries = saved.scope !== 'core';
+      var coreCount = wantCore ? collections.apply() : 0;
+      var entryCount = filterEntries ? filterEntries() : 0;
+      primary.panel.hidden = !coreCount;
+      secondary.panel.hidden = !wantEntries || (!entriesError && !entryCount);
+      if (note) note.hidden = !!key;
+      primary.display(); secondary.display();
+      if (entries && secondary.panel.hidden) entries.pause();
+      HOME.core = !primary.panel.hidden;
+      message.hidden = !primary.panel.hidden || !secondary.panel.hidden;
+      if (!message.hidden) message.textContent = waiting || searching ? 'Searching…' : 'No matches. Try another search or clear the filters.';
+    }
+    function refresh() {
+      if (saved.query && saved.scope !== 'entries' && !indexed && !searching) {
+        searching = true;
+        indexPieces().then(function () {
+          indexed = true; searching = false;
+          if (!root.isConnected) return;
+          apply();
+          if (!finished) land();
+        });
+      }
+      apply();
+    }
+    function changed(origin) {
+      var previous = key;
+      key = tools.filterKey();
+      if (!previous && key) saved.beforeFilter = origin;
+      if (key !== previous) saved.filteredFolds = {};
+      refresh();
+      if (!key && previous && saved.beforeFilter != null) {
+        window.scrollTo(0,saved.beforeFilter); delete saved.beforeFilter;
+      } else if (key) tools.shelf.scrollIntoView({block:'start'});
+      capture();
+    }
+    function jump(name) {
+      var group = blocks[name];
+      if (group.panel.hidden && key) tools.clear();
+      group.fold(false);
+      var target = group.panel.hidden ? tools.shelf : group.button;
+      target.scrollIntoView({block:'start'}); target.focus({preventScroll:true});
+    }
+    function navigate(e) {
+      if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      var link = e.target.closest('a');
+      if (!link) return;
+      var hash = link.getAttribute('href');
+      if (hash !== '#' && hash !== '#entries' && hash !== '#collections') { capture(); return; }
+      e.preventDefault();
+      if (hash === '#') window.scrollTo(0,0);
+      else jump(hash === '#entries' ? 'entries' : 'core');
+      remember(hash);
+    }
+    function land() {
+      if (finished || waiting || (searching && restoreY != null)) return;
+      finished = true;
+      var entry = m.entry && $('inv-' + m.entry);
+      if (restoreY != null) window.scrollTo(0,restoreY);
+      else if (entry) entry.scrollIntoView({block:'start'});
+      else if (collections.target) collections.target.scrollIntoView({block:'center'});
+      else if (m.entries != null || m.investigations != null || m.section) jump('entries');
+      else if (m.collections != null) jump('core');
+      else window.scrollTo(0,0);
+      capture();
+    }
+    document.addEventListener('click',navigate);
+    window.addEventListener('scroll',scroll,{passive:true});
+    window.addEventListener('pagehide',capture);
+    refresh();
+    if (entries) entries.open(secondary.content,m.entry,{
+      h:h, piece:MDO.piece, lightbox:lightbox, admin:ADM, previous:saved.investigations, remember:capture, tools:tools,
+      bind:function (applyEntries) {
+        if (!root.isConnected) return;
+        filterEntries = applyEntries; entriesError = !applyEntries; waiting = false;
+        apply(); land();
+      }
+    });
+    else land();
+  }
   /* a picture opened large, with arrows through the piece's pictures; ✕, Esc or a tap outside closes it */
   function lightbox(all, n) { if (!all.length) return; var old = $('lbox'); if (old) old.remove();
     var im = h('img', { alt: '' }), cap = h('div', { class: 'c' }), x = h('button', { class: 'x', type: 'button', 'aria-label': 'Close', text: '✕' }), ov = h('div', { id: 'lbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Picture' }, [im, cap, x]);
@@ -630,17 +1167,22 @@ window.BLAWG_START = function (D, RAW) {
     x.onclick = close; ov.addEventListener('click', function (e) { if (e.target === ov) close(); }); document.addEventListener('keydown', key);
     document.documentElement.style.overflow = 'hidden'; document.body.appendChild(ov); show(); x.focus(); }
   function essay(V, i) {
-    var p = P[i], g = GI[p.group], ids = inGroup(p.group), at = ids.indexOf(i), w = h('article', { class: 'wrap essay', style: '--acc:' + g.acc });
+    var p = P[i], g = GI[p.group], ids = core, at = ids.indexOf(i), w = h('article', { class: 'wrap essay', style: '--acc:' + g.acc });
     markRead(i);
-    var back = '#g=' + encodeURIComponent(g.id) + '&s=' + encodeURIComponent(p.id);
-    V.appendChild(h('div', { class: 'backbar' }, [h('div', { class: 'in' }, [h('a', { class: 'bk', href: back }, ['←', h('span', { text: 'Back to ' + pad2(g.order) + ' · ' + g.name })]), h('span', { class: 'sp' }),
+    var from = parse().from, viaIndex = from === 'entries' || from === 'investigations', viaCore = from === 'collections';
+    var back = viaIndex ? '#entries&resume' : viaCore ? '#collections&resume' : readHere(i);
+    V.appendChild(h('div', { class: 'backbar' }, [h('div', { class: 'in' }, [h('a', { class: 'bk', href: back }, ['←', h('span', { text: viaIndex ? 'Back to Entries' : 'Back to Core Collections' })]), h('span', { class: 'sp' }),
       ADM ? h('a', { class: 'st', href: '#e=' + p.id, 'aria-label': 'Edit this piece', title: 'Edit this piece', text: '✎' }) : null, h('a', { class: 'st' + (at > 0 ? '' : ' off'), href: at > 0 ? pref(ids[at - 1]) : '#', 'aria-label': 'Previous piece', text: '‹' }), h('a', { class: 'st' + (at < ids.length - 1 ? '' : ' off'), href: at < ids.length - 1 ? pref(ids[at + 1]) : '#', 'aria-label': 'Next piece', text: '›' })])]));
     var head = h('div', { class: 'ehead' }); w.appendChild(head);
     /* the piece's art or its preview picture sits small beside the title, not across the whole column */
     if (p.art) head.appendChild(h('div', { class: 'fig' }, [tv([p.art], 0, false)]));
     else if (p.img) { var pim = h('img', { src: p.img, alt: '', loading: 'lazy' }); pim.onclick = function () { lightbox(pics(), 0); }; head.appendChild(h('figure', { class: 'fig' }, [pim])); }
-    head.appendChild(h('div', { class: 'crumbs' }, [h('a', { href: back, text: pad2(g.order) + ' · ' + g.name }), p.type ? ' · ' + p.type : '']));
-    head.appendChild(h('h1', { text: p.title })); if (p.desc) head.appendChild(h('p', { class: 'lede', text: p.desc }));
+    head.appendChild(h('div', { class: 'crumbs' }, [h('a', { href: back, text: viaIndex ? 'Entries' : 'Core Collections' }), p.type ? ' · ' + p.type : '']));
+    head.appendChild(h('h1', { text: p.title })); if (p.desc) {
+      var lede = h('div', { class: 'lede body' });
+      lede.innerHTML = BMD.render(p.desc, MDO);
+      head.appendChild(lede);
+    }
     /* links: one small row that opens */
     var ls = linksOf(i); if (ls.length) { var lc = h('div', { class: 'lcards' }); ls.forEach(function (j) { var o = other(j, i); lc.appendChild(h('a', { class: 'lcard', href: cref(j) }, [h('b', { text: '⇄ ' + P[o].title }), B[j].text ? h('span', { text: B[j].text }) : h('em', { text: 'the words between these two are coming · open the link' })])); });
       head.appendChild(h('details', { class: 'links' }, [h('summary', { text: '⇄ ' + ls.length + (ls.length === 1 ? ' link' : ' links') }), lc])); }
@@ -662,7 +1204,7 @@ window.BLAWG_START = function (D, RAW) {
   function linkView(V, j) {
     var b = B[j], A = P[b.a], Z = P[b.b], w = h('div', { class: 'wide' });
     w.appendChild(h('div', { class: 'crumbs' }, [h('a', { href: '#', text: 'Blawg' }), ' · link']));
-    function card(p, i) { return h('div', { class: 'pc' }, [h('span', { class: 'eyebrow', text: GI[p.group].name }), h('b', { text: p.title }), p.desc ? h('p', { text: p.desc }) : null, b.q && b.q[p.id] ? h('p', null, [h('mark', { text: '“' + b.q[p.id] + '”' })]) : null, h('a', { class: 'go', href: pref(i), text: 'read it →' })]); }
+    function card(p, i) { return h('div', { class: 'pc' }, [h('span', { class: 'eyebrow', text: p.type || 'Core Collections' }), h('b', { text: p.title }), p.desc ? h('p', { text: p.desc }) : null, b.q && b.q[p.id] ? h('p', null, [h('mark', { text: '“' + b.q[p.id] + '”' })]) : null, h('a', { class: 'go', href: pref(i), text: 'read it →' })]); }
     w.appendChild(h('div', { class: 'pair' }, [card(A, b.a), h('div', { class: 'pc words' }, [h('span', { class: 'eyebrow', text: 'the words between' }), b.text ? h('p', { text: b.text }) : h('p', { class: 'slot', text: 'His words on this link go here.' })]), card(Z, b.b)]));
     ROUTE.p = b.a; var sm = h('button', { class: 'seemap', type: 'button' }, [h('b', { text: '⬡' }), 'See these on the map']); sm.onclick = function () { gotoMap(b.a); }; w.appendChild(sm);
     V.appendChild(w); window.scrollTo(0, 0); document.title = 'Link · Blawg'; }
@@ -672,5 +1214,8 @@ window.BLAWG_START = function (D, RAW) {
 </script>
 <script src="app/map.js"></script>
 <script src="app/md.js"></script>
+<script src="app/directory.js"></script>
+<script src="app/investigations.js"></script>
+<script src="app/core.js"></script>
 <script src="app/load.js"></script>
 </body></html>

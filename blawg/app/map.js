@@ -29,14 +29,24 @@
     var W = 1, H = 1, k0 = 1, z = 1, cx = 0, cy = 0, sel = null, hov = null, hovG = null, alive = true;
 
     /* ── build the drawing for the current width ── */
-    /* 3, 4 or 6 groups across: whichever draws the hexes largest in this window */
-    function colsFor(w) { var best = 3, bk = 0, hm = window.innerHeight * .6; [3, 4, 6].forEach(function (c) { var mw = c * (7 * S3 * L + L * 1.3), mh = Math.ceil(G.length / c) * (11 * L + L * 5.1), k = Math.min(w / mw, hm / mh); if (k > bk * 1.02) { bk = k; best = c; } }); return best; }
+    /* The ungrouped collection can grow past the old 37 cells. */
+    function radius(n) { var r = 2; while (1 + 3 * r * (r + 1) < n) r++; return r; }
+    var largest = G.reduce(function (r, g) { return Math.max(r, radius(E.inGroup(g.id).length)); }, 3);
+    var span = (2 * largest + 1) * S3 * L + L * 1.3, depth = (3 * largest + 2) * L;
+    function colsFor(w) {
+      var best = 3, bk = 0, hm = window.innerHeight * .6;
+      [3, 4, 6].forEach(function (c) {
+        var mw = c * span, mh = Math.ceil(G.length / c) * (depth + L * 5.1), k = Math.min(w / mw, hm / mh);
+        if (k > bk * 1.02) { bk = k; best = c; }
+      });
+      return Math.min(best, G.length || 1);
+    }
     function build() {
       cols = colsFor(root.clientWidth || window.innerWidth); pos = []; grp = []; tiles = []; lines = []; labs = [];
-      var sw = 7 * S3 * L + L * 1.3, lab = L * 4.2, sh = 11 * L + lab + L * .9, rows = Math.ceil(G.length / cols); MW = cols * sw; MH = rows * sh;
+      var sw = span, lab = L * 4.2, sh = depth + lab + L * .9, rows = Math.max(1, Math.ceil(G.length / cols)); MW = cols * sw; MH = rows * sh;
       svg = sv('svg', { class: 'bmap', role: 'img', 'aria-hidden': 'true', preserveAspectRatio: 'xMidYMid meet' });
       var gCells = sv('g'), gTiles = sv('g'), gLines = sv('g'), gText = sv('g', { class: 'tts' }), gLab = sv('g');
-      G.forEach(function (g, n) { var ids = E.inGroup(g.id), R = ids.length <= 19 ? 2 : 3, cells = spiral(R), ox = (n % cols) * sw + sw / 2, oy = Math.floor(n / cols) * sh + lab + 5.5 * L, acc = g.acc || 'var(--orange)';
+      G.forEach(function (g, n) { var ids = E.inGroup(g.id), R = radius(ids.length), cells = spiral(R), ox = (n % cols) * sw + sw / 2, oy = Math.floor(n / cols) * sh + lab + depth / 2, acc = g.acc || 'var(--orange)';
         grp.push({ id: g.id, x: ox, y: oy, rad: (R * 1.5 + 1) * L, n: ids.length, name: g.name });
         cells.forEach(function (c, k) { var x = ox + L * S3 * (c[0] + c[1] / 2), y = oy + L * 1.5 * c[1];
           if (k >= ids.length) { gCells.appendChild(sv('polygon', { class: 'cell', points: hexPts(T, x, y) })); return; }
@@ -97,7 +107,7 @@
       if (p.body && E.BMD) { pb.appendChild(h('p', { class: 'slot', text: 'Loading…' }));
         E.getMd(p.id).then(function (md) { if (alive && sel === me) pb.innerHTML = E.BMD.render(md, E.MDO); }).catch(function () { if (sel !== me) return; pb.textContent = ''; pb.appendChild(h('p', { class: 'slot', text: 'This piece could not load. Try again in a moment.' })); }); }
       else pb.appendChild(h('p', { class: 'slot', text: 'Not written yet.' }));
-      panel.appendChild(h('div', { class: 'acts' }, [h('a', { class: 'go', href: E.pref(sel), text: '⤢ Open the full essay' }), h('a', { class: 'go2', href: E.readHere(sel), text: 'See it in its group' })]));
+      panel.appendChild(h('div', { class: 'acts' }, [h('a', { class: 'go', href: E.pref(sel), text: '⤢ Open the full essay' }), h('a', { class: 'go2', href: E.readHere(sel), text: 'See in Core Collections' })]));
       if (!quiet) { E.markRead(sel); if (tiles[sel]) tiles[sel].classList.add('rd'); } }
 
     /* ── fingers and mouse ── */

@@ -1,4 +1,6 @@
 // Blawg editor UI. Every Save applies the change and makes one commit to main. A change GitHub did not take stays in this browser, encrypted, under "unsaved".
+import { openWriting, saveWriting, privateBackup, publication, assertCurrentWriting } from './hosted.js';
+import { clearPrivate } from './private-store.js';
 import * as C from './crypto.js';
 import * as M from './model.js';
 import { renderMarkdown } from './markdown.js';
@@ -6,6 +8,31 @@ import { GitHub, loadSnapshot, changedPaths, commitFiles } from './github.js';
 import { staticFiles, staticChanges } from './static.js';
 import { prepareImage, imageName } from './images.js';
 import * as O from './operator.js';
+import { investigationsEditor } from './investigations.js';
+import { reviewCommands } from './review-operator.js';
+import { positioningOps } from './inventory-model.js';
+import { inventoryEditor, reviewRequest } from './inventory.js';
+import { restoreDevice, deviceCopy } from './investigation-drafts.js';
+
+const local = (location.protocol === 'file:' && window.BLAWG_OFFLINE) ||
+  (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && new URLSearchParams(location.search).has('local'));
+const deviceKey = 'blawg.editor.investigation-drafts';
+const localKey = 'blawg.investigations.preview';
+async function readDevice() {
+  const env = JSON.parse(localStorage.getItem(deviceKey) || 'null');
+  return env ? C.decryptJSON(S.key, env.iv, env.ct) : null;
+}
+async function writeDevice(next) {
+  if (next && (next.rows.length || next.intro)) {
+    const env = await C.encryptJSON(S.key, next);
+    localStorage.setItem(deviceKey, JSON.stringify(env));
+  } else localStorage.removeItem(deviceKey);
+  S.device = next;
+}
+function previewImages() {
+  return Object.fromEntries(Object.entries({ ...S.device?.files, ...S.files }).map(([p, bytes]) =>
+    [p, 'data:image/' + (p.endsWith('.png') ? 'png' : 'jpeg') + ';base64,' + bytes]));
+}
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -125,12 +152,29 @@ async function afterUnlock() {
   S.gh = new GitHub(S.secret);
   await readAi();
   $('#main').innerHTML = '<p class="dim">Loading the blog files…</p>';
-  await load();
+  try {
+    await load();
+    if (await openWriting(S)) activateWriting();
+    else if (['#writing','#inventory'].includes(location.hash)) S.view='inventory';
+    const tab=$('#tabs [data-view="inventory"]');
+    tab.hidden=false; tab.textContent='Writing';
+  } catch (err) {
+    signOut('Could not load your saved data. No changes were made. ' + err.message); return;
+  }
   $('#top').hidden = false;
   go(S.view);
 }
 
 function signOut(msg = 'Signed out. Keys wiped from memory.') {
+  if(S.saving)return;
+  $('#writing-publish').hidden=$('#review-site').hidden=true;
+  $('#tabs [data-view="pieces"]').hidden=$('#tabs [data-view="investigations"]').hidden=false;
+  $('#tabs [data-view="unsaved"]').firstChild.nodeValue='unsaved ';
+  $('#pending-count').hidden=false;
+  $('#notice').textContent=$('#branch-note').textContent=$('#save-state').textContent='';
+  S.review=S.library=S.lastCommit=null; S.view='pieces'; S.q=S.cq=S.aq=S.warn='';
+  S.device = S.inv = S.beforeGo = S.invDirty = S.flushTyping = null;
+  $('#modal').hidden = true; $('#modal-body').replaceChildren(); $('#modal-buttons').replaceChildren();
   if (S.gh) S.gh.wipe();
   Object.assign(S, { key: null, secret: null, gh: null, vaultEnv: null, snap: null, base: M.emptyDoc(), ops: [], files: {}, importing: null, conflicts: [], resolutions: {}, dropped: [], ai: null, op: null });
   invalidate();
@@ -138,16 +182,125 @@ function signOut(msg = 'Signed out. Keys wiped from memory.') {
 }
 
 async function forgetDevice() {
-  const a = await modal('<h2>Reset this browser?</h2><p>This deletes the saved GitHub token and any unsaved changes stored in this browser. Nothing on GitHub is touched. You will choose a new password and paste a GitHub token again.</p>',
+  const a = await modal('<h2>Reset this browser?</h2><p>This deletes the encrypted private Writing library, saved GitHub token and any unsaved changes stored in this browser. Nothing on GitHub is touched. You will choose a new password and paste a GitHub token again.</p>',
     [{ label: 'cancel', value: 'no', cls: 'ghost' }, { label: 'reset this browser', value: 'yes' }]);
   if (a !== 'yes') return;
+  await clearPrivate();
   for (const k of Object.keys(localStorage)) if (k.startsWith('blawg.editor.')) localStorage.removeItem(k);
   signOut('This browser is reset. Nothing of yours is stored here now.');
+}
+
+function activateWriting() {
+  invalidate();
+  S.view=location.hash==='#operator'?'operator':'inventory';
+  $('#tabs [data-view="pieces"]').hidden=$('#tabs [data-view="investigations"]').hidden=true;
+  $('#tabs [data-view="unsaved"]').firstChild.nodeValue='Compare';
+  $('#pending-count').hidden=true;
+  $('#review-site').hidden=$('#writing-publish').hidden=false;
+  S.source=S.readOnly?'Offline • private saves only':'This browser';
+  if(S.conflicts.length || S.dropped.length) notice('GitHub changed. See Compare before publishing. Your private copy is intact.',true);
+}
+
+function importWriting() {
+  const pending=localStorage.getItem(C.PENDING_KEY);
+  $('#main').innerHTML=`<div class="signin" style="margin-top:0"><h2>Writing</h2>
+    <p>Bring your private inventory and existing pieces into one searchable list.</p>
+    <p>Save keeps your writing encrypted in this browser. Publish lets you review public changes before sending them to GitHub.</p>
+    ${pending?'<p>Resolve pending changes under Unsaved first.</p>':S.readOnly?'<p>Reconnect to GitHub before importing.</p>':
+     '<label>Choose your private inventory or Writing backup (.json)<input id="writing-file" type="file" accept=".json,application/json"></label>'}
+    <p class="dim">Import once per browser. Use Backup before moving devices or clearing browser data. Keep that file private.</p></div>`;
+  const file=$('#writing-file');
+  if(file) file.onchange=async()=>{
+    if(!file.files[0]||S.saving)return;
+    saving(true);
+    try {
+      const data=JSON.parse(await file.files[0].text());
+      if(!data)throw Error('Choose your private JSON file.');
+      await openWriting(S,data);
+      activateWriting(); go(S.view);
+      if(!S.conflicts.length&&!S.dropped.length)notice('Saved privately. '+S.review.plan.sources.length+' originals available in Writing.');
+    }catch(e){file.value=''; notice(e.message,true);}
+    finally{saving(false);}
+  };
+}
+
+function compareWriting() {
+  $('#main h2').textContent='Compare';
+  if(!S.conflicts.length || S.dropped.length)return;
+  const btn=$('#pub-go');
+  btn.hidden=false; btn.disabled=false; btn.textContent='Reconcile privately';
+  btn.onclick=async()=>{
+    if(S.saving)return;
+    saving(true);
+    try {
+      const snap=await loadSnapshot(S.gh,BRANCH);
+      const base=M.docFromFiles({...snap.json,bodies:snap.bodies});
+      base._knownFiles=snap.files;
+      const fresh=M.rebase(S.base,base,S.ops);
+      if(!M.eq(S.conflicts,fresh.conflicts))throw Error('GitHub changed again. Reload to compare.');
+      const rb=M.rebase(S.base,base,S.ops,S.resolutions);
+      if(rb.conflicts.length || rb.dropped.length || M.applyOps(base,rb.ops,S.files).errorCount)
+        throw Error('Resolve each conflict before continuing.');
+      const review=await saveWriting(S,S.review.plan,rb.ops,S.files,base,snap);
+      Object.assign(S,{review,snap,base,ops:rb.ops,conflicts:[],resolutions:{}});
+      invalidate(); go('unsaved'); notice('Reconciled privately. Review before publishing.');
+    }catch(e){notice(e.message,true);}
+    finally{saving(false);}
+  };
+}
+
+async function publishWriting() {
+  if(!S.review?.hosted||S.saving)return;
+  if(S.invDirty?.())return notice('Save this item before reviewing publication.',true);
+  if(S.readOnly)return notice('Reconnect to GitHub before publishing.',true);
+  if(S.conflicts.length||S.dropped.length)return notice('GitHub changed. Open Compare to review conflicts.',true);
+  saving(true);
+  let sha;
+  try {
+    const remote=await loadSnapshot(S.gh,BRANCH);
+    const {base,published,ops,entries}=await publication(S,work(),remote);
+    if(!entries.length)return notice('No public changes. Your drafts stay private.');
+    const {writes,deletes,checkFiles}=await buildCommit(published,remote.shas);
+    const prior=M.serialize(base);
+    // Don't rewrite a file solely due to whitespace, or delete a Markdown
+    // file outside the baseline (e.g. a manually added work in progress).
+    for(const [path,body] of Object.entries(writes)){
+      const bytes=typeof body==='string'?C.utf8(body):body;
+      if(prior.text[path]===body || (path.startsWith('blawg/pieces/') && prior.md[path.slice(13,-3)]===body)
+        || remote.shas[path]===await gitBlobSha(bytes)) delete writes[path];
+    }
+    const remove=deletes.filter(p=>!p.startsWith('blawg/pieces/')||Object.hasOwn(prior.md,p.slice(13,-3)));
+    const blocked=M.privacyCheck(checkFiles);
+    if(blocked.length)throw Error(blocked.join(' / '));
+    const paths=[...Object.keys(writes),...remove];
+    if(!paths.length)return notice('The public files are up to date.');
+    const decision=await modal(`<h2>Publish to GitHub?</h2>
+      <p>These changes will be public on ${h(S.secret.owner)}/${h(S.secret.repo)}. Drafts and editorial notes stay in this browser.</p>
+      <div class="diff">${renderDiff(entries,published)}</div>
+      <details><summary>Review ${paths.length} files</summary>${paths.map(p=>'<div>'+h(p)+(remove.includes(p)?' (remove)':'')+'</div>').join('')}</details>`,
+      [{label:'Cancel',value:0,cls:'ghost'},{label:'Publish',value:1}]);
+    if(!decision)return;
+    await assertCurrentWriting(S);
+    if(await S.gh.getRef(BRANCH)!==remote.head)throw Error('GitHub changed during review. Reload before publishing.');
+    sha=await commitFiles(S.gh,{branch:BRANCH,head:remote.head,baseTree:remote.tree,writes,deletes:remove,message:'blawg: publish reviewed writing'});
+    const snap=await loadSnapshot(S.gh,BRANCH);
+    if(snap.head!==sha)throw Error('GitHub changed again. Reload before continuing.');
+    const files=Object.fromEntries(Object.entries(S.files).filter(([p])=>!writes[p]));
+    const next=M.docFromFiles({...snap.json,bodies:snap.bodies});
+    next._knownFiles=snap.files;
+    if(M.applyOps(next,ops,files).errorCount)throw Error('Reload to compare your private edits.');
+    const review=await saveWriting(S,S.review.plan,ops,files,next,snap);
+    Object.assign(S,{review,base:next,ops,files,snap,lastCommit:{sha,branch:BRANCH}});
+    invalidate();
+    notice('Published '+sha.slice(0,7)+'. Private changes are saved in this browser.');
+  }catch(e){notice((sha?'Published '+sha.slice(0,7)+'. The prior private copy is intact. ':'')+e.message,true);}
+  finally{saving(false);}
 }
 
 // ---------- loading ----------
 function docFromSnap(snap) {
   const d = M.docFromFiles({ ...snap.json, bodies: snap.bodies });
+  restoreDevice(d, S.device);
   d._knownFiles = snap.files;
   return d;
 }
@@ -165,6 +318,7 @@ async function load() {
     snap = await loadSameOrigin();
     S.source = 'this site (read-only: ' + e.message + ')';
   }
+  S.device = await readDevice();
   S.snap = snap;
   S.base = docFromSnap(snap);
   await restorePending();
@@ -176,7 +330,7 @@ async function loadSameOrigin() {
     try { const r = await fetch(new URL(p, location.href), { cache: 'no-store' }); if (!r.ok) return dflt; return await r.json(); }
     catch (e) { return dflt; }
   };
-  const json = { pieces: await get('data/pieces.json', []), connections: await get('data/connections.json', []), art: await get('data/art.json', null), groups: await get('data/groups.json', []), site: await get('data/site.json', null), sections: await get('data/sections.json', null), featured: await get('data/featured.json', null) };
+  const json = { pieces: await get('data/pieces.json', []), connections: await get('data/connections.json', []), art: await get('data/art.json', null), groups: await get('data/groups.json', []), site: await get('data/site.json', null), sections: await get('data/sections.json', null), investigations: await get('data/investigations.json', null), featured: await get('data/featured.json', null) };
   const bodies = {};
   for (const p of json.pieces) if (p.body) {
     try { const r = await fetch(new URL(`pieces/${p.id}.md`, location.href)); if (r.ok) bodies[p.id] = await r.text(); } catch (e) { /* skip */ }
@@ -187,6 +341,11 @@ async function loadSameOrigin() {
 // ---------- pending (encrypted, this device) ----------
 async function persist() {
   invalidate(); updateBadge();
+  if (local) {
+    try { sessionStorage.setItem(localKey, JSON.stringify({ ops:S.ops, files:S.files })); }
+    catch { notice('Tab storage is full. Export a changeset before leaving.', true); }
+    return;
+  }
   if (!S.key) return;
   if (!S.ops.length && !Object.keys(S.files).length) { localStorage.removeItem(C.PENDING_KEY); return; }
   const base = M.clone(S.base);
@@ -203,18 +362,37 @@ async function restorePending() {
     S.ops = p.ops || []; S.files = p.files || {};
     if (S.ops.length || Object.keys(S.files).length) {
       // keep the base these ops were made on; Publish rebases if the remote moved
-      S.base = p.base; S.base._knownFiles = p.baseFiles || S.snap.files;
+      S.base = p.base; S.base.investigations ||= {intro:'', entries:[]}; S.base._knownFiles = p.baseFiles || S.snap.files;
       S.snap = { ...S.snap, shas: p.baseShas || {}, files: p.baseFiles || S.snap.files, branch: p.branch || S.snap.branch };
     }
   } catch (e) { notice('Unsaved changes on this device could not be opened and were left as they are.', true); }
 }
 
-async function addOps(ops, files = {}) {
+async function addOps(ops, files = {}, plan = S.review?.plan) {
   const trial = M.applyOps(S.base, [...S.ops, ...ops], { ...S.files, ...files });
   const bad = trial.results.slice(S.ops.length).flatMap((r) => r.errors);
   if (bad.length) { notice('Not changed: ' + [...new Set(bad)].join('; '), true); return false; }
   S.warn = [...new Set(trial.results.slice(S.ops.length).flatMap((r) => r.warnings))].join('; ');
-  S.ops.push(...ops); Object.assign(S.files, files);
+  if (S.review) {
+    if (S.saving) { notice('A local save is in progress. Try again in a moment.',true); return false; }
+    saving(true);
+    try {
+      const {revision,key}=S.review;
+      if(S.review.hosted) S.review=await saveWriting(S,plan,trial.ops,{...S.files,...files});
+      else {
+        const saved=await reviewRequest({revision,key,plan,ops:trial.ops,files:{...S.files,...files}});
+        S.review={revision:saved.revision,key,plan};
+      }
+    } catch (err) {
+      saving(false); $('#save-state').textContent='Not saved';
+      notice('Local changes were not saved. '+err.message,true); return false;
+    }
+    saving(false);
+    S.ops=trial.ops; Object.assign(S.files,files);
+    invalidate(); updateBadge();
+    return true;
+  }
+  S.ops = trial.ops; Object.assign(S.files, files);
   await persist();
   return true;
 }
@@ -222,7 +400,7 @@ function updateBadge() {
   const n = M.diff(S.base, work()).length + Object.keys(S.files).length;
   const b = $('#pending-count'); b.textContent = n; b.className = 'badge' + (n ? '' : ' zero');
   $('#branch-note').textContent = S.source;
-  if (!S.saving) $('#save-state').textContent = n ? `${n} unsaved` : 'saved';
+  if (!S.saving) $('#save-state').textContent = S.invDirty?.() ? 'Unsaved edit' : S.review?.hosted ? 'Saved privately' : S.review ? 'Saved locally' : n ? `${n} ${local ? 'in this tab' : 'unsaved'}` : (local ? '' : 'saved');
 }
 function saving(on) { S.saving = on; if (on) $('#save-state').textContent = 'saving…'; else updateBadge(); }
 
@@ -261,10 +439,14 @@ function pickPiece(doc, exceptId) {
 // ---------- views ----------
 function go(view) {
   if (S.flushTyping) { S.flushTyping(); S.flushTyping = null; }
+  if (S.beforeGo && !S.beforeGo()) return;
+  S.beforeGo = S.invDirty = null;
   S.view = view;
   for (const b of $$('#tabs button')) b.classList.toggle('on', b.dataset.view === view);
   updateBadge();
-  ({ pieces: viewPieces, connections: viewConnections, art: viewArt, site: viewSite, operator: viewOperator, import: viewImport, unsaved: viewUnsaved, settings: viewSettings })[view]();
+  if (view==='inventory' && !S.review) return importWriting();
+  if (view==='inventory' && S.review) return inventoryEditor({backup:()=>privateBackup(S),$, $$, h, S, work, go, addOps, notice, pickPiece, modal, insertImage, takesImages, insertTable, previewImages, previewPicture, renderMarkdown});
+  ({ pieces: viewPieces, investigations: () => investigationsEditor({ $, $$, h, S, work, go, addOps, groupOpts, notice, pickPiece, modal, insertImage, takesImages, insertTable, local, previewImages }), connections: viewConnections, art: viewArt, site: viewSite, operator: viewOperator, import: viewImport, unsaved: viewUnsaved, settings: viewSettings })[view]();
 }
 
 const typeOpts = (sel) => `<option value="">(none)</option>` + M.TYPES.map((t) => `<option ${t === sel ? 'selected' : ''}>${h(t)}</option>`).join('');
@@ -290,8 +472,9 @@ function viewPieces() {
   const redraw = async () => { if (S.flushTyping) await S.flushTyping(); viewPieces(); };
   const list = () => {
     const q = M.norm(S.q), feat = doc.site.featured || [];
-    const items = doc.pieces.filter((p) => (S.pf === 'all' || (S.pf === 'shown') === (p.state === 'live')) && (!q || M.norm(`${p.title} ${p.id} ${p.desc} ${p.group || ''} ${p.type || ''}`).includes(q)));
-    $('#p-list').innerHTML = items.map((p) => `<div class="item-row"><button class="item ${p.id === S.sel ? 'on' : ''}" data-id="${h(p.id)}">${h(p.title || p.id)}<span class="meta">${h(p.group || 'no category')} · ${p.bodyText.trim() ? 'has text' : 'no text'}</span></button><button type="button" class="sw star ${feat.includes(p.id) ? 'on' : ''}" data-id="${h(p.id)}" aria-pressed="${feat.includes(p.id)}" title="${feat.includes(p.id) ? 'featured in the portfolio’s Writing section: click to take it off' : 'feature this piece in the portfolio’s Writing section'}">${feat.includes(p.id) ? '★' : '☆'}</button><button type="button" class="sw vis ${p.state === 'live' ? 'on' : ''}" data-id="${h(p.id)}" aria-pressed="${p.state === 'live'}">${p.state === 'live' ? 'shown' : 'hidden'}</button></div>`).join('') || '<p class="dim" style="padding:8px">No pieces here.</p>';
+    const items = doc.pieces.filter((p) => (S.pf === 'all' || (S.pf === 'shown') === (p.state === 'live')) && (!q || M.norm(`${p.title} ${p.id} ${p.desc} ${(p.tags||[]).join(' ')} ${p.type || ''}`).includes(q)));
+    if (S.pf === 'shown') items.sort((a,b)=>(a.coreOrder??Infinity)-(b.coreOrder??Infinity));
+    $('#p-list').innerHTML = items.map((p) => `<div class="item-row"><button class="item ${p.id === S.sel ? 'on' : ''}" data-id="${h(p.id)}">${h(p.title || p.id)}<span class="meta">${h(p.tags?.join(', ')||p.state)} · ${p.bodyText.trim() ? 'has text' : 'no text'}</span></button><button type="button" class="sw star ${feat.includes(p.id) ? 'on' : ''}" data-id="${h(p.id)}" aria-pressed="${feat.includes(p.id)}" title="${feat.includes(p.id) ? 'featured in the portfolio’s Writing section: click to take it off' : 'feature this piece in the portfolio’s Writing section'}">${feat.includes(p.id) ? '★' : '☆'}</button><button type="button" class="sw vis ${p.state === 'live' ? 'on' : ''}" data-id="${h(p.id)}" aria-pressed="${p.state === 'live'}">${p.state === 'live' ? 'shown' : 'hidden'}</button></div>`).join('') || '<p class="dim" style="padding:8px">No pieces here.</p>';
     for (const b of $$('#p-list .item')) b.onclick = () => { S.sel = b.dataset.id; redraw(); };
     for (const b of $$('#p-list .star')) b.onclick = async () => {
       const p = M.piece(doc, b.dataset.id), on = !feat.includes(p.id);
@@ -301,7 +484,7 @@ function viewPieces() {
     };
     for (const b of $$('#p-list .vis')) b.onclick = async () => {
       const p = M.piece(doc, b.dataset.id), show = p.state !== 'live';
-      if (show && !p.group) return notice('Pick a category for this piece before showing it on the site.', true);
+      if (S.review && show && !p.bodyText.trim() && !p.locked) return notice('Write the piece before showing it in Core Collections.',true);
       b.disabled = true;
       await commitNow([{ op: 'update', kind: 'piece', id: p.id, set: { state: show ? 'live' : 'draft' } }], {}, `${show ? 'Shown' : 'Hidden'}: ${p.title}.`);
       redraw();
@@ -329,10 +512,12 @@ function pieceForm(doc) {
     <label>title<input id="f-title" value="${h(p.title)}"></label>
     <label>desc<textarea id="f-desc" rows="2">${h(p.desc)}</textarea></label>
     <div class="grid4">
-      <label>category<select id="f-group">${groupOpts(doc, p.group)}</select></label>
+      <label>Topic tags<input id="f-tags" placeholder="Poker, Games" value="${h((p.tags||[]).join(', '))}"></label>
+      <label>Core order<input type="number" min="1" step="any" id="f-order" placeholder="Last" value="${h(p.coreOrder)}"></label>
       <label>type<select id="f-type">${typeOpts(p.type)}</select></label>
       <label>preview picture<input id="f-img-file" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png"></label>
     </div>
+    <details class="map-options"><summary>Map placement (optional)</summary><label>Group<select id="f-group">${groupOpts(doc, p.group)}</select></label></details>
     <div class="row" id="f-img-row">${p.img ? `<img class="thumb" src="${h(imgSrc(p.img))}" alt=""><span class="dim" id="f-img-path">${h(p.img)}</span> <button type="button" class="ghost" id="f-img-clear">remove picture</button>` : '<span class="dim" id="f-img-path">no preview picture: the first picture you add to the text becomes it</span>'}</div>
     <input type="hidden" id="f-img" value="${h(p.img || '')}">
     ${p.art.length ? `<p class="dim">art: ${p.art.map(h).join(', ')} <span>(change in art)</span></p>` : ''}
@@ -345,7 +530,7 @@ function pieceForm(doc) {
     <div class="row" style="margin-top:12px">
       <button class="primary" type="submit" id="f-save">${isNew ? 'create and save' : 'save'}</button>
       ${isNew ? '' : '<button type="button" id="f-delete">delete piece</button>'}
-      <span class="dim">saves straight to the site</span>
+      <span class="dim">${local?'local preview only':'saves straight to the site'}</span>
     </div>
   </form>`;
   const body = $('#f-body');
@@ -402,7 +587,12 @@ function pieceForm(doc) {
     const shown = $('#f-shown').checked;
     const set = { title: $('#f-title').value, desc: $('#f-desc').value, type: $('#f-type').value || null, group: $('#f-group').value || null,
       state: shown ? 'live' : (isNew || p.state === 'live' ? 'draft' : p.state), img: $('#f-img').value || null };
-    if (shown && !set.group) return notice('Pick a category before showing a piece on the site.', true);
+    if ((S.review || isNew) && shown && body && !body.value.trim()) return notice('Write the piece before showing it in Core Collections.',true);
+    try {
+      const tags=M.normalizeTags($('#f-tags').value.split(','));
+      if (tags.length || p.tags) set.tags=tags;
+      if ($('#f-order').value || p.coreOrder) set.coreOrder=Number($('#f-order').value)||null;
+    } catch (err) { return notice(err.message,true); }
     if (body) set.body = body.value;
     const text = body ? body.value : p.bodyText;
     const tf = textFiles(text);
@@ -412,7 +602,9 @@ function pieceForm(doc) {
     if (isNew) {
       if (!set.title.trim()) return notice('A new piece needs a title.', true);
       const id = M.uniquePieceId(doc, set.title);
-      if (await commitNow([{ op: 'create', kind: 'piece', id, set }, ...M.linkOps(doc, id, text)], files, `Saved “${set.title}”.`)) { await dropTyping('__new'); S.sel = id; viewPieces(); }
+      const ops=[{ op:'create', kind:'piece', id, set }, ...M.linkOps(doc,id,text)];
+      if (shown && set.coreOrder) ops.push(...positioningOps(doc,'piece',id,set.coreOrder));
+      if (await commitNow(ops, files, `Saved “${set.title}”.`)) { await dropTyping('__new'); S.sel = id; viewPieces(); }
       return;
     }
     const changed = {};
@@ -420,6 +612,7 @@ function pieceForm(doc) {
     const links = M.linkOps(doc, p.id, text);
     if (!Object.keys(changed).length && !links.length) return notice('No changes to save.');
     const ops = [...(Object.keys(changed).length ? [{ op: 'update', kind: 'piece', id: p.id, set: changed }] : []), ...links];
+    if (shown && changed.coreOrder) ops.push(...positioningOps(doc,'piece',p.id,changed.coreOrder));
     if (await commitNow(ops, files, `Saved “${set.title}”.`)) { await dropTyping(p.id); viewPieces(); }
   };
   const del = $('#f-delete');
@@ -427,7 +620,7 @@ function pieceForm(doc) {
     const trial = M.applyOps(doc, [{ op: 'delete', kind: 'piece', id: p.id }]);
     const cas = trial.results[0].cascaded.filter((c) => c.kind === 'connection');
     const names = cas.map((c) => { const k = M.conn(doc, c.id); return `<li>${h(c.id)}: ${k.ends.map((e) => h(M.piece(doc, e)?.title || e)).join(' ⇄ ')} <span class="dim">(${c.what})</span></li>`; }).join('');
-    const a = await modal(`<h2>Delete “${h(p.title || p.id)}”?</h2>${cas.length ? `<p>These connections go with it:</p><ul id="del-conns">${names}</ul>` : '<p>It has no connections.</p>'}<p class="dim">This saves straight to the site.</p>`,
+    const a = await modal(`<h2>Delete “${h(p.title || p.id)}”?</h2>${cas.length ? `<p>These connections go with it:</p><ul id="del-conns">${names}</ul>` : '<p>It has no connections.</p>'}<p class="dim">${local?'Local preview only.':'This saves straight to the site.'}</p>`,
       [{ label: 'cancel', value: 'no', cls: 'ghost' }, { label: 'delete', value: 'yes' }]);
     if (a !== 'yes') return;
     if (await commitNow([{ op: 'delete', kind: 'piece', id: p.id }], {}, `Deleted “${p.title}”.`)) { await dropTyping(p.id); S.sel = null; viewPieces(); }
@@ -435,13 +628,13 @@ function pieceForm(doc) {
 }
 
 // ----- pictures inside a text: pick a file, shrink it, put ![](img/name.jpg) at the cursor. The file is saved with the text. -----
-const dataUrl = (path) => `data:image/${path.endsWith('.png') ? 'png' : 'jpeg'};base64,${S.files[path]}`;
+const dataUrl = (path) => `data:image/${path.endsWith('.png') ? 'png' : 'jpeg'};base64,${S.files[path] || S.device?.files[path]}`;
 // a preview shows a picture that is not saved yet from this browser's copy
-function previewImgs(el) { for (const im of $$('img', el)) { const p = 'blawg/' + im.getAttribute('src'); if (S.files[p]) im.src = dataUrl(p); } }
+function previewImgs(el) { for (const im of $$('img', el)) { const p = 'blawg/' + im.getAttribute('src'); if (S.files[p] || S.device?.files[p]) im.src = dataUrl(p); } }
 // the picked pictures a text shows, as the files map a save needs; an unknown picture is reported
 function textFiles(...texts) {
   const files = {}, missing = [];
-  for (const t of texts) for (const p of M.textImages(t)) { if (S.files[p]) files[p] = S.files[p]; else if (!(S.snap?.files || []).includes(p)) missing.push(p.slice(6)); }
+  for (const t of texts) for (const p of M.textImages(t)) { if (S.files[p] || S.device?.files[p]) files[p] = S.files[p] || S.device.files[p]; else if (!(S.snap?.files || []).includes(p)) missing.push(p.slice(6)); }
   return { files, missing };
 }
 // a starter table at the cursor, on lines of its own; it is edited as text (each line a row, | between cells, |---|---| second)
@@ -474,6 +667,12 @@ async function addImages(ta, fileList, onAdd) {
   else if (added.length === 1) notice(`Picture added: ${added[0].path.slice(6)} · ${added[0].kb}KB. It is saved when you press save.`);
   else notice(`${added.length} pictures added (${added.reduce((n, x) => n + x.kb, 0)}KB). They are saved when you press save. Cut and paste a line to move a picture.`);
 }
+async function previewPicture(file) {
+  const img=await prepareImage(file);
+  const path=uniqueFile('blawg/img/',imageName(file.name,img.mime));
+  S.files[path]=C.b64(img.bytes);
+  return path;
+}
 function insertImage(ta, onAdd) {
   const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.accept = '.jpg,.jpeg,.png,image/jpeg,image/png';
   inp.onchange = () => addImages(ta, inp.files, onAdd);
@@ -488,7 +687,7 @@ function takesImages(ta, onAdd) {
 }
 
 function uniqueFile(dir, name) {
-  const known = new Set([...(S.snap?.files || []), ...Object.keys(S.files)]);
+  const known = new Set([...(S.snap?.files || []), ...Object.keys(S.device?.files || {}), ...Object.keys(S.files)]);
   let path = dir + name, n = 2;
   const [b, ext] = [name.replace(/\.[a-z]+$/, ''), name.split('.').pop()];
   while (known.has(path)) path = `${dir}${b}-${n++}.${ext}`;
@@ -601,9 +800,42 @@ function connForm(doc) {
   };
 }
 
+// The same Markdown and image handling for home-page text and per-artwork captions.
+function previewPassage(box, preview) {
+  const draw = () => { preview.innerHTML = renderMarkdown(box.value); previewImgs(preview); };
+  box.addEventListener('input', draw);
+  takesImages(box);
+  draw();
+}
+
+let mediaIndex;
+async function showArtwork(a, host) {
+  if (a.kind === 'img') {
+    const img = document.createElement('img');
+    img.alt = a.name;
+    img.src = S.files[a.src] ? dataUrl(a.src) : new URL('../' + a.src, location.href).href;
+    host.appendChild(img);
+    return;
+  }
+  // Show the same pre-rendered ASCII animation as the reader when one is available.
+  if (location.protocol === 'file:') return;
+  mediaIndex ||= fetch('media/index.json').then((r) => r.ok ? r.json() : {}).catch(() => ({}));
+  const media = (await mediaIndex)[a.id];
+  if (!host.isConnected || !media || !/^[a-z0-9-]+$/.test(media.dir)) return;
+  const player = document.createElement('video');
+  player.controls = true; player.muted = true; player.playsInline = true;
+  player.preload = 'none'; player.setAttribute('aria-label', a.name);
+  player.poster = 'media/' + media.dir + '/poster.jpg';
+  player.src = 'media/' + media.dir + '/loop.mp4';
+  host.appendChild(player);
+}
+
 // ----- art -----
 function viewArt() {
   const doc = work();
+  const position = $('#a-list')?.scrollTop || 0;
+  if (!M.artItem(doc, S.artSel)) S.artSel = doc.art.gallery[0] || doc.art.library[0]?.id;
+  S.beforeGo = null;
   const used = (id) => doc.pieces.filter((p) => p.art.includes(id)).length;
   const inLib = new Set(doc.art.library.map((a) => a.src));
   const asciiFiles = (S.snap?.files || []).filter((f) => /^assets\/ascii\/[a-z0-9-]+\.js$/.test(f) && !inLib.has(f));
@@ -623,7 +855,12 @@ function viewArt() {
     </section>
     <section id="a-edit"></section>
   </div>`;
-  for (const b of $$('#a-list .item')) b.onclick = () => { S.artSel = b.dataset.id; viewArt(); };
+  $('#a-list').scrollTop = position;
+  for (const b of $$('#a-list .item')) b.onclick = () => {
+    if (S.beforeGo && !S.beforeGo()) return;
+    S.artSel = b.dataset.id; viewArt();
+    if (matchMedia('(max-width: 860px)').matches) $('#a-edit').scrollIntoView();
+  };
   let prepared = null;
   $('#a-file').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
@@ -637,6 +874,7 @@ function viewArt() {
   };
   $('#a-upload').onclick = async () => {
     if (!prepared) return;
+    if (S.beforeGo && !S.beforeGo()) return;
     const name = $('#a-name').value.trim() || prepared.path;
     const id = uniqueArtId(doc, M.slug(name));
     const b = C.b64(prepared.bytes);
@@ -644,6 +882,7 @@ function viewArt() {
   };
   $('#a-add-file').onclick = async () => {
     const src = $('#a-ascii').value; if (!src) return;
+    if (S.beforeGo && !S.beforeGo()) return;
     const base = src.split('/').pop().replace(/\.[a-z]+$/, '');
     const id = uniqueArtId(doc, base);
     if (await commitNow([{ op: 'create', kind: 'art', id, set: { name: base.replace(/-/g, ' '), kind: src.endsWith('.js') ? 'ascii' : 'img', src } }], {}, 'Saved.')) { S.artSel = id; viewArt(); }
@@ -655,11 +894,20 @@ function uniqueArtId(doc, base) { let id = base || 'art', n = 2; while (M.artIte
 function artForm(doc) {
   const el = $('#a-edit');
   const a = M.artItem(doc, S.artSel);
-  if (!a) { el.innerHTML = '<p class="dim">Pick art on the left to assign it.</p>'; return; }
+  if (!a) { el.innerHTML = '<p class="dim">Choose an artwork to edit its caption and assignments.</p>'; return; }
   const chosen = new Set(doc.pieces.filter((p) => p.art.includes(a.id)).map((p) => p.id));
   el.innerHTML = `
   <h2>${h(a.name)}</h2><p class="dim">${h(a.id)} · ${h(a.src)}</p>
-  ${a.kind === 'img' ? `<img class="thumb" alt="" src="${h(S.files[a.src] ? `data:image/${a.src.endsWith('.png') ? 'png' : 'jpeg'};base64,${S.files[a.src]}` : new URL('../' + a.src, location.href).href)}">` : ''}
+  <div class="art-copy">
+    <div id="a-artwork"></div>
+    <div>
+      <label>Caption for this artwork (Markdown)<textarea id="a-caption" rows="4" spellcheck="true">${h(a.caption || '')}</textarea></label>
+      <p class="dim">Edit the introduction shared by all artwork in Site.</p>
+      <div class="preview" id="a-caption-preview" aria-label="Caption preview"></div>
+    </div>
+  </div>
+  <div class="row"><button class="primary" id="a-apply">Save artwork</button>
+    <button id="a-caption-image">Insert image</button><button id="a-caption-link">Link a piece</button></div>
   <h3>essays <span class="dim" id="a-count">(${chosen.size} ticked)</span></h3>
   <input id="a-search" placeholder="search essays" value="${h(S.aq)}">
   <div class="picker" id="a-pieces" style="margin-top:6px"></div>
@@ -668,7 +916,20 @@ function artForm(doc) {
   <h3>group art</h3>
   <div class="grid4" id="a-groups">${doc.groups.map((g) => `<label><input type="checkbox" value="${h(g.id)}" ${doc.art.assign.group[g.id] === a.id ? 'checked' : ''}> ${h(g.name)}</label>`).join('') || '<span class="dim">no groups</span>'}</div>
   <label><input type="checkbox" id="a-gallery" ${doc.art.gallery.includes(a.id) ? 'checked' : ''}> in the public gallery</label>
-  <div class="row"><button class="primary" id="a-apply">save assignments</button><button id="a-delete">remove from library</button></div>`;
+  <div class="row"><button id="a-save-assignments">Save artwork and assignments</button><button id="a-delete">remove from library</button></div>`;
+  showArtwork(a, $('#a-artwork'));
+  const caption = $('#a-caption');
+  previewPassage(caption, $('#a-caption-preview'));
+  $('#a-caption-image').onclick = () => insertImage(caption);
+  $('#a-caption-link').onclick = async () => {
+    const id = await pickPiece(doc);
+    if (!id) return;
+    const start = caption.selectionStart, end = caption.selectionEnd;
+    const label = (caption.value.slice(start, end) || M.piece(doc, id).title).replace(/[\[\]\n]/g, ' ');
+    caption.setRangeText(`[${label}](piece:${id})`, start, end, 'end');
+    caption.dispatchEvent(new Event('input')); caption.focus();
+  };
+  S.beforeGo = () => caption.value === (a.caption || '') || confirm('Discard the unsaved caption?');
   const draw = () => {
     const q = M.norm(S.aq);
     $('#a-pieces').innerHTML = doc.pieces.filter((p) => !q || M.norm(p.title + ' ' + p.id).includes(q)).map((p) => `<label><input type="checkbox" value="${h(p.id)}" ${chosen.has(p.id) ? 'checked' : ''}> ${h(p.title || p.id)} ${vis(p)}</label>`).join('');
@@ -676,8 +937,9 @@ function artForm(doc) {
   };
   draw();
   $('#a-search').oninput = (e) => { S.aq = e.target.value; draw(); };
-  $('#a-apply').onclick = async () => {
+  $('#a-save-assignments').onclick = $('#a-apply').onclick = async () => {
     const ops = [];
+    if (caption.value !== (a.caption || '')) ops.push({ op: 'update', kind: 'art', id: a.id, set: { caption: caption.value } });
     for (const p of doc.pieces) {
       const has = p.art.includes(a.id), want = chosen.has(p.id);
       if (has !== want) ops.push({ op: 'assign', kind: 'art', target: 'piece', key: p.id, art: want ? [...p.art, a.id] : p.art.filter((x) => x !== a.id) });
@@ -694,8 +956,10 @@ function artForm(doc) {
     }
     const inG = doc.art.gallery.includes(a.id), wantG = $('#a-gallery').checked;
     if (inG !== wantG) ops.push({ op: 'assign', kind: 'art', target: 'gallery', key: '', art: wantG ? [...doc.art.gallery, a.id] : doc.art.gallery.filter((x) => x !== a.id) });
-    if (!ops.length) return notice('No assignment changes.');
-    if (await commitNow(ops, {}, `Saved ${ops.length} assignment change(s).`)) viewArt();
+    if (!ops.length) return notice('No artwork changes.');
+    const tf = textFiles(caption.value);
+    if (tf.missing.length) return notice('Insert the missing picture again. ' + tf.missing.join(', '), true);
+    if (await commitNow(ops, tf.files, 'Saved the artwork.')) viewArt();
   };
   $('#a-delete').onclick = async () => {
     const n = doc.pieces.filter((p) => p.art.includes(a.id)).length;
@@ -717,13 +981,13 @@ function renderDiff(entries, doc) {
 function viewImport() {
   $('#main').innerHTML = `
   <h2>import</h2>
-  <p class="dim">Drop or paste a changeset .json, or a .md with a front-matter header. Nothing changes until you accept, and accepting only adds to your unsaved changes.</p>
+  <p class="dim">Drop or paste a changeset .json, or a .md with a front-matter header. ${S.review?'Review each change before saving locally.':'Nothing changes until you accept, and accepting only adds to your unsaved changes.'}</p>
   <div class="drop" id="i-drop">drop a .json or .md file here, or <label style="display:inline;color:var(--acc2);cursor:pointer"><u>choose a file</u><input type="file" id="i-file" accept=".json,.md,application/json,text/markdown,text/plain" hidden></label></div>
   <label>or paste<textarea id="i-text" rows="7" spellcheck="false" placeholder='{"changeset":1,"author":"claude","ops":[...]}'></textarea></label>
   <div class="row"><button class="alt" id="i-check">check</button></div>
   <div id="i-result"></div>
   <h2 style="margin-top:28px">export</h2>
-  <p class="dim">Your unsaved changes as a changeset, in the same format Import reads (and a Claude chat or a Warb pull request writes).</p>
+  <p class="dim">${S.review?'Private working changeset. Includes native drafts and edit history. Use Writing → Backup to keep the full editorial plan.':'Your unsaved changes as a changeset, in the same format Import reads.'}</p>
   <div class="row"><button class="alt" id="x-export">export changes as changeset</button><a id="x-download" hidden download="blawg-changeset.json">download blawg-changeset.json</a></div>
   <pre class="out" id="x-out" hidden></pre>`;
   let fname = '';
@@ -732,13 +996,17 @@ function viewImport() {
   drop.ondragleave = () => drop.classList.remove('over');
   drop.ondrop = async (e) => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) { fname = f.name; $('#i-text').value = await f.text(); check(); } };
   $('#i-file').onchange = async (e) => { const f = e.target.files[0]; if (f) { fname = f.name; $('#i-text').value = await f.text(); check(); } };
-  $('#i-text').oninput = () => { fname = ''; };
+  $('#i-text').oninput = () => { fname = ''; S.importing=null;$('#i-result').innerHTML=''; };
   $('#i-check').onclick = () => check();
   const check = () => {
     const doc = work();
     const out = $('#i-result');
     let cs;
     try {
+      if(S.review && $('#i-text').value.trim().startsWith('{')){
+        const batch=JSON.parse($('#i-text').value);
+        if(Array.isArray(batch.ops)&&batch.ops.some(o=>o.kind==='inventory'))return showLocalChanges(batch,out);
+      }
       const parsed = M.parseImport($('#i-text').value, fname);
       cs = parsed.kind === 'md' ? M.mdToChangeset(parsed.text, doc) : parsed.changeset;
     } catch (e) { S.importing = null; out.innerHTML = `<div class="errbox" id="i-errors">${h(e.message)}</div>`; return; }
@@ -756,10 +1024,10 @@ function viewImport() {
       <h3>${ops.length} op(s)${cs?.author ? ` from ${h(cs.author)}` : ''}${cs?.note ? ` · ${h(cs.note)}` : ''}</h3>
       <div class="ops" id="i-ops">${ops.map((op, i) => opLine(op, trial.results[i], i)).join('')}</div>
       ${nerr ? '' : `<h3 style="margin-top:12px">what changes</h3><div class="diff" id="i-diff">${renderDiff(M.diff(doc, trial.doc, cascaded), trial.doc)}</div>`}
-      <div class="row"><button class="primary" id="i-accept" ${nerr ? 'disabled' : ''}>accept into unsaved changes</button><button class="ghost" id="i-discard">discard</button></div>`;
+      <div class="row"><button class="primary" id="i-accept" ${nerr ? 'disabled' : ''}>${S.review?'Save locally':'accept into unsaved changes'}</button><button class="ghost" id="i-discard">discard</button></div>`;
     $('#i-accept').onclick = async () => {
       if (!S.importing) return;
-      if (await addOps(S.importing.ops, S.importing.files)) { S.importing = null; notice(`Imported ${ops.length} op(s) into unsaved changes.`); go('unsaved'); }
+      if (await addOps(S.importing.ops, S.importing.files)) { S.importing = null; notice(S.review?'Saved locally.':`Imported ${ops.length} op(s) into unsaved changes.`); go('unsaved'); }
     };
     $('#i-discard').onclick = () => { S.importing = null; out.innerHTML = ''; $('#i-text').value = ''; };
   };
@@ -791,14 +1059,20 @@ async function buildCommit(doc, remoteShas) {
   }
   const deletes = Object.keys(remoteShas).filter((p) => /^blawg\/pieces\/.+\.md$/.test(p) && !(p.slice(13, -3) in ser.md));
   const referenced = new Set([...doc.pieces.map((p) => p.img), ...doc.art.library.map((a) => a.src), ...M.docTextImages(doc)]);
-  for (const [p, b] of Object.entries(S.files)) if (referenced.has(p)) { writes[p] = C.unb64(b); checkFiles[p] = { bytes: writes[p].length }; }
+  for (const [p, b] of Object.entries({ ...S.device?.files, ...S.files })) if (referenced.has(p)) {
+    const bytes = C.unb64(b);
+    if ((S.review?.hosted || S.device?.files[p]) && remoteShas[p] && remoteShas[p] !== await gitBlobSha(bytes)) {
+      throw new Error('A different image already exists at ' + p + '. Reinsert the picture under a new name.');
+    }
+    writes[p] = bytes; checkFiles[p] = { bytes: bytes.length };
+  }
   // the plain pages (the blog as ordinary HTML, for browsers that cannot run the full page) are rewritten in the same commit
   if (window.BlawgMD && S.gh) {
     try {
       const ix = remoteShas['blawg/index.html'] ? await S.gh.getText(remoteShas['blawg/index.html']) : null;
       const st = await staticChanges(staticFiles(ser, window.BlawgMD.render, ix), remoteShas);
       Object.assign(writes, st.writes); Object.assign(checkFiles, st.writes); deletes.push(...st.deletes);
-    } catch (e) { console.error('plain pages not rewritten', e); }
+    } catch (e) { throw new Error('Could not update the plain reading pages. ' + e.message); }
   }
   return { writes, deletes, checkFiles };
 }
@@ -808,6 +1082,8 @@ function commitMessage(entries, nfiles) { return `blawg editor: save (${M.summar
 // One commit to main holding every unsaved change.
 // Resolves {ok:true, sha} | {ok:false, conflicts:true} | {ok:false, blocked:[reasons]} | {ok:false, error}
 async function pushToMain(retry = 0) {
+  if(S.review) return {ok:false,error:'Use Publish to review reader changes.'};
+  if (local) return { ok:false, error:'Local preview. No GitHub access.' };
   if (S.readOnly) return { ok: false, error: 'GitHub is not reachable from this browser.' };
   if (S.conflicts.length && S.conflicts.some((c) => !S.resolutions[c.key])) return { ok: false, conflicts: true };
   try {
@@ -816,6 +1092,9 @@ async function pushToMain(retry = 0) {
     if (changedPaths(S.snap.shas, remote.shas).length) {
       const newBase = docFromSnap(remote);
       const rb = M.rebase(S.base, newBase, S.ops, S.resolutions);
+      if (rb.dropped.length && S.ops.some(op => op.kind?.startsWith('investigation'))) {
+        throw new Error('A target changed remotely. Export changes and reconcile before saving. ' + rb.dropped.map(d => d.why).join(' '));
+      }
       if (rb.conflicts.length) { S.conflicts = rb.conflicts; return { ok: false, conflicts: true }; }
       S.base = newBase; S.ops = rb.ops; S.dropped = rb.dropped; S.snap = remote; S.conflicts = []; S.resolutions = {};
       await persist();
@@ -828,10 +1107,29 @@ async function pushToMain(retry = 0) {
     const { writes, deletes, checkFiles } = await buildCommit(doc, remote.shas);
     const blocked = M.privacyCheck(checkFiles);
     if (blocked.length) return { ok: false, blocked };
-    const sha = await commitFiles(S.gh, { branch: BRANCH, head: remote.head, baseTree: remote.tree, writes, deletes, message: commitMessage(entries, nfiles) });
-    S.lastCommit = { sha, branch: BRANCH };
+    const invChanges = entries.filter(e => e.kind.startsWith('investigation'));
+    if (invChanges.length) {
+      const what = invChanges.map(e => {
+        const row = M.investigation(doc, e.id);
+        return h(e.label) + ' · ' + (e.kind === 'investigations' ? 'public introduction' : !row ? 'remove' : row.state === 'live' ? 'public' : 'device only');
+      }).join('<br>');
+      const decision = await modal('<h2>Review entries before saving</h2><p>' + what + '</p><p>All pending changes will be saved together. Independent pieces, including drafts, are readable on GitHub. Entry drafts stay on this device.</p>',
+        [{label:'cancel',value:'no',cls:'ghost'}, {label:'save changes',value:'yes'}]);
+      if (decision !== 'yes') return { ok:false, error:'Save cancelled.' };
+    }
+    const publicChanged = !M.eq(M.publicInvestigations(S.base), M.publicInvestigations(doc));
+    const localOnly = !publicChanged && invChanges.length === entries.length && !Object.keys(S.files).some(p => p in writes);
+    const previous = S.device;
+    await writeDevice(deviceCopy(doc, { ...S.device?.files, ...S.files }));
+    let sha;
+    try {
+      if (!localOnly) sha = await commitFiles(S.gh, { branch: BRANCH, head: remote.head, baseTree: remote.tree, writes, deletes, message: commitMessage(entries, nfiles) });
+    } catch (e) {
+      await writeDevice(previous); throw e;
+    }
+    S.lastCommit = sha ? { sha, branch: BRANCH } : null;
     S.ops = []; S.files = {}; S.dropped = [];
-    const fresh = await loadSnapshot(S.gh, BRANCH);
+    const fresh = localOnly ? remote : await loadSnapshot(S.gh, BRANCH);
     S.snap = fresh; S.base = docFromSnap(fresh);
     await persist();
     return { ok: true, sha };
@@ -845,6 +1143,8 @@ async function pushToMain(retry = 0) {
 async function commitNow(ops, files = {}, okMsg = 'Saved.') {
   if (!(await addOps(ops, files))) return false;
   S.warn = '';
+  if (S.review?.hosted) { notice('Saved privately.'); return true; }
+  if (local) { notice(S.review ? 'Saved to your local preview.' : 'Kept in this tab. Use Import to export your changes.'); return true; }
   saving(true);
   const r = await pushToMain();
   saving(false);
@@ -863,7 +1163,7 @@ function viewUnsaved() {
   $('#main').innerHTML = `
   <h2>unsaved</h2>
   <p>${entries.length + nfiles ? `<b>${h(M.summarize(entries, nfiles))}</b>` : 'No unsaved changes.'}</p>
-  <p class="dim">Saving makes one commit to <span class="acc2">${h(S.secret.owner)}/${h(S.secret.repo)}</span> branch <b class="acc" id="pub-target">${BRANCH}</b>. Only files under blawg/ are written.</p>
+  ${S.review?.hosted ? '<p class="dim">Private changes since your last publication. Publish reviews only changes to the public site.</p>' : S.review ? '<p class="dim">Saved locally. This compares your local review with the original site. Publishing is disabled.</p>' : local ? '<p class="dim">Local preview · Changes stay in this tab. Export a changeset from Import to keep them.</p>' : `<p class="dim">Saving makes one commit to <span class="acc2">${h(S.secret.owner)}/${h(S.secret.repo)}</span> branch <b class="acc" id="pub-target">${BRANCH}</b>. Only files under blawg/ are written.</p>`}
   ${S.dropped.length ? `<div class="errbox">${S.dropped.map((d) => h(d.why)).join('\n')} (these changes were dropped)</div>` : ''}
   <div class="diff" id="pub-diff">${renderDiff(entries, doc)}${Object.keys(S.files).map((p) => `<div class="e"><span class="sgn s-plus">+</span>file ${h(p)} <span class="dim">${Math.round(S.files[p].length * 0.75 / 1024)}KB</span></div>`).join('')}</div>
   ${S.conflicts.length ? `<div id="pub-conflicts"><h3>both sides changed these fields</h3><p class="dim">The files changed on GitHub since you loaded them. Everything else was re-applied on top. Pick a side for each:</p>${S.conflicts.map((c) => `
@@ -871,7 +1171,7 @@ function viewUnsaved() {
       <label><input type="radio" name="cf-${h(c.key)}" value="mine" ${S.resolutions[c.key] === 'mine' ? 'checked' : ''}> mine: ${h(short(c.mine, 200))}</label>
       <label><input type="radio" name="cf-${h(c.key)}" value="theirs" ${S.resolutions[c.key] === 'theirs' ? 'checked' : ''}> theirs: ${h(short(c.theirs, 200))}</label></div>`).join('')}</div>` : ''}
   ${invalid ? `<div class="errbox">${invalid} unsaved change(s) no longer apply; discard and redo them.</div>` : ''}
-  ${S.readOnly ? '<div class="errbox">Read-only: GitHub is not reachable from this browser.</div>' : ''}
+  ${S.readOnly && !local ? '<div class="errbox">Read-only: GitHub is not reachable from this browser.</div>' : ''}
   <div class="row"><button class="primary" id="pub-go" ${(!entries.length && !nfiles) || S.readOnly || invalid ? 'disabled' : ''}>save now</button>
   <button class="ghost" id="pub-discard" ${entries.length + nfiles ? '' : 'disabled'}>discard all unsaved changes</button></div>
   <div id="pub-result">${S.lastCommit ? `<div class="okbox" id="pub-ok">Saved commit ${h(S.lastCommit.sha.slice(0, 7))} to ${BRANCH}.</div>` : ''}</div>`;
@@ -882,6 +1182,7 @@ function viewUnsaved() {
     saving(false); viewUnsaved();
     if (!r.ok) $('#pub-result').innerHTML = `<div class="errbox" id="pub-err">${h(r.conflicts ? 'The files changed on GitHub. Your other changes were re-applied; pick a side for each field above, then save again.' : r.blocked ? 'Not saved: ' + r.blocked.join('; ') : r.error)}</div>`;
   };
+  if (S.review) { $('#pub-discard').hidden=true; $('#pub-go').hidden=true; if(S.review.hosted) compareWriting(); return; }
   $('#pub-discard').onclick = async () => {
     const a = await modal(`<h2>Discard all unsaved changes?</h2><p>${h(M.summarize(entries, nfiles))}</p>`, [{ label: 'cancel', value: 'no', cls: 'ghost' }, { label: 'discard', value: 'yes' }]);
     if (a !== 'yes') return;
@@ -890,35 +1191,40 @@ function viewUnsaved() {
   };
 }
 
-// ----- site: the intro and the categories -----
+// ----- site: reader introductions, map groups and portfolio -----
 function viewSite() {
   const doc = work();
+  const passages = [
+    ['intro', 's-intro', 'Blog introduction (Hi)'],
+    ['tvIntro', 's-tv-intro', 'TV introduction shared by all artwork'],
+    ['browseIntro', 's-browse-intro', 'Core Collections introduction']
+  ];
   const rows = [...doc.groups].sort((a, b) => a.order - b.order).map((g) => ({ id: g.id, name: g.name, hidden: !!g.hidden, intro: g.intro || '', count: doc.pieces.filter((p) => p.group === g.id).length }));
   const gone = [];
   let feat = (doc.site.featured || []).filter((id) => M.piece(doc, id));
   $('#main').innerHTML = `
   <form id="site-form" autocomplete="off">
-    <h2>intro</h2>
-    <div class="bodybox">
-      <label>the paragraph under the title (Markdown)<textarea id="s-intro" style="min-height:140px">${h(doc.site.intro)}</textarea></label>
-      <div><div class="dim">preview</div><div class="preview" id="s-intro-preview" style="min-height:140px">${renderMarkdown(doc.site.intro)}</div></div>
-    </div>
-    <h2 style="margin-top:22px">categories</h2>
-    <p class="dim" style="margin:0 0 10px">Each category has its own intro: the paragraph shown on the blog when its button is picked. Leave it empty for none.</p>
+    <h2>Introductions</h2>
+    <p class="dim">Use Markdown in each passage. Edit a single artwork’s caption in Art.</p>
+    ${passages.map(([key, id, label]) => `<div class="bodybox site-copy">
+      <label>${label}<textarea class="s-passage" id="${id}">${h(M.siteText(doc.site, key))}</textarea></label>
+      <div><div class="dim">Preview</div><div class="preview" id="${id}-preview"></div></div>
+    </div>`).join('')}
+    <details id="s-map" ${S.mapOpen?'open':''}><summary>Optional map groups</summary>
+    <p class="dim">Legacy group assignments are retained for the map. Hiding a group also hides its pieces.</p>
     <div id="s-groups"></div>
-    <div class="row" style="margin-top:8px"><button type="button" class="alt" id="s-add">+ add category</button></div>
+    <div class="row" style="margin-top:8px"><button type="button" class="alt" id="s-add">+ add group</button></div></details>
     <h2 style="margin-top:22px">featured on the portfolio</h2>
-    <p class="dim" style="margin:0 0 10px">These pieces show in the portfolio’s Writing section, in this order. Only pieces shown on the site appear there. The ☆ beside a piece in the pieces tab does the same.</p>
+    <p class="dim" style="margin:0 0 10px">These pieces show in the portfolio’s Writing section, in this order. Only pieces shown on the site appear there.</p>
     <div id="s-feat"></div>
     <div class="row" style="margin-top:8px"><select id="s-feat-add" aria-label="add a piece to the portfolio"></select></div>
     <div class="row" style="margin-top:16px"><button type="button" class="alt" id="s-pic">insert images</button><button type="button" class="alt" id="s-tbl">insert table</button><span class="dim">into the intro box you last typed in</span></div>
-    <div class="row" style="margin-top:16px"><button class="primary" type="submit" id="s-save">save</button><span class="dim">saves straight to the site</span></div>
+    <div class="row" style="margin-top:16px"><button class="primary" type="submit" id="s-save">save</button><span class="dim">${local?'local preview only':'saves straight to the site'}</span></div>
   </form>`;
-  $('#s-intro').oninput = (e) => { $('#s-intro-preview').innerHTML = renderMarkdown(e.target.value); previewImgs($('#s-intro-preview')); };
-  previewImgs($('#s-intro-preview'));
+  $('#s-map').ontoggle = e => { S.mapOpen=e.target.open; };
+  for (const [,id] of passages) previewPassage($('#' + id), $('#' + id + '-preview'));
   let lastBox = null;
-  $('#site-form').addEventListener('focusin', (e) => { if (e.target.matches('#s-intro, .g-intro')) lastBox = e.target; });
-  for (const t of $$('#s-intro, .g-intro', $('#site-form'))) takesImages(t);
+  $('#site-form').addEventListener('focusin', (e) => { if (e.target.matches('.s-passage, .g-intro')) lastBox = e.target; });
   $('#s-pic').onclick = () => { const t = lastBox && document.contains(lastBox) ? lastBox : $('#s-intro'); insertImage(t); };
   $('#s-tbl').onclick = () => { const t = lastBox && document.contains(lastBox) ? lastBox : $('#s-intro'); insertTable(t); };
   const draw = () => {
@@ -936,6 +1242,7 @@ function viewSite() {
       const i = +el.dataset.i;
       $('.g-name', el).oninput = (e) => { rows[i].name = e.target.value; };
       $('.g-intro', el).oninput = (e) => { rows[i].intro = e.target.value; };
+      takesImages($('.g-intro', el));
       $('.g-up', el).onclick = () => { [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]]; draw(); };
       $('.g-down', el).onclick = () => { [rows[i + 1], rows[i]] = [rows[i], rows[i + 1]]; draw(); };
       $('.g-vis', el).onclick = () => { rows[i].hidden = !rows[i].hidden; draw(); };
@@ -984,10 +1291,15 @@ function viewSite() {
         ops.push({ op: 'create', kind: 'group', id, set: { name: r.name, order: i + 1, hidden: r.hidden, ...(r.intro.trim() ? { intro: r.intro.trim() } : {}) } });
       }
     });
-    if ($('#s-intro').value !== doc.site.intro) ops.push({ op: 'update', kind: 'site', set: { intro: $('#s-intro').value } });
+    const set = {};
+    for (const [key, id] of passages) {
+      const value = $('#' + id).value;
+      if (value !== M.siteText(doc.site, key)) set[key] = value;
+    }
+    if (Object.keys(set).length) ops.push({ op: 'update', kind: 'site', set });
     if (!M.eq(feat, (doc.site.featured || []).filter((id) => M.piece(doc, id)))) ops.push({ op: 'update', kind: 'site', set: { featured: feat } });
     if (!ops.length) return notice('No changes to save.');
-    const tf = textFiles($('#s-intro').value, ...rows.map((r) => r.intro));
+    const tf = textFiles(...passages.map(([,id]) => $('#' + id).value), ...rows.map((r) => r.intro));
     if (tf.missing.length) return notice(`Not saved: the picture ${tf.missing.join(', ')} is not on the site and was not picked in this session. Insert it again.`, true);
     if (await commitNow(ops, tf.files, 'Saved the site settings.')) viewSite();
   };
@@ -999,9 +1311,9 @@ function viewSettings() {
   $('#main').innerHTML = `
   <div class="signin" style="margin-top:0">
     <h2>settings</h2>
-    <p class="dim">Saves go to <span class="acc2">${h(s.owner)}/${h(s.repo)}</span>, branch <b class="acc">${BRANCH}</b>. The GitHub token is stored in this browser only, encrypted with your password.</p>
+    <p class="dim">${S.review?.hosted?'Private saves stay encrypted in this browser. Publish sends reviewed changes to':'Saves go to'} <span class="acc2">${h(s.owner)}/${h(s.repo)}</span>, branch <b class="acc">${BRANCH}</b>. The GitHub token is stored in this browser only, encrypted with your password.</p>
     <h2 style="margin-top:28px">operator</h2>
-    <p class="dim">The operator tab sends your command and the blog's text to the model you pick, using your own API key. Keys are stored in this browser only, encrypted with your password, and each is sent only to its own provider.</p>
+    <p class="dim">${S.review?.hosted?'Writing uses the private changeset operator. Model keys are unused in this mode.':'The operator tab sends your command and the blog text to the model you pick, using your own API key. Keys are stored in this browser only, encrypted with your password, and each is sent only to its own provider.'}</p>
     ${Object.entries(O.PROVIDERS).map(([id, p]) => `<label>${h(p.name)} API key<input type="password" id="s-ai-key-${id}" autocomplete="off" spellcheck="false" placeholder="${S.ai?.keys?.[id] ? 'a key is saved; paste a new one to replace it' : h(p.hint)}"></label>`).join('')}
     <label>model<select id="s-ai-model">${O.MODELS.map((m) => `<option value="${m.id}" ${m.id === aiModel() ? 'selected' : ''}>${h(m.name)}: ${h(m.note)}</option>`).join('')}<option value="" ${O.MODELS.some((m) => m.id === aiModel()) ? '' : 'selected'}>another model (type its id below)</option></select></label>
     <label>model id, if it is not in the list<input type="text" id="s-ai-custom" autocomplete="off" spellcheck="false" placeholder="e.g. gpt-6.3-astra" value="${O.MODELS.some((m) => m.id === aiModel()) ? '' : h(aiModel())}"></label>
@@ -1051,29 +1363,77 @@ function renderReview(r) {
     const head = i ? h(g.s.slice(0, 180)) : '', tail = i < all.length - 1 ? h(g.s.slice(-180)) : '';
     return `${head}<span class="fold"> … </span>${tail}`;
   };
-  return `<div class="rv" data-kind="${r.kind}" data-id="${h(r.id)}" data-field="${r.field}"><div class="rv-h">${r.sign === '+' ? 'new ' : ''}${r.kind === 'site' ? 'blog intro' : `${r.kind} <b>${h(r.label || r.id)}</b>`} · ${h(r.field)}${r.foreign.length ? ` <span class="err">${r.foreign.length} added passage${r.foreign.length > 1 ? 's' : ''} not in your words</span>` : ''}</div><div class="rv-t">${r.segs.map(fold).join('')}</div></div>`;
+  return `<div class="rv" data-kind="${r.kind}" data-id="${h(r.id)}" data-field="${r.field}"><div class="rv-h">${r.sign === '+' ? 'new ' : ''}${r.kind === 'site' ? h(r.label || r.id) : `${r.kind} <b>${h(r.label || r.id)}</b>`} · ${h(r.field)}${r.foreign.length ? ` <span class="err">${r.foreign.length} added passage${r.foreign.length > 1 ? 's' : ''} not in your words</span>` : ''}</div><div class="rv-t">${r.segs.map(fold).join('')}</div></div>`;
 }
 
-async function undoSave(sha) {
+async function undoSave(sha, previous) {
   // puts main back to the commit before `sha`, as a new commit; refuses when anything was saved after it
   const head = await S.gh.getRef(BRANCH);
   if (head !== sha) throw new Error('Something else was saved after that change, so it cannot be undone in one step.');
   const c = await S.gh.getCommit(sha), parent = await S.gh.getCommit(c.parents[0].sha);
   const undo = await S.gh.createCommit(`blawg editor: undo ${sha.slice(0, 7)}`, parent.tree.sha, [sha]);
   await S.gh.updateRef(BRANCH, undo);
+  await writeDevice(previous);
   const fresh = await loadSnapshot(S.gh, BRANCH);
   S.snap = fresh; S.base = docFromSnap(fresh); S.lastCommit = { sha: undo, branch: BRANCH };
   invalidate();
 }
 
+function showLocalChanges(cs,out) {
+  const doc=work(), revision=S.review.revision;
+  const preview=reviewCommands(S.review.plan,doc,cs,S.files);
+  const diff=M.diff(doc,preview.doc);
+  out.innerHTML=`<h3>Review before saving</h3>
+    ${preview.notes.map(n=>`<div class="op" style="overflow-wrap:anywhere">${h(n)}</div>`).join('')}
+    <div class="diff">${renderDiff(diff,preview.doc)}</div>
+    <div class="row"><button class="primary" id="i-accept">Save locally</button><button class="ghost" id="i-discard">Discard</button></div>`;
+  $('#i-accept').onclick=async()=>{
+    if(S.review.revision!==revision)return notice('Recheck the batch against the current revision.',true);
+    if(await addOps(preview.ops,preview.files,preview.plan)){
+      notice('Saved locally.');go(preview.notes.length?'inventory':'unsaved');
+    }
+  };
+  $('#i-discard').onclick=()=>{out.innerHTML='';};
+}
+function localOperator() {
+  const plan=S.review.plan;
+  const selected=S.library?.id||'', doc=work();
+  const piece=selected.startsWith('piece:')&&M.piece(doc,selected.slice(6));
+  const entry=selected.startsWith('entry:')&&M.investigation(doc,selected.slice(6));
+  const r=piece||entry||[...plan.decisions,...plan.companions].find(x=>x.id===selected)||plan.decisions[0];
+  const kind=piece?'piece':entry?'investigation':'inventory';
+  const set=kind==='inventory'?{addTags:['Example']}:{tags:M.normalizeTags([...(r.tags||[]),'Example'])};
+  const example={changeset:1,ops:[{op:'update',kind,id:r.id,set}]};
+  $('#main').innerHTML=`<h2>Local Operator</h2>
+    <p>Review changes to your private inventory, entries, pieces, artwork or site. No model is connected.</p>
+    <p class="dim">Selected in Writing · ${h(r.id)} · ${h(r.title)}</p>
+    <label>Changeset<textarea id="o-cmd" rows="12" spellcheck="false"></textarea></label>
+    <div class="row"><button class="primary" id="o-run">Review changes</button><button class="ghost" id="o-example">Load example for this item</button></div>
+    <div id="o-review"></div>
+    <details><summary>Commands</summary>
+    <p>Use the selected ID above. Put inventory updates first, followed by ordinary editor operations. Import accepts the same JSON.</p>
+    <p>Use addTags or addFormats for lists, append for new paragraphs, and linkPiece for an existing piece ID. Set preview to Hidden, Open question or Full entry for an investigation.</p>
+    <p>Update <code>kind: site</code> with <code>tvIntro</code> or <code>browseIntro</code> in <code>set</code>. To edit one caption, update <code>kind: art</code> with its library ID and <code>caption</code> in <code>set</code>.</p>
+    ${r.entryId?`<p>Reader ID · ${h(r.entryId)}</p><pre class="out">${h(JSON.stringify({changeset:1,ops:[{op:'promote',kind:'investigation',id:r.entryId,set:{kind:'essay',keep:2}}]},null,2))}</pre>`:''}
+    </details>`;
+  const input=$('#o-cmd'), out=$('#o-review');
+  input.placeholder=JSON.stringify(example,null,2);input.value=S.operatorText||'';
+  input.oninput=()=>{S.operatorText=input.value;out.innerHTML='';};
+  $('#o-example').onclick=()=>{input.value=input.placeholder;input.oninput();};
+  $('#o-run').onclick=()=>{
+    try { showLocalChanges(JSON.parse(input.value),out); }
+    catch(e){out.innerHTML='<p class="errbox">'+h(e.message)+'</p>';}
+  };
+}
 function viewOperator() {
+  if(S.review)return localOperator();
   if (!S.op) S.op = newOp();
   const op = S.op, ses = op.session;
   const before = work();
   const entries = ses ? M.diff(before, ses.doc) : [];
   const rv = ses ? O.review(before, ses.doc, op.commands) : [];
   const nForeign = rv.reduce((n, r) => n + r.foreign.length, 0);
-  const newFiles = ses ? op.attached.filter((p) => M.docTextImages(ses.doc).includes(p) || ses.doc.pieces.some((x) => x.img === p)) : [];
+  const newFiles = ses ? op.attached.filter((p) => M.docTextImages(ses.doc, true).includes(p) || ses.doc.pieces.some((x) => x.img === p)) : [];
   const has = entries.length > 0;
   const textKeys = new Set(rv.map((r) => `${r.kind}:${r.id}:${r.field}`));
   // the structural lines of the diff: text fields are shown word by word below instead
@@ -1081,7 +1441,8 @@ function viewOperator() {
   $('#main').innerHTML = `
   <h2>operator</h2>
   <p class="dim">Say what to change. It does exactly that and shows you the result before anything is saved. It moves, cuts, pastes, relinks and places pictures; it does not write for you.</p>
-  ${aiReady() ? `<p class="dim" id="o-model">Using ${h((O.MODELS.find((m) => m.id === aiModel()) || { name: aiModel() }).name)}. Change it in settings.</p>` : `<div class="errbox" id="o-nokey">No ${h(O.PROVIDERS[O.providerOf(aiModel())].name)} API key yet. Add an Anthropic or OpenAI key in <u id="o-tosettings" style="cursor:pointer">settings</u>.</div>`}
+  <details><summary>Entry commands</summary><p>Move Poker Philosophy to Ideas &amp; Arguments, plan a video essay and link PokerAIO.</p><p>Make an independent essay from the rest of this entry. Keep the first two paragraphs here.</p></details>
+  ${local ? '<p class="dim">Models are disconnected in this local preview. Use Import to try changesets.</p>' : aiReady() ? `<p class="dim" id="o-model">Using ${h((O.MODELS.find((m) => m.id === aiModel()) || { name: aiModel() }).name)}. Change it in settings.</p>` : `<div class="errbox" id="o-nokey">No ${h(O.PROVIDERS[O.providerOf(aiModel())].name)} API key yet. Add an Anthropic or OpenAI key in <u id="o-tosettings" style="cursor:pointer">settings</u>.</div>`}
   <label>${ses ? 'follow-up (same change)' : 'command'}<textarea id="o-cmd" rows="${ses ? 3 : 5}" placeholder="${ses ? 'e.g. not that paragraph, the one after it' : 'e.g. in Abstraction, move the last paragraph to the top and link “tools” to Think About the Tool'}">${h(op.draft)}</textarea></label>
   <div class="row"><button class="primary" id="o-run" ${op.running || !aiReady() ? 'disabled' : ''}>${op.running ? 'working…' : ses ? 'send' : 'do it'}</button>
     <button class="alt" id="o-img" ${op.running ? 'disabled' : ''}>attach pictures</button>
@@ -1122,7 +1483,7 @@ function viewOperator() {
   $('#o-run').onclick = async () => {
     const text = cmd.value.trim();
     if (!text) { notice('Type what to change first.', true); return; }
-    if (!op.session) op.session = O.createSession(work(), { ...S.files, ...op.files });
+    if (!op.session) op.session = O.createSession(work(), { ...S.device?.files, ...S.files, ...op.files });
     else Object.assign(op.session.files, op.files);
     op.running = true; op.error = ''; op.reply = ''; op.saved = null; op.steps = []; op.draft = ''; op.commands.push(text);
     viewOperator();
@@ -1144,25 +1505,58 @@ function viewOperator() {
     if (await addOps(t.ops, t.files)) { S.op = newOp(); notice('Added to your unsaved changes.'); go('unsaved'); }
   };
   if ($('#o-save')) $('#o-save').onclick = async () => {
-    const t = take();
+    const t = take(), previous = S.device;
     $('#o-save').disabled = true;
     if (!(await addOps(t.ops, t.files))) return;
     saving(true); const r = await pushToMain(); saving(false);
-    if (r.ok) { S.op = newOp(); S.op.saved = { sha: r.sha }; viewOperator(); }
+    if (r.ok) { S.op = newOp(); S.op.saved = { sha: r.sha, previous }; viewOperator(); }
     else { S.op = newOp(); go('unsaved'); notice(r.conflicts ? 'Not saved yet: the files changed on GitHub since you loaded them. Pick a side for each field below.' : r.blocked ? 'Not saved: ' + r.blocked.join('; ') : `Not saved to GitHub: ${r.error} The change is kept here as unsaved.`, true); }
   };
   if ($('#o-undo')) $('#o-undo').onclick = async () => {
     $('#o-undo').disabled = true;
-    try { await undoSave(op.saved.sha); op.saved.undone = true; viewOperator(); notice('Undone. The blog is back to how it was before that save.'); }
+    try { await undoSave(op.saved.sha, op.saved.previous); op.saved.undone = true; viewOperator(); notice('Undone. The blog is back to how it was before that save.'); }
     catch (e) { viewOperator(); notice('Not undone: ' + e.message, true); }
   };
 }
 
 // ---------- boot ----------
 for (const b of $$('#tabs button')) b.onclick = () => { notice(''); go(b.dataset.view); };
-$('#sign-out').onclick = () => signOut();
+$('#writing-publish').onclick = publishWriting;
+$('#sign-out').onclick = () => { if (!S.beforeGo || S.beforeGo()) signOut(); };
+window.addEventListener('beforeunload', e => {
+  if (S.saving || S.invDirty?.()) { e.preventDefault(); e.returnValue=''; }
+});
+if (location.hash === '#investigations') S.view = 'investigations';
 if (location.hash === '#operator') S.view = 'operator';   // the reader's edit mode links straight to the operator
-showSignIn('', true);
+async function openLocal() {
+  S.readOnly = true; S.source = 'Local preview · GitHub off';
+  if (document.querySelector('meta[name=blawg-review]')) {
+    const {snap, plan, ops, files, key, revision, warnings}=await reviewRequest();
+    S.review={plan,key,revision}; S.snap=snap; S.base=docFromSnap(snap);
+    S.ops=ops; S.files=files;
+    S.source='GitHub off';
+    S.view=['operator','site','import','inventory'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'inventory';
+    const tab=$('#tabs [data-view="inventory"]');
+    tab.hidden=false;tab.textContent='Writing';
+    $('#tabs [data-view="pieces"]').hidden=true;
+    $('#tabs [data-view="investigations"]').hidden=true;
+    $('#tabs [data-view="unsaved"]').firstChild.nodeValue='compare';
+    $('#pending-count').hidden=true;
+    $('#review-site').hidden=false;
+    if (warnings.length) notice(warnings.join('\n'),true);
+  } else {
+  S.snap = await loadSameOrigin(); S.base = docFromSnap(S.snap);
+  try {
+    const pending = JSON.parse(sessionStorage.getItem(localKey) || '{}');
+    S.ops = pending.ops || []; S.files = pending.files || {};
+  } catch { /* temporary browser */ }
+  }
+  $('#sign-out').hidden = true;
+  $('#tabs [data-view="settings"]').hidden = true;
+  $('#top').hidden = false; go(S.view);
+}
+if (local) openLocal().catch(e => notice(e.message,true));
+else showSignIn('', true);
 
 // test hook (no secrets exposed): lets tests read derived state
 window.__blawgEditor = { model: M, work: () => work(), pendingOps: () => S.ops.length };

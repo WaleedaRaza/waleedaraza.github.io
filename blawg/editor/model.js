@@ -2,7 +2,13 @@
 // serializing to the repo's plain files and the rules every commit must pass (the file rules of tools/blawg/check_public.py).
 // Pure functions, no DOM.
 
-export const TYPES = ['Principle', 'Question', 'Stance', 'Case study', 'Reaction', 'Log', 'Note', 'Door'];
+import {
+  investigation, investigationFields, changeInvestigation, publicInvestigations, validateBoard,
+  workingDocument, promotion, normalizeTags,
+} from './investigation-model.js';
+export { sections, investigation, publicInvestigations, videoId, validDemo, normalizeTags, isPieceVisible, corePieces } from './investigation-model.js';
+
+export const TYPES = ['Principle', 'Question', 'Stance', 'Case study', 'Reaction', 'Log', 'Note', 'Door', 'Essay', 'Blog post', 'Video essay', 'Demonstration', 'Collection'];
 export const STATES = ['seed', 'draft', 'live'];
 export const CONN_STATES = ['draft', 'live'];
 export const ART_TARGETS = ['piece', 'type', 'group', 'gallery'];
@@ -21,13 +27,33 @@ export const PATHS = {
   groups: 'blawg/data/groups.json',
   site: 'blawg/data/site.json',
   sections: 'blawg/data/sections.json',
+  investigations: 'blawg/data/investigations.json',
   featured: 'blawg/data/featured.json',   // the pieces the portfolio's Writing section shows, in order
   md: (id) => `blawg/pieces/${id}.md`,
 };
 
-const PIECE_FIELDS = ['title', 'desc', 'group', 'type', 'state', 'body', 'img', 'art'];
+const PIECE_FIELDS = ['title', 'desc', 'group', 'type', 'state', 'body', 'img', 'art', 'tags', 'coreOrder', 'corePreview'];
+const PIECE_KEYS = new Set(['id', ...PIECE_FIELDS, 'locked', 'cipher']);
 const CONN_FIELDS = ['ends', 'text', 'label', 'state', 'quotes'];
-const ART_FIELDS = ['name', 'kind', 'src'];
+const ART_FIELDS = ['name', 'kind', 'src', 'caption'];
+const SITE_TEXT = { intro: 'intro', tvIntro: 'TV introduction', browseIntro: 'browsing introduction' };
+// Defaults are visible in the editor without rewriting older data. An explicit empty string hides a passage.
+export const SITE_DEFAULTS = Object.freeze({
+  tvIntro: 'These animations are drawn with text. Each frame is a grid of characters, recorded here so you can watch it on any screen.',
+  browseIntro: 'Core Collections brings together my longer pieces.',
+});
+export const siteText = (site, field) => site?.[field] ?? SITE_DEFAULTS[field] ?? '';
+
+function optionalText(source, fields) {
+  const result = {};
+  for (const key of fields) if (source && Object.hasOwn(source, key)) {
+    if (typeof source[key] !== 'string') throw new Error(key + ' must be Markdown text');
+    if (workingDocument(source[key])) throw new Error('Private editorial material cannot be published.');
+    result[key] = source[key];
+  }
+  return result;
+}
+const libraryItem = (x) => ({ id: x.id, name: x.name || x.id, kind: x.kind || 'img', src: x.src, ...optionalText(x, ['caption']) });
 const GROUP_FIELDS = ['name', 'order', 'hidden', 'intro'];   // intro: the section's own paragraph (kept in sections.json)
 
 export const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -44,7 +70,7 @@ export function slug(s) {
 }
 
 export function emptyDoc() {
-  return { groups: [], pieces: [], connections: [], art: { library: [], assign: { type: {}, group: {} }, gallery: [] }, site: { intro: '', featured: [] } };
+  return { groups: [], pieces: [], connections: [], art: { library: [], assign: { type: {}, group: {} }, gallery: [] }, site: { intro: '', featured: [] }, investigations: { intro: '', entries: [] } };
 }
 
 export function newPiece(id) {
@@ -55,6 +81,25 @@ export const piece = (doc, id) => doc.pieces.find((p) => p.id === id);
 export const conn = (doc, id) => doc.connections.find((c) => c.id === id);
 export const artItem = (doc, id) => doc.art.library.find((a) => a.id === id);
 export const group = (doc, id) => doc.groups.find((g) => g.id === id);
+// Only legacy board layouts need a category. Core pieces can remain ungrouped.
+export const defaultPieceGroup = (doc) => doc.groups.filter((g) => !g.hidden).sort((a,b) => a.order - b.order)[0]?.id ?? null;
+
+function pieceExtras(p) {
+  const out = {};
+  if ('tags' in p) {
+    const tags = normalizeTags(p.tags);
+    if (tags.length) out.tags = tags;
+  }
+  if (p.corePreview != null) {
+    if (typeof p.corePreview !== 'string') throw new Error('Core preview must be text');
+    out.corePreview = p.corePreview;
+  }
+  if (p.coreOrder != null) {
+    if (!Number.isFinite(p.coreOrder) || p.coreOrder <= 0) throw new Error('Core order must be a positive number');
+    out.coreOrder = p.coreOrder;
+  }
+  return out;
+}
 
 export function uniquePieceId(doc, base, taken = []) {
   let id = slug(base), n = 2;
@@ -72,12 +117,16 @@ export function nextConnId(doc, taken = []) {
 
 // ---------- loading ----------
 // files: {groups, pieces, connections, art, site} parsed JSON (or null), bodies {id: markdown}
-export function docFromFiles({ groups, pieces, connections, art, site, sections, featured, bodies = {} }) {
+export function docFromFiles({ groups, pieces, connections, art, site, sections, featured, investigations, bodies = {} }) {
   const intros = (sections && typeof sections.intros === 'object' && sections.intros) || {};
   const doc = emptyDoc();
+  if (investigations != null) {
+    validateBoard(investigations);
+    doc.investigations = clone(investigations);
+  }
   doc.groups = (groups || []).map((g) => ({ id: g.id, name: g.name || g.id, order: g.order ?? 0, accent: g.accent || 'orange', art: g.art ?? null, hidden: !!g.hidden, intro: typeof intros[g.id] === 'string' ? intros[g.id] : '' }));
   const a = art || {};
-  doc.art.library = (a.library || []).map((x) => ({ id: x.id, name: x.name || x.id, kind: x.kind || 'img', src: x.src }));
+  doc.art.library = (a.library || []).map(libraryItem);
   doc.art.assign.type = { ...((a.assign || {}).type || {}) };
   doc.art.assign.group = { ...((a.assign || {}).group || {}) };
   for (const g of doc.groups) if (g.art && !doc.art.assign.group[g.id]) doc.art.assign.group[g.id] = g.art;
@@ -89,18 +138,20 @@ export function docFromFiles({ groups, pieces, connections, art, site, sections,
       title: p.title || '', desc: p.desc || '', group: p.group ?? null, type: p.type ?? null,
       state: STATES.includes(p.state) ? p.state : 'seed', img: p.img ?? null, locked: !!p.locked,
       art: [...(assignPiece[p.id] || p.art || [])], bodyText: bodies[p.id] || '',
+      ...pieceExtras(p),
     });
     if (p.cipher) q.cipher = p.cipher;
     doc.pieces.push(q);
   }
   doc.connections = (connections || []).map((c) => ({ id: c.id, ends: [...c.ends], text: c.text || '', label: c.label || '', state: c.state === 'draft' ? 'draft' : 'live', quotes: { ...(c.quotes || {}) } }));
-  doc.site = { intro: typeof (site || {}).intro === 'string' ? site.intro : '', featured: (Array.isArray((featured || {}).pieces) ? featured.pieces : []).filter((id) => typeof id === 'string') };
+  doc.site = { intro: '', ...optionalText(site, Object.keys(SITE_TEXT)), featured: (Array.isArray((featured || {}).pieces) ? featured.pieces : []).filter((id) => typeof id === 'string') };
   return doc;
 }
 
 // ---------- ops ----------
 function checkPieceSet(doc, set, selfId, errs, isCreate) {
   for (const k of Object.keys(set)) if (!PIECE_FIELDS.includes(k)) errs.push(`unknown piece field "${k}"`);
+  try { pieceExtras(set); } catch (e) { errs.push(e.message); }
   if (isCreate && !String(set.title || '').trim()) errs.push('a new piece needs a title');
   if ('title' in set) {
     if (typeof set.title !== 'string' || !set.title.trim()) errs.push('title must be non-empty text');
@@ -154,12 +205,35 @@ export function quoteCheck(doc, c) {
   return { errors, warnings };
 }
 
+// Promotion is an atomic shortcut. Expand it before preview, export or rebase so it never
+// silently copies changed source text or replaces a draft a second time.
+export function promotionOps(doc, id, options = {}) {
+  const ops = promotion(doc, id, options, norm, uniquePieceId);
+  const trial = applyOps(doc, ops);
+  if (trial.errorCount) throw new Error(trial.results.flatMap((r) => r.errors).join(' '));
+  return ops;
+}
+
 // Apply one op to doc in place. Returns {errors, cascaded:[{kind,id,what}]}. Nothing changes when there are errors.
 export function applyOp(doc, op, files = {}) {
   const errors = [], cascaded = [], warnings = [];
   if (!op || typeof op !== 'object') return { errors: ['op is not an object'], cascaded };
   const { kind } = op;
   const set = op.set || {};
+  if (workingDocument(JSON.stringify(set))) return { errors: ['Private editorial material cannot be imported.'], cascaded };
+  if (kind === 'investigation' || kind === 'investigations') {
+    try {
+      if (op.op === 'promote' && kind === 'investigation') {
+        if (Object.keys(op).some((k) => !['op', 'kind', 'id', 'set'].includes(k))) throw new Error('Unknown promotion field');
+        const expanded = promotionOps(doc, op.id, op.set);
+        for (const change of expanded) applyOp(doc, change, files);
+        return { errors, cascaded, expanded };
+      }
+      if (!['create', 'update', 'delete'].includes(op.op)) throw new Error('Invalid investigation operation');
+      changeInvestigation(doc, op);
+    } catch (e) { errors.push(e.message); }
+    return { errors, cascaded };
+  }
   if (op.op === 'assign') {
     if (kind !== 'art') errors.push('assign only works on kind "art"');
     if (!ART_TARGETS.includes(op.target)) errors.push(`bad assign target "${op.target}" (piece, type, group or gallery)`);
@@ -183,14 +257,15 @@ export function applyOp(doc, op, files = {}) {
   if (kind === 'site') {
     if (op.op !== 'update') return { errors: ['site only takes update'], cascaded };
     if (typeof op.set !== 'object' || op.set === null || Array.isArray(op.set)) return { errors: ['missing "set" object'], cascaded };
-    for (const k of Object.keys(set)) if (k !== 'intro' && k !== 'featured') errors.push(`unknown site field "${k}"`);
-    if ('intro' in set && typeof set.intro !== 'string') errors.push('intro must be text');
+    for (const k of Object.keys(set)) if (!Object.hasOwn(SITE_TEXT, k) && k !== 'featured') errors.push(`unknown site field "${k}"`);
+    const passages = {};
+    try { Object.assign(passages, optionalText(set, Object.keys(SITE_TEXT))); } catch (e) { errors.push(e.message); }
     if ('featured' in set) {
       if (!Array.isArray(set.featured)) errors.push('featured must be a list of piece ids');
       else for (const id of set.featured) if (!piece(doc, id)) errors.push(`featured: unknown piece id "${id}"`);
     }
     if (errors.length) return { errors, cascaded };
-    if ('intro' in set) doc.site.intro = set.intro;
+    Object.assign(doc.site, passages);
     if ('featured' in set) doc.site.featured = [...new Set(set.featured)];
     return { errors, cascaded };
   }
@@ -228,6 +303,7 @@ export function applyOp(doc, op, files = {}) {
   if (kind === 'piece') {
     const have = piece(doc, op.id);
     if (op.op === 'create') {
+      if (op.id === 'investigations') errors.push('The id "investigations" is reserved for the Investigations page');
       if (have) errors.push(`id "${op.id}" already exists`);
       checkPieceSet(doc, set, op.id, errors, true);
       if (set.img && !files[set.img] && !(doc._knownFiles || []).includes(set.img)) errors.push(`image "${set.img}" is not in the repo or this changeset`);
@@ -253,6 +329,12 @@ export function applyOp(doc, op, files = {}) {
     } else {
       if (!have) return { errors: [`unknown piece id "${op.id}" (already deleted?)`], cascaded };
       doc.pieces = doc.pieces.filter((p) => p !== have);
+      for (const e of doc.investigations?.entries || []) {
+        if (!e.links.some((l) => l.id === op.id)) continue;
+        e.links = e.links.filter((l) => l.id !== op.id);
+        if (!e.links.length && !e.body.trim() && !e.video && !e.demo) e.state = 'draft';
+        cascaded.push({ kind: 'investigation', id: e.id, what: 'link removed' });
+      }
       for (const c of [...doc.connections]) {
         if (!c.ends.includes(op.id)) continue;
         const ends = c.ends.filter((e) => e !== op.id);
@@ -294,6 +376,7 @@ export function applyOp(doc, op, files = {}) {
   const have = artItem(doc, op.id);
   if (op.op === 'create' || op.op === 'update') {
     for (const k of Object.keys(set)) if (!ART_FIELDS.includes(k)) errors.push(`unknown art field "${k}"`);
+    try { optionalText(set, ['caption']); } catch (e) { errors.push(e.message); }
     if (op.op === 'create' && have) errors.push(`art id "${op.id}" already exists`);
     if (op.op === 'update' && !have) return { errors: [`unknown art id "${op.id}"`], cascaded };
     const k = set.kind ?? have?.kind;
@@ -304,7 +387,7 @@ export function applyOp(doc, op, files = {}) {
     if (k === 'img' && 'src' in set && !files[src] && !(doc._knownFiles || []).includes(src)) errors.push(`art file "${src}" is not in the repo or this changeset`);
     if (errors.length) return { errors, cascaded };
     if (have) Object.assign(have, clone(set));
-    else doc.art.library.push({ id: op.id, name: set.name || op.id, kind: k, src });
+    else doc.art.library.push(libraryItem({ id: op.id, ...set }));
     return { errors, cascaded };
   }
   if (!have) return { errors: [`unknown art id "${op.id}"`], cascaded };
@@ -319,6 +402,10 @@ function assignPiece(p, set) {
   for (const [k, v] of Object.entries(set)) {
     if (k === 'body') p.bodyText = v;
     else if (k === 'art') p.art = [...v];
+    else if (k === 'tags' || k === 'coreOrder' || k === 'corePreview') {
+      const extra = pieceExtras({ [k]: v });
+      if (k in extra) p[k] = extra[k]; else delete p[k];
+    }
     else p[k] = v;
   }
 }
@@ -329,7 +416,8 @@ export function applyOps(doc, ops, files = {}) {
   d._knownFiles = doc._knownFiles || [];
   const results = ops.map((op) => applyOp(d, op, files));
   for (const r of results) r.warnings = r.warnings || [];
-  return { doc: d, results, errorCount: results.reduce((n, r) => n + r.errors.length, 0) };
+  const expanded = results.flatMap((r, i) => r.expanded || [ops[i]]);
+  return { doc: d, results, ops: expanded, errorCount: results.reduce((n, r) => n + r.errors.length, 0) };
 }
 
 // ---------- pictures inside a text ----------
@@ -341,9 +429,18 @@ export function textImages(text) {
   return out;
 }
 // every picture any text in the document shows
-export function docTextImages(doc) {
+export function docTextImages(doc, includeDrafts = false) {
   const out = new Set();
-  for (const t of [doc.site.intro, ...doc.groups.map((g) => g.intro), ...doc.pieces.map((p) => p.bodyText)]) for (const p of textImages(t)) out.add(p);
+  const board = doc.investigations;
+  if (board) {
+    for (const p of textImages(board.intro)) out.add(p);
+    for (const e of board.entries) if (includeDrafts || e.state === 'live') {
+      for (const p of textImages(e.body)) out.add(p);
+    }
+  }
+  const texts = [...Object.keys(SITE_TEXT).map((k) => siteText(doc.site, k)), ...doc.art.library.map((a) => a.caption),
+    ...doc.groups.map((g) => g.intro), ...doc.pieces.flatMap((p) => [p.bodyText, p.desc, p.corePreview])];
+  for (const t of texts) for (const p of textImages(t)) out.add(p);
   return [...out];
 }
 
@@ -390,6 +487,36 @@ export function parseFrontMatter(text) {
 
 export function mdToChangeset(text, doc) {
   const { meta, body } = parseFrontMatter(text);
+  if (meta.kind === 'site' || meta.kind === 'art') {
+    const value = body.replace(/^\r?\n/, '');
+    if (meta.kind === 'site') {
+      if (!Object.hasOwn(SITE_TEXT, meta.field) || Object.keys(meta).some((k) => !['kind', 'field'].includes(k))) {
+        throw new Error('For site text, use kind: site and field: intro, tvIntro or browseIntro.');
+      }
+      return changeset([{ op: 'update', kind: 'site', set: { [meta.field]: value } }]);
+    }
+    if (!meta.id || Object.keys(meta).some((k) => !['kind', 'id'].includes(k))) throw new Error('An artwork caption needs kind: art and the exact artwork id.');
+    return changeset([{ op: 'update', kind: 'art', id: meta.id, set: { caption: value } }]);
+  }
+  if ('tags' in meta) meta.tags = (meta.tags || '').split(',').map((t) => t.trim()).filter(Boolean);
+  if (meta.kind === 'investigation') {
+    const { kind, id = slug(meta.title), ...set } = meta;
+    if (set.question === 'true' || set.question === 'false') set.question = set.question === 'true';
+    if (typeof set.planned === 'string') set.planned = set.planned.split(',').map((s) => s.trim());
+    if ('order' in set) set.order = Number(set.order);
+    set.body = body.replace(/^\r?\n/, '');
+    const op = meta.id && investigation(doc, id) ? 'update' : 'create';
+    return changeset([{ op, kind, id, set }]);
+  }
+  if ('corepreview' in meta) {
+    meta.corePreview = meta.corepreview ?? '';
+    delete meta.corepreview;
+  }
+  if ('coreorder' in meta) {
+    meta.coreOrder = meta.coreorder == null ? null : Number(meta.coreorder);
+    delete meta.coreorder;
+  }
+  if (meta.kind === 'piece') delete meta.kind;
   const set = {};
   for (const k of ['title', 'desc', 'group', 'type', 'state']) if (k in meta) set[k] = k === 'desc' ? meta[k] || '' : meta[k];
   for (const k of Object.keys(meta)) if (!['title', 'desc', 'group', 'type', 'state', 'id'].includes(k)) set[k] = meta[k]; // flagged by validation
@@ -405,6 +532,7 @@ export function mdToChangeset(text, doc) {
 
 export function parseImport(text, filename = '') {
   const t = String(text || '').trim();
+  if (workingDocument(t)) throw new Error('Private editorial material cannot be imported.');
   if (/\.md$/i.test(filename) || t.startsWith('---')) return { kind: 'md', text };
   let cs;
   try { cs = JSON.parse(t); } catch (e) { throw new Error('Not valid JSON and not a .md with front matter: ' + e.message); }
@@ -420,7 +548,7 @@ export function checkChangeset(cs) {
   if (cs.author !== undefined && !AUTHORS.includes(cs.author)) errs.push(`bad author "${cs.author}" (waleed, claude or warb)`);
   for (const k of Object.keys(cs)) if (!['changeset', 'author', 'note', 'ops', 'files'].includes(k)) errs.push(`unknown top-level key "${k}"`);
   if (cs.files !== undefined) {
-    if (typeof cs.files !== 'object' || Array.isArray(cs.files)) errs.push('"files" must be an object of path: base64');
+    if (!cs.files || typeof cs.files !== 'object' || Array.isArray(cs.files)) errs.push('"files" must be an object of path: base64');
     else for (const [p, v] of Object.entries(cs.files)) {
       if (!IMG_RE.test(p) && !ART_IMG_RE.test(p)) errs.push(`bad filename "${p}" (blawg/img|art/<plain-name>.jpg|png)`);
       if (typeof v !== 'string') errs.push(`file "${p}" must be base64 text`);
@@ -436,7 +564,18 @@ export function diff(a, b, cascaded = []) {
   const out = [];
   const cas = new Set(cascaded.map((c) => `${c.kind}:${c.id}`));
   const fieldDiff = (x, y, fields) => fields.filter((f) => !eq(x[f], y[f])).map((f) => ({ f: f === 'bodyText' ? 'body' : f, old: x[f], new: y[f] }));
-  const pf = ['title', 'desc', 'group', 'type', 'state', 'img', 'art', 'bodyText'];
+  const pf = ['title', 'desc', 'group', 'type', 'state', 'img', 'art', 'bodyText', 'tags', 'coreOrder', 'corePreview'];
+  const before = a.investigations || { intro: '', entries: [] };
+  const after = b.investigations || { intro: '', entries: [] };
+  if (before.intro !== after.intro) out.push({ sign: '~', kind: 'investigations', id: 'intro', label: 'Investigations intro', fields: fieldDiff(before, after, ['intro']) });
+  const previous = new Map(before.entries.map((e) => [e.id, e]));
+  for (const e of after.entries) {
+    const old = previous.get(e.id);
+    const fields = fieldDiff(old || {}, e, investigationFields).filter((x) => old || (!eq(x.new, '') && !eq(x.new, [])));
+    if (fields.length) out.push({ sign: old ? '~' : '+', kind: 'investigation', id: e.id, label: e.title, fields, cascaded: cas.has('investigation:' + e.id) });
+    previous.delete(e.id);
+  }
+  for (const e of previous.values()) out.push({ sign: '-', kind: 'investigation', id: e.id, label: e.title, fields: [] });
   for (const p of b.pieces) {
     const o = piece(a, p.id);
     if (!o) out.push({ sign: '+', kind: 'piece', id: p.id, label: label(p), fields: fieldDiff({}, p, pf).filter((x) => !eq(x.new, '') && !eq(x.new, [])) });
@@ -453,8 +592,8 @@ export function diff(a, b, cascaded = []) {
   for (const c of a.connections) if (!conn(b, c.id)) out.push({ sign: '-', kind: 'connection', id: c.id, label: clabel(a, c), fields: [], cascaded: cas.has(`connection:${c.id}`) });
   for (const x of b.art.library) {
     const o = artItem(a, x.id);
-    if (!o) out.push({ sign: '+', kind: 'art', id: x.id, label: x.name, fields: fieldDiff({}, x, ['name', 'kind', 'src']) });
-    else { const fs = fieldDiff(o, x, ['name', 'kind', 'src']); if (fs.length) out.push({ sign: '~', kind: 'art', id: x.id, label: x.name, fields: fs }); }
+    if (!o) out.push({ sign: '+', kind: 'art', id: x.id, label: x.name, fields: fieldDiff({}, x, ART_FIELDS) });
+    else { const fs = fieldDiff(o, x, ART_FIELDS); if (fs.length) out.push({ sign: '~', kind: 'art', id: x.id, label: x.name, fields: fs }); }
   }
   for (const x of a.art.library) if (!artItem(b, x.id)) out.push({ sign: '-', kind: 'art', id: x.id, label: x.name, fields: [] });
   for (const t of ['type', 'group']) {
@@ -468,8 +607,10 @@ export function diff(a, b, cascaded = []) {
     else { const fs = fieldDiff(o, g, GROUP_FIELDS); if (fs.length) out.push({ sign: '~', kind: 'group', id: g.id, label: g.name, fields: fs }); }
   }
   for (const g of a.groups) if (!group(b, g.id)) out.push({ sign: '-', kind: 'group', id: g.id, label: g.name, fields: [] });
-  const ia = (a.site || {}).intro || '', ib = (b.site || {}).intro || '';
-  if (ia !== ib) out.push({ sign: '~', kind: 'site', id: 'intro', label: 'intro', fields: [{ f: 'intro', old: ia, new: ib }] });
+  for (const [f, label] of Object.entries(SITE_TEXT)) {
+    const old = siteText(a.site, f), next = siteText(b.site, f);
+    if (old !== next) out.push({ sign: '~', kind: 'site', id: f, label, fields: [{ f, old, new: next }] });
+  }
   const fa = (a.site || {}).featured || [], fb = (b.site || {}).featured || [];
   if (!eq(fa, fb)) out.push({ sign: '~', kind: 'site', id: 'featured', label: 'featured on the portfolio', fields: [{ f: 'featured', old: fa, new: fb }] });
   return out;
@@ -492,13 +633,13 @@ export function serialize(doc) {
   const pieces = doc.pieces.map((p) => {
     const o = { id: p.id, title: p.title, desc: p.desc, group: p.group, type: p.type, state: p.state, art: [...p.art], img: p.img, locked: !!p.locked, body: hasBody(p) };
     if (p.locked && p.cipher) o.cipher = p.cipher;
-    return o;
+    return { ...o, ...pieceExtras(p) };
   });
   const withQuotes = (o, c) => { if (c.quotes && Object.keys(c.quotes).length) o.quotes = { ...c.quotes }; return o; }; // only when set, so old files stay byte-identical
   const connections = doc.connections.map((c) => withQuotes({ id: c.id, ends: [...c.ends], text: c.text, label: c.label, state: c.state }, c));
   const assignPiece = {};
   for (const p of doc.pieces) if (p.art.length) assignPiece[p.id] = [...p.art];
-  const art = { library: doc.art.library.map((x) => ({ id: x.id, name: x.name, kind: x.kind, src: x.src })),
+  const art = { library: doc.art.library.map(libraryItem),
     assign: { piece: assignPiece, type: { ...doc.art.assign.type }, group: { ...doc.art.assign.group } }, gallery: [...doc.art.gallery] };
   const groups = [...doc.groups].sort((a, b) => a.order - b.order).map((g, i) => {
     const o = { id: g.id, name: g.name, order: i + 1, accent: i % 2 ? 'teal' : 'orange', art: doc.art.assign.group[g.id] ?? null };
@@ -513,7 +654,8 @@ export function serialize(doc) {
       [PATHS.connections]: fmt(connections),
       [PATHS.art]: fmt(art),
       [PATHS.groups]: fmt(groups),
-      [PATHS.site]: fmt({ intro: doc.site.intro }),
+      [PATHS.site]: fmt(optionalText(doc.site, Object.keys(SITE_TEXT))),
+      [PATHS.investigations]: fmt(publicInvestigations(doc)),
       [PATHS.featured]: fmt({ pieces: (doc.site.featured || []).filter((id) => piece(doc, id)) }),
       [PATHS.sections]: fmt({ intros: Object.fromEntries([...doc.groups].sort((a, b) => a.order - b.order).filter((g) => (g.intro || '').trim()).map((g) => [g.id, g.intro])) }),
     },
@@ -541,11 +683,54 @@ export function privacyCheck(files) {
     if (!p.startsWith('blawg/') || !plainName(p)) errs.push(`filename is not plain: ${p}`);
     if (/\.webp$/i.test(p)) errs.push(`.webp is not allowed: ${p}`);
     const f = files[p];
+    if (workingDocument(f)) errs.push('Private editorial material in ' + p);
     if (f && typeof f === 'object' && f.bytes > MAX_IMG_BYTES) errs.push(`image over 400KB: ${p}`);
+  }
+  if (PATHS.site in files) {
+    try {
+      const site = JSON.parse(files[PATHS.site]);
+      if (!site || typeof site !== 'object' || Array.isArray(site) || Object.keys(site).some((k) => !Object.hasOwn(SITE_TEXT, k))) throw new Error('Unknown site field');
+      optionalText(site, Object.keys(SITE_TEXT));
+    } catch (e) { errs.push('Invalid site.json: ' + e.message); }
+  }
+  if (PATHS.art in files) {
+    try {
+      const art = JSON.parse(files[PATHS.art]);
+      if (!Array.isArray(art.library)) throw new Error('Missing library');
+      for (const a of art.library) {
+        if (Object.keys(a).some((k) => k !== 'id' && !ART_FIELDS.includes(k))) throw new Error('Unknown art field');
+        optionalText(a, ['caption']);
+      }
+    } catch (e) { errs.push('Invalid art.json: ' + e.message); }
   }
   let pub = [];
   try { pub = JSON.parse(files[PATHS.pieces] || '[]'); } catch (e) { errs.push('pieces.json is not valid JSON'); }
+  if (!Array.isArray(pub) || pub.some((p) => !p || typeof p !== 'object' || Array.isArray(p))) {
+    errs.push('pieces.json must be a list of pieces');
+    pub = [];
+  }
+  for (const p of pub) {
+    if (Object.keys(p).some((k) => !PIECE_KEYS.has(k))) errs.push('Unexpected field in pieces.json');
+    try {
+      const extra = pieceExtras(p);
+      if ('tags' in p && !eq(p.tags, extra.tags || [])) errs.push('Tags must be normalized in pieces.json');
+      if ('coreOrder' in p && p.coreOrder == null) errs.push('Core order must be a positive number in pieces.json');
+    } catch (e) { errs.push(e.message); }
+  }
   const ids = new Map(pub.map((p) => [p.id, p]));
+  if (ids.has('investigations')) errs.push('Reserved piece id "investigations"');
+  if (PATHS.investigations in files) {
+    try {
+      const board = JSON.parse(files[PATHS.investigations]);
+      validateBoard(board);
+      const groups = JSON.parse(files[PATHS.groups] || '[]');
+      const projected = publicInvestigations({ groups, pieces: pub, investigations: board });
+      if (projected.intro !== board.intro || projected.entries.length !== board.entries.length ||
+          projected.entries.some((e, i) => e.body !== board.entries[i].body || e.links.length !== board.entries[i].links.length)) {
+        errs.push('Investigations contains drafts or unavailable links');
+      }
+    } catch (e) { errs.push('Invalid investigations.json: ' + e.message); }
+  }
   for (const p of pub) if (!STATES.includes(p.state)) errs.push(`bad state in pieces.json: ${p.id}`);
   try {
     for (const c of JSON.parse(files[PATHS.connections] || '[]')) {
@@ -566,6 +751,8 @@ export function privacyCheck(files) {
 
 // ---------- rebase (remote changed under us) ----------
 function entity(doc, op) {
+  if (op.kind === 'investigation') return investigation(doc, op.id);
+  if (op.kind === 'investigations') return doc.investigations || { intro: '' };
   if (op.kind === 'piece') return piece(doc, op.id);
   if (op.kind === 'connection') return conn(doc, op.id);
   if (op.kind === 'art') return artItem(doc, op.id);
@@ -573,7 +760,7 @@ function entity(doc, op) {
   if (op.kind === 'site') return doc.site;
   return null;
 }
-function fieldOf(e, f) { return f === 'body' ? e.bodyText : e[f]; }
+function fieldOf(e, f) { return f === 'body' && 'bodyText' in e ? e.bodyText : e[f]; }
 function assignValue(doc, op) {
   if (op.target === 'piece') { const p = piece(doc, op.key); return p ? p.art : undefined; }
   if (op.target === 'gallery') return doc.art.gallery;
@@ -583,6 +770,8 @@ function assignValue(doc, op) {
 // resolutions: {"<opIndex>:<field>": "mine"|"theirs"}. Returns {ops, conflicts, dropped}
 export function rebase(oldBase, newBase, ops, resolutions = {}) {
   const conflicts = [], dropped = [], out = [];
+  const created = new Set(), collisions = new Set();
+  if (ops.some((op) => op.op === 'promote')) ops = applyOps(oldBase, ops).ops;
   ops.forEach((op, i) => {
     if (op.op === 'assign') {
       const o = assignValue(oldBase, op), t = assignValue(newBase, op);
@@ -595,8 +784,15 @@ export function rebase(oldBase, newBase, ops, resolutions = {}) {
       out.push(op); return;
     }
     const oe = entity(oldBase, op), te2 = entity(newBase, op);
+    const key = op.kind + ':' + op.id;
     if (op.op === 'create') {
-      if (te2) dropped.push({ i, op, why: `id ${op.id} now exists on the remote` }); else out.push(op);
+      if (te2) { collisions.add(key); dropped.push({ i, op, why: `id ${op.id} now exists on the remote` }); }
+      else { created.add(key); out.push(op); }
+      return;
+    }
+    if (created.has(key)) { out.push(op); return; }
+    if (collisions.has(key)) {
+      dropped.push({ i, op, why: `local ${op.kind} ${op.id} could not be created` });
       return;
     }
     if (op.op === 'delete') { if (te2) out.push(op); return; }

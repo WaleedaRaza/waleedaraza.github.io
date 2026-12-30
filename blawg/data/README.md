@@ -7,6 +7,53 @@ The repo is public: anything saved here can be read on GitHub, whether the site 
 A piece is shown when its `state` is `live` and its group does not have `hidden: true`.
 Everything else stays in the files and is not listed.
 
+## Entries and Core Collections
+
+Open `/blawg/#investigations` or link directly with `#investigations&entry=<id>`. The title, section and order can change without breaking links. The plain reading version lives at `blawg/read/investigations.html`. The editor and the command line build it from the same public data.
+
+### Writing
+
+Open **Writing** at `/blawg/edit.html#writing`. Sign in and select your private editorial JSON file once per browser. The initial import matches decisions to the latest GitHub text. Choose **Originals** in the source menu to search the private inventory alone. **All writing** includes existing pieces and companion entries. Select a title, choose a placement, visibility, tags and position, then **Preview** or **Save**. Use **Backup** to transfer your private copy to another browser. The downloaded file contains plain text, so store it privately.
+
+**Save** encrypts the Writing workspace on this device. **Publish** reviews all pending public changes separately. Private notes and unpublished revisions stay in the browser. Previous revisions already on GitHub remain public. Use **Compare** to reconcile conflicting edits. Clearing browser storage deletes the local copy. In this mode the Operator accepts local changesets and uses no model credentials.
+
+### Original editor without a private workspace
+
+Open **Entries** in the editor. **Introduction** edits the opening Markdown. **+ Entry** starts a draft. Stage with Ctrl or Command + Enter. Add Shift to stage and start another in the same section. Paste or drop a picture into the body. **Piece link** inserts a native reference at the cursor. **Link a piece** attaches a related work, blog post or essay below the text. Choose a position and press **Move**, or use the arrows. **Preview** opens the reader with the current entry and all staged public changes.
+
+Use **Develop into a piece** to copy all the text, or choose how many paragraphs to retain and move the rest into an independent draft. Review suggested matches and pick an empty seed when available. The editor refuses to overwrite an existing manuscript. The link appears after the piece is live in a visible group. Publish from the same editor device to include pending links.
+
+### What leaves the device
+
+**Stage** adds to Unsaved. **Save** in the signed-in editor reviews the pending batch. Investigation drafts, their exclusive images and references to unavailable works stay encrypted in this browser. Clearing the vault removes that local work. A device-only save makes no GitHub write. Unpublishing removes content from current pages, but previous commits still exist.
+
+An independent piece uses the ordinary BLAWG workflow. **Even a draft piece is readable in the public repository once saved.** The page introduction also becomes public on save. Keep changeset exports private until reviewed. Sending a command to Operator shares the index and requested passages with the configured provider.
+
+For a disconnected preview, serve the checkout on loopback and visit `/blawg/edit.html?local=1#investigations`. GitHub and model calls are disabled there. Staged edits last for the tab session and can be exported from Import.
+
+### Data and changesets
+
+`blawg/data/investigations.json` holds the public introduction and an array of independently addressable entries. Each has a stable slug, an exact section label, a title, Markdown body, positive numeric order within the section, visibility, planned formats and available works. Use an empty planned list for a self-contained observation. Available formats come from the text and attached works. The channel appears only when a visible entry has a valid YouTube video essay. Players load on request. Use an HTTPS link for a demonstration.
+
+Both Import and Operator apply the same operations. Operator can read or edit `@investigations` and `@i:<id>`. To apply several edits at once, send multiple operations. Only include fields that change. Arrays replace their prior contents. Use `append` for more paragraphs and `body` for a full replacement. The following example uses a temporary ID.
+
+```json
+{
+  "changeset": 1,
+  "ops": [
+    {"op":"create","kind":"investigation","id":"example-entry","set":{"title":"Example","section":"Case Studies","body":"First paragraph.","state":"draft"}},
+    {"op":"update","kind":"investigation","id":"example-entry","set":{"section":"Ideas & Arguments","planned":["essay","video"],"append":"Second paragraph.\n\nThird paragraph.","links":[{"id":"pokeraio-a-case-study","label":"PokerAIO","kind":"related"}]}},
+    {"op":"promote","kind":"investigation","id":"example-entry","set":{"keep":2,"group":"think","kind":"essay"}}
+  ]
+}
+```
+
+Omit `keep` to copy the full text. Supply `pieceId` to select a specific seed. An introduction update uses `{"op":"update","kind":"investigations","set":{"intro":"…"}}`. A Markdown import can use front matter with `kind: investigation`, optional `id`, `title`, `section`, `state`, `order`, and comma-separated `planned` formats. An existing ID updates that entry. An omitted ID creates one.
+
+### Checks
+
+Run `node --test tests/node/*.test.mjs`, `node tools/blawg/build_static.mjs --check` and `python tools/blawg/check_public.py`. With Playwright installed, `node tests/editor/investigations.js` exercises the starting manuscript on desktop and phone viewports, including a mock save. No real credentials are needed.
+
 ## blawg/data/groups.json
 `[{"id":"make","name":"What I make and how","order":1,"accent":"orange"|"teal","art":null|"<artId>","hidden":true}]`
 `hidden` is present only when the group is hidden. `order` runs 1..N. accent is orange for odd order, teal for even. ids never change.
@@ -74,7 +121,7 @@ A group can be deleted only when no piece is in it.
 
 ## Privacy (hard rule — repo is public)
 - Held titles and private pieces never enter the repo in any form (data, comments, tests, commit messages, hashes).
-- Nothing in this repo is private. Unfinished text saved by the editor is hidden from the site and readable on GitHub.
+- Nothing in this repo is private. Draft pieces already committed to the repository remain readable on GitHub.
 - `tools/blawg/check_public.py` fails the commit/CI if: a held title (read from the gitignored `content-private/` dir when present) appears anywhere under blawg/, a .md under `blawg/pieces/` has no piece with `body:true`, a filename is not plain, a .webp exists, or a data file is malformed.
 
 ## TV art (blawg/media)
@@ -92,7 +139,7 @@ the part of `blawg/index.html` between `<!--plain:start-->` and `<!--plain:end--
 and one page per shown piece at `blawg/read/<id>.html`. Only live pieces in sections that are not hidden go in.
 Every save from edit.html or reader edit mode rewrites them in the same commit (`blawg/editor/static.js`).
 After changing data files by hand, run `node tools/blawg/build_static.mjs` (`--check` reports without writing).
-The reader's own scripts (`app/md.js`, `app/load.js`, `app/map.js`, the script in index.html) must stay ES5; `tests/node` checks it.
+The reader's own scripts (`app/md.js`, `app/load.js`, `app/map.js`, `app/investigations.js`, the script in index.html) must stay ES5; `tests/node` checks it.
 
 ## Operator (editor page, operator tab)
 Waleed types a change; a model carries it out and he reviews the result before saving. Code: `blawg/editor/operator.js`.

@@ -196,20 +196,20 @@
       z-index: -1;
     }
     
-    /* Blog button under the name */
+    /* Blog button below the Writing heading */
     .hero-blog {
       display: flex;
       flex-wrap: wrap;
-      justify-content: center;
       align-items: center;
-      margin-top: clamp(14px, 2.4vw, 22px);
+      gap: 8px 14px;
+      margin-top: 14px;
     }
     .hero-blog-btn {
       display: inline-block;
       height: 38px;
       line-height: 36px;
       padding: 0 14px;
-      margin: 4px 7px;
+      margin: 0;
       border: 1px solid var(--orange);
       background: rgba(255, 107, 53, 0.1);
       color: var(--orange);
@@ -226,12 +226,12 @@
       color: #000;
     }
     .hero-blog-note {
-      margin: 4px 7px;
+      margin: 0;
       color: rgba(236, 236, 242, 0.55);
       font: 400 12px/1.4 'IBM Plex Mono', monospace;
       letter-spacing: 0.02em;
     }
-    
+
     /* ASCII NAME DISPLAY - STABLE WORD GROUPING */
     .hero-name {
       display: flex;
@@ -3994,6 +3994,25 @@
     .terminal-nav-links {
       grid-template-columns: repeat(4, 1fr) !important;
     }
+
+    /* Leave room for the fixed palette beside the Writing heading. */
+    #writing .section-header {
+      padding-left: max(0px, calc(78px - max(clamp(16px, 4vw, 40px), 50vw - 760px)));
+    }
+    @media (max-width: 899px) {
+      /* Keep the original wide, scrollable grids inside the phone viewport.
+         Making the viewport itself 900px wide offsets touch targets after a jump. */
+      html, body { min-width: 0; overflow-x: auto; }
+      .section-full, .hero { min-width: 900px; }
+      .nav { min-width: 0; overflow-x: auto; gap: 24px; }
+      #writing { scroll-margin-top: 60px; }
+    }
+    @media (max-width: 767px) {
+      #writing .hero-blog { max-width: calc(100vw - 94px); }
+      /* The desktop top offset and the mobile bottom inset otherwise stretch
+         the minimized terminal across the link on long pages. */
+      .terminal-nav { top: auto; bottom: 10px; left: auto; right: 10px; max-height: calc(100vh - 20px); overflow-y: auto; }
+    }
   </style>
 </head>
 <body>
@@ -4015,12 +4034,6 @@
   <section class="hero" id="hero">
     <!-- THE NAME - CENTERPIECE -->
     <div class="hero-name" id="hero-name"></div>
-    
-    <!-- Blog button -->
-    <div class="hero-blog">
-      <a href="blawg/" class="hero-blog-btn">Read my blawg &rarr;</a>
-      <span class="hero-blog-note">(for based eyes only) ((evil spirits go away))</span>
-    </div>
     
     <!-- Social Icons -->
     <div class="social-icons">
@@ -4099,6 +4112,10 @@
       <div class="section-header">
         <div class="section-tag">[2] THINK</div>
         <h2 class="section-title">▶ WRITING</h2>
+        <div class="hero-blog">
+          <a href="blawg/" class="hero-blog-btn">Read my blawg &rarr;</a>
+          <span class="hero-blog-note">(for based eyes only) ((evil spirits go away))</span>
+        </div>
       </div>
       <div class="dev-showcase writing-layout">
         <div id="w-stage">
@@ -4951,7 +4968,7 @@
           return t.length > 150 ? t.slice(0, 147).replace(/\s+\S*$/, '') + '…' : t;
         };
         const items = (feat.pieces || []).map(id => byId[id])
-          .filter(x => x && x.state === 'live' && x.group && !hidden[x.group])
+          .filter(x => x && x.state === 'live' && (x.group == null || !hidden[x.group]))
           .map(x => ({ id: 'blawg-' + x.id, pieceId: x.id, hasBody: !!x.body && !x.locked, title: String(x.title || '').trim(), preview: firstLine(x.desc), category: 'essays', url: 'blawg/#p=' + encodeURIComponent(x.id) }));
         if (!items.length) return;
         const w = SITE_DATA.writing.filter(x => !x.standIn);

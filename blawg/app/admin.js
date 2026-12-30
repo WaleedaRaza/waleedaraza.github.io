@@ -63,7 +63,7 @@
   /* the repo as it is right now on main, as the editor's document */
   function snapshot() { return mods().then(function (M) { var GH = M[0], MD = M[1], gh = new GH.GitHub({ token: T, owner: OWNER, repo: REPO });
     return GH.loadSnapshot(gh, BRANCH).then(function (snap) { if (!snap) throw new Error('Branch ' + BRANCH + ' is missing.');
-      var doc = MD.docFromFiles({ groups: snap.json.groups, pieces: snap.json.pieces, connections: snap.json.connections, art: snap.json.art, site: snap.json.site, sections: snap.json.sections, bodies: snap.bodies });
+      var doc = MD.docFromFiles({ groups: snap.json.groups, pieces: snap.json.pieces, connections: snap.json.connections, art: snap.json.art, site: snap.json.site, sections: snap.json.sections, featured: snap.json.featured, investigations: snap.json.investigations, bodies: snap.bodies });
       return { GH: GH, MD: MD, IM: M[2], gh: gh, snap: snap, doc: doc }; }); }); }
 
   function editor(V, target, ctx) { css(); var h = ctx.h, BMD = ctx.BMD;
@@ -71,19 +71,20 @@
     var root = h('div', { class: 'ax' }), load = h('p', { class: 'slot', text: 'Loading the latest from GitHub…' }); root.appendChild(load); V.appendChild(root); window.scrollTo(0, 0); document.title = 'Edit · Blawg';
     var alive = function () { return document.body.contains(root); };
     snapshot().then(function (S) { if (!alive()) return; var doc = S.doc, MD = S.MD, p = null, g = null, back = '', label = '';
-      if (kind === 'piece') { p = MD.piece(doc, target); if (!p) { load.textContent = 'No piece has the id “' + target + '”.'; return; } if (p.locked) { load.textContent = 'This piece is locked. Edit it on the editor page.'; return; } label = p.title; back = p.state === 'live' && p.group ? 'p=' + p.id : (p.group ? 'g=' + p.group : ''); }
-      if (kind === 'sec' || kind === 'new') { g = MD.group(doc, arg); if (!g) { load.textContent = 'No section has the id “' + arg + '”.'; return; } back = 'g=' + g.id; label = kind === 'sec' ? g.name + ' (intro)' : 'New piece'; }
+      if (kind === 'piece') { p = MD.piece(doc, target); if (!p) { load.textContent = 'No piece has the id "' + target + '".'; return; } if (p.locked) { load.textContent = 'This piece is locked. Edit it on the editor page.'; return; } label = p.title; back = MD.isPieceVisible(doc, p) ? 'p=' + p.id : (p.group ? 'g=' + p.group : ''); }
+      if (kind === 'sec' || (kind === 'new' && arg && arg !== '@core')) { g = MD.group(doc, arg); if (!g) { load.textContent = 'No section has the id "' + arg + '".'; return; } back = 'g=' + g.id; label = kind === 'sec' ? g.name + ' (intro)' : 'New piece'; }
       if (kind === 'site') label = 'Blog intro';
       var DK = KEY + '.draft.' + target, start = kind === 'site' ? doc.site.intro : kind === 'sec' ? (g.intro || '') : kind === 'piece' ? p.bodyText : '';
       var kept = ss.get(DK), text0 = kept != null ? kept : start;
       root.removeChild(load);
       root.appendChild(h('div', { class: 'eyebrow', text: 'Editing · saves straight to the site' }));
-      root.appendChild(h('h1', { text: kind === 'site' ? 'The blog intro (Home)' : kind === 'sec' ? 'Intro for “' + g.name + '”' : kind === 'new' ? 'New piece in “' + g.name + '”' : p.title }));
+      root.appendChild(h('h1', { text: kind === 'site' ? 'The blog intro (Home)' : kind === 'sec' ? 'Intro for "' + g.name + '"' : kind === 'new' ? (g ? 'New piece in "' + g.name + '"' : 'New piece') : p.title }));
       var fT, fD, fG, fS;
       if (kind === 'piece' || kind === 'new') {
         fT = h('input', { type: 'text', value: p ? p.title : '', placeholder: 'Title' }); fD = h('input', { type: 'text', value: p ? p.desc : '', placeholder: 'One line under the title' });
-        fG = h('select'); doc.groups.forEach(function (x) { var o = h('option', { value: x.id, text: x.name + (x.hidden ? ' (hidden section)' : '') }); if ((p ? p.group : g.id) === x.id) o.selected = true; fG.appendChild(o); });
-        if (p && !p.group) { var o0 = h('option', { value: '', text: 'No section (not shown)' }); o0.selected = true; fG.insertBefore(o0, fG.firstChild); }
+        fG = h('select'); fG.appendChild(h('option', { value: '', text: 'No section' }));
+        doc.groups.forEach(function (x) { fG.appendChild(h('option', { value: x.id, text: x.name + (x.hidden ? ' (hidden section)' : '') })); });
+        fG.value = (p ? p.group : g && g.id) || '';
         fS = h('select'); [['draft', 'Hidden (not on the site yet)'], ['live', 'Live (on the site)']].forEach(function (x) { var o = h('option', { value: x[0], text: x[1] }); if ((p && p.state === 'live') === (x[0] === 'live')) o.selected = true; fS.appendChild(o); });
         root.appendChild(h('label', null, ['Title', fT])); root.appendChild(h('label', null, ['Line under the title', fD]));
         root.appendChild(h('div', { class: 'two' }, [h('label', null, ['Section', fG]), h('label', null, ['Shown?', fS])])); }
@@ -103,7 +104,7 @@
       function link(url, words) { var s = ta.value.slice(a, b).trim() || words, lead = ta.value.slice(a, b).match(/^\s*/)[0], st = a + lead.length + 1; put(a, b, lead + '[' + s + '](' + url + ')' + (ta.value.slice(a, b).match(/\s+$/) || [''])[0], st, st + s.length); closePick(); }
       function pickPiece() { closePick(); pick.className = 'pick'; var q = h('input', { type: 'search', placeholder: 'find the piece to link to', 'aria-label': 'Find a piece' }), res = h('div', { class: 'res' }), x = h('button', { type: 'button', text: 'Cancel' }); x.onclick = closePick;
         function fill() { res.textContent = ''; var n = q.value.trim().toLowerCase(), hits = doc.pieces.filter(function (o) { return (!p || o.id !== p.id) && (!n || (o.title + ' ' + o.desc).toLowerCase().indexOf(n) >= 0); }).slice(0, 40);
-          hits.forEach(function (o) { var r = h('button', { type: 'button' }, [o.title, h('small', { text: o.state === 'live' ? 'live' : 'not out yet' })]); r.onclick = function () { link('piece:' + o.id, o.title); }; res.appendChild(r); });
+          hits.forEach(function (o) { var r = h('button', { type: 'button' }, [o.title, h('small', { text: MD.isPieceVisible(doc, o) ? 'live' : 'not out yet' })]); r.onclick = function () { link('piece:' + o.id, o.title); }; res.appendChild(r); });
           if (!hits.length) res.appendChild(h('p', { class: 'hint', text: 'No piece matches.' })); }
         q.oninput = fill; fill(); pick.appendChild(h('div', { class: 'row' }, [q, x])); pick.appendChild(res); q.focus(); }
       function pickUrl() { closePick(); pick.className = 'pick'; var q = h('input', { type: 'text', inputmode: 'url', autocorrect: 'off', spellcheck: 'false', placeholder: 'https://…', 'aria-label': 'Web address', autocapitalize: 'off' }), ok = h('button', { type: 'submit', text: 'Add link' }), x = h('button', { type: 'button', text: 'Cancel' }); x.onclick = closePick;
@@ -133,8 +134,7 @@
       var tb = h('div', { class: 'tb' });
       [['Highlight', 'hl', function () { wrap('==', '==', 'highlight'); }], ['Link to a piece', 'pl', pickPiece], ['Web link', '', pickUrl], ['Image', '', pickImage], ['Table', '', insTable], ['Bold', '', function () { wrap('**', '**', 'bold'); }], ['Italic', '', function () { wrap('*', '*', 'italic'); }], ['Heading', '', function () { linePrefix('## '); }], ['Quote', '', function () { linePrefix('> '); }]]
         .forEach(function (x) { var bt = h('button', { type: 'button', class: x[1], text: x[0] }); bt.addEventListener('mousedown', function (e) { e.preventDefault(); }); bt.onclick = x[2]; tb.appendChild(bt); });
-      var live = {}; doc.groups.forEach(function (x) { if (!x.hidden) live[x.id] = 1; });
-      var PO = { piece: function (id) { var o = MD.piece(doc, id); return o && o.state === 'live' && live[o.group] ? '#' : null; }, ghost: function (id) { return !!MD.piece(doc, id); }, flag: true };
+      var PO = { piece: function (id) { return MD.isPieceVisible(doc, MD.piece(doc, id)) ? '#' : null; }, ghost: function (id) { return !!MD.piece(doc, id); }, flag: true };
       function grow() { ta.style.height = 'auto'; ta.style.height = Math.max(300, ta.scrollHeight + 4) + 'px'; }
       function changed() { pv.innerHTML = BMD.render(ta.value, PO); Array.prototype.forEach.call(pv.querySelectorAll('img'), function (im) { var k = PICS['blawg/' + im.getAttribute('src')]; if (k) im.src = k.url; }); if (ta.value !== start) ss.set(DK, ta.value); else ss.del(DK); grow(); dirty = true; }
       ta.addEventListener('input', changed);
@@ -169,7 +169,7 @@
               if (!errs.length) M2.linkOps(d, pid, body).forEach(ap); }
             /* a piece with no preview picture takes the first picture of its text, when pictures were added here */
             if (!errs.length && Object.keys(PICS).length) { var now = M2.piece(d, pid), first = M2.textImages(body)[0]; if (now && !now.img && first) { d._knownFiles = (d._knownFiles || N.snap.files).concat(Object.keys(PICS)); ap({ op: 'update', kind: 'piece', id: pid, set: { img: first } }); } }
-            var gg = M2.group(d, fG.value); dest = st === 'live' && gg && !gg.hidden ? 'p=' + pid : (gg && !gg.hidden ? 'g=' + gg.id : ''); }
+            var gg = M2.group(d, fG.value); dest = M2.isPieceVisible(d, M2.piece(d, pid)) ? 'p=' + pid : (gg && !gg.hidden ? 'g=' + gg.id : ''); }
           /* pictures in this text: the ones picked here are written with it; one that is nowhere is an error, not a broken picture on the site */
           M2.textImages(body).forEach(function (ip) { if (PICS[ip]) { if (N.snap.files.indexOf(ip) < 0) writes[ip] = PICS[ip].bytes; } else if (N.snap.files.indexOf(ip) < 0) errs.push('the picture ' + ip.slice(6) + ' is not on the site; insert it again'); });
           if (errs.length) throw new Error(errs.join('; '));
@@ -180,8 +180,8 @@
           /* the plain pages (the blog as ordinary HTML) are rewritten in the same commit */
           var plainJob = import('../editor/static.js').then(function (ST) { var ixs = N.snap.shas['blawg/index.html'];
             return (ixs ? N.gh.getText(ixs) : Promise.resolve(null)).then(function (ix) { return ST.staticChanges(ST.staticFiles(after, BMD.render, ix), N.snap.shas); })
-              .then(function (st) { Object.keys(st.writes).forEach(function (k) { writes[k] = st.writes[k]; }); st.deletes.forEach(function (k) { deletes.push(k); }); }); }).catch(function (e) { if (window.console) console.error('plain pages not rewritten', e); });
-          return plainJob.then(function () { return N.GH.commitFiles(N.gh, { branch: BRANCH, head: N.snap.head, baseTree: N.snap.tree, writes: writes, deletes: deletes, message: 'blawg reader: save (' + (kind === 'site' ? 'blog intro' : kind === 'sec' ? 'intro: ' + g.id : pid) + ')' }).then(function () { return { dest: dest }; }); });
+              .then(function (st) { Object.keys(st.writes).forEach(function (k) { writes[k] = st.writes[k]; }); st.deletes.forEach(function (k) { deletes.push(k); }); }); });
+          return plainJob.then(function () { var check = Object.assign({}, after.text, writes); Object.keys(after.md).forEach(function (id) { check[M2.PATHS.md(id)] = after.md[id]; }); var blocked = M2.privacyCheck(check); if (blocked.length) throw new Error(blocked.join('; ')); return N.GH.commitFiles(N.gh, { branch: BRANCH, head: N.snap.head, baseTree: N.snap.tree, writes: writes, deletes: deletes, message: 'blawg reader: save (' + (kind === 'site' ? 'blog intro' : kind === 'sec' ? 'intro: ' + g.id : pid) + ')' }).then(function () { return { dest: dest }; }); });
         }).then(function (r) { ss.del(DK); dirty = false; note(r.none ? 'Nothing changed.' : 'Saved. The public site shows it in about a minute.', 'ok'); setTimeout(function () { location.hash = r.dest; location.reload(); }, r.none ? 300 : 900);
         }).catch(function (er) { sv.disabled = false; note('Not saved: ' + (er && er.message ? er.message : 'something went wrong') + ' Your text is still here.', 'err'); }); };
       window.addEventListener('beforeunload', function (e) { if (dirty && alive()) { e.preventDefault(); e.returnValue = ''; } });

@@ -36,8 +36,23 @@
 
   function layout(groups, pieces, conns, art, mode) {
     groups = groups.filter(function (g) { return !g.hidden; }).sort(function (a, b) { return a.order - b.order; });
-    var GO = {}; groups.forEach(function (g, k) { GO[g.id] = k; });
-    var shown = pieces.filter(function (p) { return p.state === 'live' && GO[p.group] !== undefined; });   /* hidden pieces, and pieces in a hidden or missing group, are not drawn */
+    /* A map cell for ungrouped pieces only. A hidden or unknown group never falls through. */
+    if (pieces.some(function (p) { return p.state === 'live' && p.group == null; })) {
+      groups.push({ id: '@core', name: 'Core Collections', accent: 'orange' });
+    }
+    var GO = Object.create(null), order = Object.create(null);
+    groups.forEach(function (g, k) { GO[g.id] = k; });
+    var shown = [];
+    pieces.forEach(function (p, i) {
+      if (p.state !== 'live' || (p.group != null && GO[p.group] === undefined)) return;
+      order[p.id] = i;
+      if (p.group == null) {
+        var mapped = { group: '@core' };
+        Object.keys(p).forEach(function (k) { if (k !== 'group') mapped[k] = p[k]; });
+        p = mapped;
+      }
+      shown.push(p);
+    });
     shown.sort(function (a, b) { return (GO[a.group] - GO[b.group]) || (akey(a.title) < akey(b.title) ? -1 : akey(a.title) > akey(b.title) ? 1 : 0); });
     mode = MODES.indexOf(mode) >= 0 ? mode : 'left';
     if (mode === 'L' && groups.length < 3) mode = 'left';   /* an L needs a column and a row */
@@ -113,6 +128,7 @@
     function artFor(p) { var x = (as.piece || {})[p.id] || p.art; if (x && x.length) return x[0]; if (p.type && (as.type || {})[p.type]) return as.type[p.type]; if ((as.group || {})[p.group]) return as.group[p.group]; return null; }
     var IX = {};
     shown.forEach(function (p, i) { IX[p.id] = i; var o = { i: i, id: p.id, title: p.title, desc: p.desc || '', group: p.group, type: p.type || null, state: p.state, q: at[p.id][0], r: at[p.id][1], body: !!p.body, locked: !!p.locked };
+      o.tags = p.tags || []; o.coreOrder = p.coreOrder; o.corePreview = p.corePreview; o.sourceOrder = order[p.id];
       var k2 = artFor(p); if (k2) o.art = k2; if (p.img) o.img = BASE + '../' + p.img; out_p.push(o); });
     var out_b = [];
     (conns || []).forEach(function (c) { if (c.state !== 'live' || !c.ends || c.ends.length < 2) return; var e = c.ends.filter(function (x) { return IX[x] !== undefined; });

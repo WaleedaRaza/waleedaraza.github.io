@@ -143,6 +143,19 @@ pre.out { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(
   main { padding: 12px 16px; }
 }
 
+.site-copy { margin-bottom: 16px; }
+.site-copy textarea, .site-copy .preview { min-height: 140px; }
+#a-edit { overflow-wrap: anywhere; }
+.art-copy { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 14px; }
+.art-copy .preview { min-height: 4em; }
+.art-copy .preview:empty, #a-artwork:empty { display: none; }
+#a-artwork video, #a-artwork img { width: 100%; max-width: 100%; max-height: 260px; object-fit: contain; }
+.art-copy + .row { margin: 10px 0 20px; }
+@media (max-width: 680px) {
+  .art-copy { grid-template-columns: minmax(0, 1fr); }
+  .site-copy { gap: 4px; }
+}
+
 textarea.drop { outline: 2px dashed var(--acc); outline-offset: -4px; }
 
 /* operator: a changed text, word by word */
