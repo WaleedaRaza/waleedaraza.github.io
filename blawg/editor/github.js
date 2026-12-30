@@ -20,7 +20,8 @@ export class GitHub {
   wipe() { this.token = null; }
   async req(method, path, body) {
     if (!this.token) throw new Error('Signed out.');
-    const url = `${API}/repos/${encodeURIComponent(this.owner)}/${encodeURIComponent(this.repo)}${path}`;
+    const url = method === 'GET' && path === '/user' ? API + '/user' :
+      `${API}/repos/${encodeURIComponent(this.owner)}/${encodeURIComponent(this.repo)}${path}`;
     let r;
     try {
       r = await fetch(url, {
@@ -37,6 +38,19 @@ export class GitHub {
     return data;
   }
   repoInfo() { return this.req('GET', ''); }
+  // The target repo is configurable. The person allowed to open BLAWG is not.
+  // GitHub separately enforces the credential's Contents scope on each write.
+  async requireOwner() {
+    const user = await this.req('GET', '/user');
+    if (user?.login?.toLowerCase() !== 'waleedaraza')
+      throw new GitHubError(403, 'Only the BLAWG owner can sign in.');
+    const repo = await this.repoInfo();
+    // Some fine-grained tokens omit the permissions summary. In that case
+    // require direct ownership confirmed by GitHub, never a form field.
+    const directOwner = repo?.owner?.id != null && repo.owner.id === user.id;
+    if (repo?.permissions?.push !== true && !(repo?.permissions?.push == null && directOwner))
+      throw new GitHubError(403, 'GitHub did not confirm write access to this repository.');
+  }
   async getRef(branch) {
     try { const d = await this.req('GET', `/git/ref/heads/${encodeURIComponent(branch)}`); return d.object.sha; }
     catch (e) { if (e.status === 404) return null; throw e; }

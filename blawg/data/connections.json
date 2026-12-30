@@ -1,80 +1,5 @@
 [
  {
-  "id": "lk-001",
-  "ends": [
-   "libxndr-a-case-study",
-   "information-age-and-knowledgemaxing-to-legacy-max"
-  ],
-  "text": "",
-  "label": "",
-  "state": "live"
- },
- {
-  "id": "lk-002",
-  "ends": [
-   "think-about-the-tool-until-you-think-through-it",
-   "mastery-robert-greene"
-  ],
-  "text": "",
-  "label": "",
-  "state": "live",
-  "quotes": {
-   "think-about-the-tool-until-you-think-through-it": "*Mastery* by Robert Greene"
-  }
- },
- {
-  "id": "lk-003",
-  "ends": [
-   "think-about-the-tool-until-you-think-through-it",
-   "lens-limited-perception-knowledge-vs-intelligence"
-  ],
-  "text": "",
-  "label": "",
-  "state": "live",
-  "quotes": {
-   "think-about-the-tool-until-you-think-through-it": "receive an idea precisely because he understands what can be done with it"
-  }
- },
- {
-  "id": "lk-004",
-  "ends": [
-   "think-about-the-tool-until-you-think-through-it",
-   "music-and-software-similarities"
-  ],
-  "text": "",
-  "label": "",
-  "state": "live",
-  "quotes": {
-   "think-about-the-tool-until-you-think-through-it": "through an entire medium"
-  }
- },
- {
-  "id": "lk-005",
-  "ends": [
-   "think-about-the-tool-until-you-think-through-it",
-   "miyamoto-musashi-when-you-know-the-way-broadly-you-supplemen"
-  ],
-  "text": "",
-  "label": "",
-  "state": "live",
-  "quotes": {
-   "think-about-the-tool-until-you-think-through-it": "literate you become across disciplines"
-  }
- },
- {
-  "id": "lk-006",
-  "ends": [
-   "think-about-the-tool-until-you-think-through-it",
-   "earnest-or-cope-philosophical-suicide-as-a-general-pattern"
-  ],
-  "text": "",
-  "label": "",
-  "state": "live",
-  "quotes": {
-   "think-about-the-tool-until-you-think-through-it": "pursuing things earnestly"
-  }
- },
- {
   "id": "lk-007",
   "ends": [
    "think-about-the-tool-until-you-think-through-it",
@@ -124,46 +49,6 @@
   "state": "live"
  },
  {
-  "id": "lk-011",
-  "ends": [
-   "pokeraio-a-case-study",
-   "what-did-ai-do-to-coding-are-swes-cooked-or-are-they-in-thei"
-  ],
-  "text": "",
-  "label": "",
-  "state": "live"
- },
- {
-  "id": "lk-012",
-  "ends": [
-   "pokeraio-a-case-study",
-   "meaningful-vs-meaningless-startups-tools-and-companies-worth"
-  ],
-  "text": "",
-  "label": "",
-  "state": "live"
- },
- {
-  "id": "lk-013",
-  "ends": [
-   "warb-a-case-study",
-   "what-did-ai-do-to-coding-are-swes-cooked-or-are-they-in-thei"
-  ],
-  "text": "",
-  "label": "",
-  "state": "live"
- },
- {
-  "id": "lk-014",
-  "ends": [
-   "warb-a-case-study",
-   "ai-models-tier-list"
-  ],
-  "text": "",
-  "label": "",
-  "state": "live"
- },
- {
   "id": "lk-015",
   "ends": [
    "first-principles-thinkings-markets-startups-geneology-of-the",
@@ -174,32 +59,6 @@
   "state": "live",
   "quotes": {
    "first-principles-thinkings-markets-startups-geneology-of-the": "why a person behaves the way they do"
-  }
- },
- {
-  "id": "lk-016",
-  "ends": [
-   "first-principles-thinkings-markets-startups-geneology-of-the",
-   "on-the-genealogy-of-morals-exploration-and-reflection"
-  ],
-  "text": "",
-  "label": "",
-  "state": "live",
-  "quotes": {
-   "first-principles-thinkings-markets-startups-geneology-of-the": "genealogy"
-  }
- },
- {
-  "id": "lk-017",
-  "ends": [
-   "first-principles-thinkings-markets-startups-geneology-of-the",
-   "meaningful-vs-meaningless-startups-tools-and-companies-worth"
-  ],
-  "text": "",
-  "label": "",
-  "state": "live",
-  "quotes": {
-   "first-principles-thinkings-markets-startups-geneology-of-the": "Why did someone make something?"
   }
  },
  {
@@ -226,32 +85,6 @@
   "state": "live",
   "quotes": {
    "first-principles-thinkings-markets-startups-geneology-of-the": "raw reactions"
-  }
- },
- {
-  "id": "lk-020",
-  "ends": [
-   "first-principles-thinkings-markets-startups-geneology-of-the",
-   "principles-that-protect-you-principles-that-imprison-you"
-  ],
-  "text": "",
-  "label": "",
-  "state": "live",
-  "quotes": {
-   "first-principles-thinkings-markets-startups-geneology-of-the": "the knowledge that once kept you safe or even connected to others"
-  }
- },
- {
-  "id": "lk-021",
-  "ends": [
-   "first-principles-thinkings-markets-startups-geneology-of-the",
-   "information-age-and-knowledgemaxing-to-legacy-max"
-  ],
-  "text": "",
-  "label": "",
-  "state": "live",
-  "quotes": {
-   "first-principles-thinkings-markets-startups-geneology-of-the": "information age"
   }
  },
  {

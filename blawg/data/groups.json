@@ -40,13 +40,5 @@
   "order": 6,
   "accent": "teal",
   "art": null
- },
- {
-  "id": "me",
-  "name": "About me and my path",
-  "order": 7,
-  "accent": "orange",
-  "art": null,
-  "hidden": true
  }
 ]

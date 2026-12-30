@@ -1,4 +1,6 @@
 import * as M from './model.js';
+import { publicDoc } from './private-publish.js';
+import { markdownTools } from './markdown-tools.js';
 
 const plans = { post:'Blog post', essay:'Essay', video:'Video essay', short:'Reel / Short', demo:'Demonstration' };
 const ordered = (a,b) => M.sections.indexOf(a.section) - M.sections.indexOf(b.section) || a.order - b.order;
@@ -69,8 +71,11 @@ export function investigationsEditor(api) {
     ${isIntro ? '' : `<label>Title<input id="iv-title" value="${h(row.title)}" placeholder="Title" autocomplete="off"></label>
       <div class="i-pair"><label>Tags<input id="iv-tags" placeholder="Comma-separated" value="${h((row.tags || []).join(', '))}"></label>
         <label><input type="checkbox" id="iv-question" ${row.question?'checked':''}> Open question (title only)</label></div>
+      <details id="iv-blurb-box" ${row.excerpt?'open':''}><summary>Entry preview</summary>
+        <textarea id="iv-blurb" rows="3" aria-label="Entry preview" placeholder="Optional Markdown. Leave blank to show the entry itself.">${h(row.excerpt||'')}</textarea></details>
+      <label>Text format<select id="iv-text-format"><option value="entry">Entry</option><option value="post" ${row.textFormat==='post'?'selected':''}>Blog post</option><option value="essay" ${row.textFormat==='essay'?'selected':''}>Essay</option></select></label>
       <div class="i-pair"><label>Section<select id="iv-sec">${options(row.section)}</select></label>
-        <label>Visibility<select id="iv-state"><option value="draft">Draft · this device</option><option value="live" ${row.state==='live'?'selected':''}>${S.review?'Visible in local reader':'Public on save'}</option></select></label></div>`}
+        <label>Visibility<select id="iv-state"><option value="draft">Draft · this device</option><option value="live" ${row.state==='live'?'selected':''}>${S.review?.hosted?'Public on publish':S.review?'Visible in local reader':'Public on publish'}</option></select></label></div>`}
     ${bar()}<textarea id="iv-body" aria-label="Markdown" placeholder="Markdown" rows="10">${h(isIntro ? board.intro : row.body)}</textarea>
     ${isIntro ? '' : `<div class="i-plans"><span>Planned</span>${Object.entries(plans).map(([f,label]) => `<label><input type="checkbox" value="${f}" ${row.planned.includes(f)?'checked':''}> ${label}</label>`).join('')}</div>
       <div class="i-pair"><label>Video essay<input id="iv-video" type="url" value="${h(row.video)}" placeholder="YouTube URL"></label>
@@ -86,12 +91,16 @@ export function investigationsEditor(api) {
   $('.i-work').classList.toggle('writing', !!state.edit);
   $('#iv-browse').onclick = () => { if (safeToLeave()) { state.edit = false; changed=false; go('investigations'); } };
   const ta = $('#iv-body');
+  if (isIntro) markdownTools(ta,ta);
+  else { markdownTools(ta,ta,$('#iv-blurb')); takesImages($('#iv-blurb')); }
   if (!current && !isIntro && state.edit) $('#iv-title').focus();
   function syncQuestion() {
     if (isIntro) return;
     const box = $('#iv-question');
-    box.disabled = !!(ta.value.trim() || links.length || $('#iv-video').value.trim() || $('#iv-demo').value.trim());
+    box.disabled = !!(ta.value.trim() || $('#iv-blurb').value.trim() || links.length || $('#iv-video').value.trim() || $('#iv-demo').value.trim());
     if (box.disabled) box.checked = false;
+    $('#iv-blurb-box').hidden = box.checked;
+    $('#iv-text-format').parentElement.hidden = box.checked;
     box.parentElement.title = box.disabled ? 'Open questions have no body, links or attached media.' : '';
   }
   form.oninput = () => { changed=true; syncQuestion(); };
@@ -115,7 +124,7 @@ export function investigationsEditor(api) {
     if (isIntro) return board.intro === ta.value ? [] : [{op:'update',kind:'investigations',set:{intro:ta.value}}];
     syncQuestion();
     const title = $('#iv-title').value.trim(), section = $('#iv-sec').value;
-    const set = {title,section,body:ta.value,state:$('#iv-state').value,links,
+    const set = {title,section,body:ta.value,excerpt:$('#iv-blurb').value,textFormat:$('#iv-question').checked?'entry':$('#iv-text-format').value,state:$('#iv-state').value,links,
       planned:$$('.i-plans input:checked').map(el=>el.value),video:$('#iv-video').value.trim(),demo:$('#iv-demo').value.trim()};
     const tags = $('#iv-tags').value.split(',').map(t=>t.trim()).filter(Boolean);
     if (tags.length || current?.tags) set.tags=tags;
@@ -158,7 +167,7 @@ export function investigationsEditor(api) {
     const id = isIntro ? null : current?.id || ops[0].id;
     if (id) M.investigation(d,id).state='live';
     let page;
-    try { page=M.publicInvestigations(d); } catch (err) { notice(err.message,true); return; }
+    try { page=M.publicInvestigations(publicDoc(S.base,d)); } catch (err) { notice(err.message,true); return; }
     if (id && !page.entries.some(e=>e.id===id)) return notice('Add text or an available work to preview this entry.',true);
     const dialog=document.createElement('dialog');
     dialog.className='i-preview';
@@ -221,7 +230,7 @@ export function investigationsEditor(api) {
     const same=seeds.find(p=>normalized(p.title)===normalized(e.title));
     const recent=matches().filter(p=>!seeds.includes(p));
     const decision=modal(`<h2>Develop into a piece</h2>
-      <p>Keep the entry and link the new piece when published. ${S.review?'This draft stays in the local workspace.':'Independent drafts are readable on GitHub once saved.'}</p>
+      <p>Keep the entry and link the new piece when published. ${S.review?'This draft stays in the local workspace.':'The draft stays encrypted on this device.'}</p>
       ${recent.length?`<p class="acc">Check existing work first · ${recent.map(p=>h(p.title)).join(' / ')}</p>`:''}
       <label>Reuse a seed<select id="iv-target"><option value="">New piece</option>
         ${seeds.map(p=>`<option value="${h(p.id)}" ${same===p?'selected':''}>${h(p.title)}</option>`).join('')}</select></label>

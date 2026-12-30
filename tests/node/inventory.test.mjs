@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../../blawg/editor/model.js';
 import { reviewCommands } from '../../blawg/editor/review-operator.js';
-import { writingRows, coreSave, entrySave, pieceKey, LIVE, blank } from '../../blawg/editor/writing.js';
+import { writingRows, coreSave, entrySave, batchSave, pieceKey, LIVE, blank } from '../../blawg/editor/writing.js';
 import {
   INV, CORE, INSIDE, FULL, OPEN, HIDDEN, validatePlan, prepareInventory,
   orderedRows, inventoryView, reviseInventory, siblings, positioningOps,
@@ -24,6 +24,28 @@ test('offline changesets can update private records and pass selected edits thro
   assert.doesNotMatch(JSON.stringify(result.ops),/offsite|src-a|src-b|Hidden/);
   assert.deepEqual(M.publicInvestigations(apply(s.doc,result.ops)),M.publicInvestigations(result.doc));
 });
+test('reader text format is independent of plans, validates and can return to inline', () => {
+  const s=start();
+  const result=reviewCommands(s.plan,s.doc,{changeset:1,ops:[
+    {op:'update',kind:'inventory',id:'src-a',set:{textFormat:'post',excerpt:'My [source](piece:seed)',addFormats:['Video essay']}}
+  ]});
+  const projected=d=>M.publicInvestigations(d).entries.find(x=>x.id==='original');
+  assert.equal(view(result,'src-a').textFormat,'post');
+  assert.equal(projected(result.doc).textFormat,'post');
+  assert.equal(view(result,'src-a').excerpt,'My [source](piece:seed)');
+  assert.equal(projected(result.doc).excerpt,'My source');
+  assert.ok(!('excerpt' in projected(edit(result,'src-a',{excerpt:''}).doc)));
+  assert.ok(projected(result.doc).planned.includes('video'));
+  const change=textFormat=>[{op:'update',kind:'investigation',id:'original',set:{textFormat}}];
+  const withImage=edit(result,'src-a',{excerpt:'![Front](img/front.jpg)'});
+  assert.ok(M.docTextImages(withImage.doc).includes('blawg/img/front.jpg'));
+  const essay=apply(result.doc,change('essay'));
+  assert.equal(projected(essay).textFormat,'essay');
+  assert.ok(!('textFormat' in projected(apply(essay,change('entry')))));
+  assert.equal(M.applyOps(essay,change('video'),{}).errorCount,1);
+  assert.throws(()=>edit(s,'src-a',{textFormat:'video'}));
+});
+
 test('bad mixed changesets never apply even the first private edit', () => {
   const s=start(), before=M.clone(s.plan);
   assert.throws(()=>reviewCommands(s.plan,s.doc,{changeset:1,ops:[
@@ -288,6 +310,38 @@ test('showing only the question suppresses the answer and references until expli
   const restored = edit(question, 'src-a', { preview: FULL });
   assert.equal(M.investigation(restored.doc, 'original').body, 'Earlier text');
   assert.deepEqual(M.investigation(restored.doc, 'original').links, M.investigation(state.doc, 'original').links);
+});
+
+test('fresh imports of title-only rows retain the manuscript privately until Full entry', () => {
+  const s=start(doc(live('original',{body:'',question:true,links:[]})));
+  const row=view(s,'src-a');
+  assert.equal(row.preview,OPEN);
+  assert.equal(row.body,'Earlier text');
+  assert.equal(row.links.length,1);
+  const edited=edit(s,'src-a',{body:'Private changes',excerpt:'Private preview',textFormat:'essay'});
+  assert.doesNotMatch(JSON.stringify([edited.ops,M.publicInvestigations(edited.doc)]),/Private changes|Private preview|Earlier text|Further reading/);
+  const restored=edit(edited,'src-a',{preview:FULL});
+  assert.equal(M.investigation(restored.doc,'original').body,'Private changes');
+  assert.equal(M.investigation(restored.doc,'original').excerpt,'Private preview');
+});
+
+test('title only keeps independent drafts through individual and bulk visibility changes', () => {
+  const s=start(), input={...blank(),preview:OPEN,body:'Private manuscript',excerpt:'Preview text',title:'Standalone',textFormat:'post'};
+  const save=entrySave(s.plan,s.doc,blank(),input);
+  const doc1=apply(s.doc,save.ops);
+  assert.doesNotMatch(JSON.stringify([save.ops,M.publicInvestigations(doc1)]),/Private manuscript|Preview text/);
+  const row=writingRows(save.plan,doc1).find(r=>r.id===save.id);
+  assert.equal(row.body,input.body);
+  assert.equal(row.preview,OPEN);
+  const full=entrySave(save.plan,doc1,row,{...row,preview:FULL});
+  const doc2=apply(doc1,full.ops);
+  assert.equal(M.investigation(doc2,save.entryId).textFormat,'post');
+  const bulk=batchSave(full.plan,doc2,[{id:save.id,set:{preview:OPEN}},{id:'src-a',set:{preview:OPEN}}]);
+  const doc3=apply(doc2,bulk.ops);
+  assert.doesNotMatch(JSON.stringify([bulk.ops,M.publicInvestigations(doc3)]),/Private manuscript|Preview text|Earlier text/);
+  const rows=writingRows(bulk.plan,doc3);
+  assert.equal(rows.find(r=>r.id===save.id).excerpt,'Preview text');
+  assert.equal(rows.find(r=>r.id==='src-a').body,'Earlier text');
 });
 
 test('a private core decision can change order and tags but cannot replace a published manuscript', () => {

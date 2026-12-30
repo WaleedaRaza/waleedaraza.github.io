@@ -26,7 +26,7 @@ function build(page, intro = '', browseIntro) {
   return staticFiles({ text, md: {} }, win.BlawgMD.render, 'A<!--plain:start-->old<!--plain:end-->Z');
 }
 
-test('plain home keeps Hi bounded, Core then Entries open and both generations of links intact', () => {
+test('plain home keeps Hi bounded, Core always visible, Entries foldable and both generations of links intact', () => {
   const intro = '# Hi.\n\n> A quote.\n>\n> An attribution.\n\n[Opening](piece:ready).\n\nMore **writing**.\n\n## Final note\n\nThe end.';
   const page = { intro: 'The investigations intro.', entries: [
     entry('collections', { title: 'Example', body: '![Picture](img/test.jpg) [Inline](piece:ready)',
@@ -44,8 +44,8 @@ test('plain home keeps Hi bounded, Core then Entries open and both generations o
   assert.match(home, /<details id="investigations&amp;entry=collections"><summary><span id="entries&amp;entry=collections">Example<\/span><\/summary>/);
   assert.match(home, /src="img\/test.jpg".*href="read\/ready.html">Inline/);
   assert.match(home, /href="read\/ready.html">Further reading/);
-  assert.match(home, /<section id="collections"><details class="plain-core" open><summary><h2>Core Collections<\/h2><\/summary>\s*<ol><li><a href="read\/ready.html">Ready<\/a><\/li><\/ol>/);
-  assert.match(home, /<\/ol>\s*<\/details><\/section>\s*<section id="entries"><details class="plain-entries" open><summary id="investigations"><h2>Entries<\/h2><\/summary>\s*<p>The investigations intro\.<\/p>/);
+  assert.match(home, /<div class="plain-directory">\s*<section id="collections" class="plain-core"><h2>Core Collections<\/h2>\s*<ol><li class="plain-piece"><span class="plain-title">Ready<\/span><a class="plain-read" href="read\/ready.html" aria-label="Read Ready">Read →<\/a><\/li><\/ol>/);
+  assert.match(home, /<\/ol>\s*<\/section>\s*<section id="entries"><details class="plain-entries" open><summary id="investigations"><h2>Entries<\/h2><\/summary>\s*<p>The investigations intro\.<\/p>/);
   assert.doesNotMatch(home, /Private material|secret|hidden\.html|<script>|>Investigations<|Read the rest/);
   const ids = [...home.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
   assert.equal(new Set(ids).size, ids.length);
@@ -54,9 +54,23 @@ test('plain home keeps Hi bounded, Core then Entries open and both generations o
 test('the Core paragraph supports Markdown, visible piece links and an intentionally blank value', () => {
   const page = { intro: 'Entries intro.', entries: [entry('one')] };
   const home = build(page, '', '**Here** [one](piece:ready) [two](piece:hidden) <script>')['blawg/index.html'];
-  assert.match(home, /Core Collections<\/h2><\/summary>\s*<p><strong>Here<\/strong> <a class="plink" href="read\/ready.html">one<\/a> two &lt;script&gt;<\/p>\s*<ol>/);
+  assert.match(home, /Core Collections<\/h2>\s*<p><strong>Here<\/strong> <a class="plink" href="read\/ready.html">one<\/a> two &lt;script&gt;<\/p>\s*<ol>/);
   assert.doesNotMatch(home, /<div class="plain-hi"|hidden\.html|<script>/);
-  assert.match(build(page, '', '')['blawg/index.html'], /Core Collections<\/h2><\/summary>\s*<ol>/);
+  assert.match(build(page, '', '')['blawg/index.html'], /Core Collections<\/h2>\s*<ol>/);
+});
+
+test('plain article and entry pages use fluid gutters with no fixed reading width', () => {
+  const files = build({ intro: '', entries: [entry('one')] });
+  for (const html of [files['blawg/read/ready.html'], files[path]]) {
+    const body = html.match(/body\{([^}]*)\}/)[1];
+    assert.match(body, /padding-left:max\(16px,4vw,env\(safe-area-inset-left/);
+    assert.match(body, /padding-right:max\(16px,4vw,env\(safe-area-inset-right/);
+    assert.doesNotMatch(body, /max-width/);
+  }
+  const home = files['blawg/index.html'];
+  assert.match(home, /@media\(min-width:820px\)\{#plain \.plain-directory\{display:grid/);
+  assert.match(home, /\.plain-core>ol\{[^}]*max-height:[^}]*overflow:auto/);
+  assert.match(home, /\.plain-preview\{font:15px[^}]*max-height:[^}]*overflow:auto/);
 });
 
 test('open categories flow in two independent stacks, with one canonical order on phones and standalone', () => {
@@ -139,7 +153,7 @@ test('plain previews respect authored Markdown, type, tags, pictures, visible li
   assert.match(home, /<summary>A &lt;title&gt;<\/summary><p class="k">Essay · Tools · A &amp; B<\/p>/);
   assert.match(home, /class="thumbnail" loading="lazy" src="img\/sample.jpg"/);
   assert.match(home, /<strong>Custom<\/strong> <a class="plink" href="read\/auto.html">Read<\/a> Draft/);
-  assert.match(home, /<p>Another paragraph\.<\/p><\/div><\/details><a href="read\/manual.html" aria-label="Read the full piece/);
+  assert.match(home, /<p>Another paragraph\.<\/p><\/div><\/details><a class="plain-read" href="read\/manual.html" aria-label="Read A &lt;title&gt;">Read →<\/a>/);
   assert.match(home, /An <mark>opening<\/mark>\.<\/p>\s*<p>Next paragraph\.<\/p>/);
   assert.doesNotMatch(home, /Third paragraph|Full text only|<h2>Section|Full article introduction/);
   assert.match(files['blawg/read/auto.html'], /Full article introduction/);
@@ -166,13 +180,34 @@ test('plain investigations share the native Markdown renderer, ordering and visi
   ] });
   const html = result[path];
   assert.match(result['blawg/index.html'], /href="read\/investigations.html"/);
-  assert.deepEqual([...html.matchAll(/<details id="(.+?)">/g)].map(m => m[1]), ['first', 'second', 'third']);
+  assert.deepEqual([...html.matchAll(/<details id="([^"]+)" open>/g)].map(m => m[1]), ['first', 'second', 'third']);
+  assert.deepEqual([...result['blawg/index.html'].matchAll(/<\/details><a class="plain-read" href="read\/investigations\.html#([^"]+)" aria-label="Read [^"]+">Read →<\/a>/g)].map(m => m[1]), ['first', 'second', 'third']);
+  assert.doesNotMatch(JSON.stringify(result), /mailto:|Email Waleed|Link to entry/);
   assert.match(html, /<strong>Intro<\/strong> <img alt="image" src="\.\.\/img\/test.jpg"/);
   assert.match(html, /&lt;script&gt;/);
   assert.match(html, /href="ready.html">Open<\/a> Wait <mark>test<\/mark>/);
   assert.match(html, /href="ready.html">Read &amp; share<\/a>/);
   assert.match(html, /href="\.\.\/#investigations&amp;entry=second"/);
   assert.doesNotMatch(html, /<script>|Only in draft|secret|Unpublished|hidden\.html|Wuddha|youtu|Planned/);
+});
+
+test('an entry excerpt replaces only the home preview and uses the native Markdown renderer', () => {
+  const files = build({ intro: '', entries: [
+    entry('custom', {
+      excerpt: '**Only the preview** [Ready](piece:ready) [Wait](piece:hidden)\n\n![Preview](img/sample.jpg)',
+      body: 'Complete ==article== [Ready](piece:ready).',
+    }),
+    entry('ordinary', { body: 'A self-contained entry.' }),
+    entry('draft', { state: 'draft', excerpt: 'Private preview' }),
+  ] });
+  const home = files['blawg/index.html'];
+  assert.match(home, /<strong>Only the preview<\/strong> <a class="plink" href="read\/ready.html">Ready<\/a> Wait/);
+  assert.match(home, /alt="Preview" src="img\/sample.jpg"/);
+  assert.match(home, /href="read\/investigations\.html#custom"/);
+  assert.doesNotMatch(home, /Complete|hidden\.html|Private preview/);
+  assert.match(files[path], /Complete <mark>article<\/mark> <a class="plink" href="ready.html">Ready/);
+  assert.doesNotMatch(files[path], /Only the preview|sample\.jpg|Private preview/);
+  for (const html of [home, files[path]]) assert.match(html, /A self-contained entry\./);
 });
 
 test('only attached, public media enables a watch or demonstration link', () => {
@@ -194,9 +229,17 @@ test('malformed and private inputs block static generation', () => {
   }
 });
 
-test('unpublishing the last entry removes the page and its index link', async () => {
+test('unpublishing the last entry replaces both pages with a safe, empty Entries section', async () => {
   const files = build({ intro: '', entries: [entry('draft', { state: 'draft' })] });
-  assert.equal(files[path], undefined);
-  assert.doesNotMatch(files['blawg/index.html'], /investigations\.html/);
-  assert.deepEqual((await staticChanges(files, { [path]: 'old' })).deletes, [path]);
+  const index = 'blawg/index.html';
+  assert.match(files[index], /<section id="entries"><h2 id="investigations">Entries<\/h2><\/section>/);
+  assert.match(files[path], /<h1>Entries<\/h1>\s*<p class="pn">/);
+  assert.doesNotMatch(files[index] + files[path], /draft|Sample|<details|mailto:|Open the Entries page/);
+  const changes = await staticChanges(files, { [path]: 'old', [index]: 'old' });
+  assert.deepEqual(changes.deletes, []);
+  assert.equal(changes.writes[path], files[path]);
+  assert.equal(changes.writes[index], files[index]);
+  const published = build({ intro: '', entries: [entry('new', { title: 'A "new" <entry>' })] });
+  assert.match(published[index], /href="read\/investigations\.html#new" aria-label="Read A &quot;new&quot; &lt;entry&gt;">Read →/);
+  assert.match(published[path], /<details id="new" open><summary>A &quot;new&quot; &lt;entry&gt;<\/summary>\s*<p>Sample<\/p>/);
 });

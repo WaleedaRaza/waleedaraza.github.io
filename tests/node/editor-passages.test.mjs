@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../../blawg/editor/model.js';
 import * as O from '../../blawg/editor/operator.js';
+import {publicDoc, privateRemainder} from '../../blawg/editor/private-publish.js';
 
 function fixture() {
   const doc = M.docFromFiles({
@@ -19,6 +20,42 @@ function fixture() {
 }
 const site = (set) => ({ op: 'update', kind: 'site', set });
 const caption = (value, id = 'Trees.Oak') => ({ op: 'update', kind: 'art', id, set: { caption: value } });
+
+test('tag and format color pairs survive publication, Operator edits, rebase and reset', () => {
+  const doc = fixture(), session = O.createSession(doc);
+  const tagColors = { dark: '#FC9455', paper: '#9f420d' };
+  const formatColors = { dark: '#4cbcc9', paper: '#006a5a' };
+  const change = site({tagColors, formatColors});
+  const result = O.runTool(session, 'change', {ops:[change]});
+  assert.equal(result.isError, false, result.text);
+  assert.match(O.siteIndex(session.doc), /#FC9455/);
+  const published = publicDoc(doc, session.doc);
+  const serialized = M.serialize(published).text;
+  assert.deepEqual(M.privacyCheck(serialized), []);
+  const saved = JSON.parse(serialized[M.PATHS.site]);
+  assert.deepEqual(saved, {intro:'Hello.', tagColors, formatColors});
+  assert.deepEqual(M.docFromFiles({site:saved}).site, published.site);
+  assert.deepEqual(M.diff(doc, published).filter(e => e.kind === 'site').map(e => e.id), ['tagColors','formatColors']);
+  const reset = M.applyOps(published, [site({tagColors:null})]).doc;
+  assert.deepEqual(JSON.parse(M.serialize(reset).text[M.PATHS.site]), {intro:'Hello.', formatColors});
+  assert.deepEqual(M.applyOps(published,privateRemainder(published, reset)).doc.site, reset.site);
+  assert.equal(M.rebase(doc, published, [site({intro:'Another line.'})]).conflicts.length,0);
+  assert.equal(M.rebase(doc, published, [site({tagColors:M.READER_COLORS.tagColors})]).conflicts[0].field,'tagColors');
+});
+
+test('invalid palette data cannot enter site settings, private notes or public CSS', () => {
+  const doc = fixture();
+  for (const key of ['tagColors','formatColors']) {
+    for (const bad of [false, 42, [], '', {}, {dark:'#abcdef'}, {dark:'#fff', paper:'#444444'},
+      {dark:'#112233', paper:'url(https://example.org)'}, {dark:'#112233',paper:'#334455',notes:'private'},
+      {dark:['#112233'], paper:'#abcdef'}]) {
+      assert.ok(M.applyOps(doc, [site({[key]:bad})]).errorCount);
+      assert.throws(() => M.docFromFiles({site:{[key]:bad}}));
+      assert.ok(M.privacyCheck({[M.PATHS.site]:JSON.stringify({[key]:bad})}).length);
+    }
+    assert.ok(M.privacyCheck({[M.PATHS.site]:JSON.stringify({[key]:null})}).length);
+  }
+});
 
 test('existing data stays compact until a passage or caption is edited', () => {
   const doc = fixture(), text = M.serialize(doc).text;

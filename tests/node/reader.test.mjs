@@ -7,12 +7,54 @@ import vm from 'node:vm';
 function loadReader() {
   const win = {};
   const ctx = { window: win, document: { getElementById: () => null }, fetch: () => Promise.reject(new Error('offline')), console: { error() {} } };
-  for (const f of ['load.js', 'md.js']) vm.runInNewContext(fs.readFileSync(new URL('../../blawg/app/' + f, import.meta.url), 'utf8'), ctx);
+  for (const f of ['load.js', 'md.js', 'directory.js']) vm.runInNewContext(fs.readFileSync(new URL('../../blawg/app/' + f, import.meta.url), 'utf8'), ctx);
   return win;
 }
 const plain = (x) => JSON.parse(JSON.stringify(x));   // objects from the vm context have another realm's prototypes
 const groups = (n, hidden = []) => Array.from({ length: n }, (_, i) => ({ id: 'g' + (i + 1), name: 'Group ' + (i + 1), order: i + 1, accent: i % 2 ? 'teal' : 'orange', art: null, ...(hidden.includes(i + 1) ? { hidden: true } : {}) }));
 const piece = (id, group, state) => ({ id, title: id, desc: '', group, type: null, state, art: [], img: null, locked: false, body: false });
+
+test('show every assigned format and use Entry only as the fallback', () => {
+  const {BlawgFormats: f} = loadReader();
+  const title = {section:'Case Studies',question:true,planned:['essay','video'],body:'',links:[]};
+  assert.deepEqual(plain(f.of(title)),['essay','video']);
+  assert.deepEqual(plain(f.of({...title,planned:['video','short','demo']})),['video','demo','short']);
+  assert.deepEqual(plain(f.of({...title,planned:['post','demo']})),['post','demo']);
+  assert.equal(f.label('post'),'Post');
+  assert.equal(f.labelFor(title),'Essay + Video essay');
+  assert.equal(f.labelFor({...title,planned:['video']}),'Video essay');
+  assert.equal(f.type({type:'Video essay'}),'video');
+  assert.equal(f.type({type:'Demonstration'}),'demo');
+  assert.equal(f.type({...title,planned:[]}), 'entry');
+  assert.equal(f.type({...title,question:false,textFormat:'post',body:'Full text',video:'https://youtu.be/12345678901'}),'post');
+  assert.equal(f.type({type:'Essay'}),'essay');
+  assert.equal(f.type({type:'Collection'}),'post');
+  assert.equal(f.type({type:'Note'}),'entry');
+});
+
+test('filters video independently of subject tags and keeps concealed text out of search', () => {
+  const {BlawgFormats: f} = loadReader();
+  const row={title:'Café tables',state:'live',section:'Case Studies',planned:['essay','video'],tags:['Sports','Games','Poker'],
+    body:'Secret paragraph',excerpt:'Visible phrase',video:'https://youtu.be/12345678901'};
+  const search=(row,terms=[],formats=[],tags=[])=>f.matches(row,{},terms,formats,tags);
+  assert.equal(f.fold('    #Café    #Poker '),'cafe poker');
+  assert.deepEqual(plain(f.topics(row)),['Sports','Games','Poker']);
+  assert.deepEqual(plain(f.topics({...row,planned:[]})),row.tags);
+  assert.deepEqual(plain(f.topics({...row,tags:['Video essay','Music','Video essays']})),['Music']);
+  assert.equal(search({...row,state:'draft'}),false);
+  assert.equal(search({...row,question:true},['visible']),false);
+  assert.equal(search({...row,previewOnly:true},['visible','secret']),false);
+  assert.equal(search({...row,previewOnly:true},['visible','cafe'],['post','essay'],['music','poker']),true);
+  assert.equal(search({...row,question:true},['cafe','poker'],['essay'],['video essay']),false);
+  assert.equal(search({...row,question:true},['cafe','poker'],['video'],['poker']),true);
+  assert.equal(search({...row,question:true,planned:[]},[],['video']),false);
+  assert.equal(search({...row,question:true,planned:['video']},[],['entry']),false);
+  assert.equal(search({...row,previewOnly:true,planned:[]},[],['video']),false);
+  assert.equal(search({...row,planned:[]},[],['video']),true);
+  assert.equal(search({...row,tags:['Video essays'],planned:[],video:''},[],['video']),false);
+  assert.equal(search(row,['paragraph'],['entry'],['poker']),false);
+  assert.equal(search(row,['paragraph'],['essay'],['poker']),true);
+});
 
 test('the map includes ungrouped live pieces but never hidden or unknown groups', () => {
   const { BlawgLayout } = loadReader();

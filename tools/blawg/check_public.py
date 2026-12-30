@@ -5,12 +5,13 @@
     python3 tools/blawg/check_public.py CHANGESET.json ...   also validate changeset files (.json or .md with front matter)
     python3 tools/blawg/check_public.py --selftest           prove each rule catches a planted problem (fake titles, temp dir)
     options: --root DIR (repo root, default: this script's repo)
+             --reader-only (strict public release, including sparse title and preview records)
 
 Fails (exit 1) if:
   a held title appears anywhere under blawg/ (or in a changeset),
   a .md under blawg/pieces/ has no piece with body:true, a filename is not plain, a .webp exists,
   the data files are malformed, or a changeset op is invalid.
-Hidden pieces and their text are allowed in the repo. Investigation drafts and working copies stay outside it.
+Use --reader-only for the public build. Legacy authoring trees may still have seeds and drafts.
 
 Held titles come from the private project files, which are never in the repo:
   $BLAWG_PRIVATE_DIR, else <repo>/content-private/ (gitignored symlink):
@@ -38,10 +39,16 @@ MAX_IMG = 400 * 1024
 INV_SECTIONS = ('Recommendations & Favorites', 'Answers & Guides', 'Case Studies', 'Ideas & Arguments',
                 'Thought Experiments', 'Experiments & Discoveries', 'Critiques & Reactions')
 INV_FIELDS = {'id', 'title', 'section', 'order', 'state', 'body', 'planned', 'links', 'video', 'demo'}
-INV_OPTIONAL = {'tags', 'question'}
+INV_OPTIONAL = {'tags', 'question', 'textFormat', 'excerpt', 'previewOnly'}
 PIECE_FIELDS = {'title', 'desc', 'group', 'type', 'state', 'body', 'img', 'art', 'tags', 'coreOrder', 'corePreview'}
 SITE_TEXT = {'intro', 'tvIntro', 'browseIntro'}
+SITE_COLORS = {'tagColors', 'formatColors'}
 ART_FIELDS = {'name', 'kind', 'src', 'caption'}
+
+
+def valid_color_pair(pair):
+    return (isinstance(pair, dict) and set(pair) == {'dark', 'paper'} and
+            all(isinstance(v, str) and re.fullmatch(r'#[0-9a-fA-F]{6}', v) for v in pair.values()))
 
 
 def norm(t):
@@ -146,6 +153,10 @@ def media_url(url, video=False):
 
 def check_entry(row, piece_ids, public):
     """In a published file every field is visible, whether the reader renders it or not."""
+    if isinstance(row, dict) and (row.get('question') or row.get('previewOnly')):
+        # Canonical reader rows omit manuscript and attachment keys. Older
+        # checkouts may still use blank placeholders while being migrated.
+        row = {'body': '', 'links': [], 'video': '', 'demo': '', **row}
     if not isinstance(row, dict) or set(row) - INV_OPTIONAL != INV_FIELDS: return ['unexpected or missing investigation fields']
     if not isinstance(row['id'], str) or not SLUG.fullmatch(row['id']): return ['invalid investigation id']
     if not isinstance(row['title'], str) or not row['title'].strip() or not isinstance(row['body'], str):
@@ -153,10 +164,15 @@ def check_entry(row, piece_ids, public):
     errs = check_metadata(row, public)
     if working_copy(json.dumps(row, ensure_ascii=False)): errs.append('private investigation material')
     if 'question' in row and type(row['question']) is not bool: errs.append('invalid question flag')
+    if 'previewOnly' in row and type(row['previewOnly']) is not bool: errs.append('invalid preview flag')
     if row['section'] not in INV_SECTIONS: errs.append('unknown investigation section')
     if row['state'] not in ('live', 'draft') or public and row['state'] != 'live': errs.append('invalid or private investigation state')
     n = row['order']
     if not positive_number(n): errs.append('bad investigation order')
+    if not isinstance(row.get('excerpt', ''), str) or (row.get('question') and row.get('excerpt', '').strip()):
+        errs.append('invalid investigation preview')
+    if row.get('textFormat', 'entry') not in ('entry', 'post', 'essay'):
+        errs.append('invalid investigation text format')
     planned = row['planned']
     if not isinstance(planned, list) or any(k not in ('post', 'essay', 'video', 'short', 'demo') for k in planned) or len(planned) != len(set(planned)):
         errs.append('invalid planned formats')
@@ -170,8 +186,13 @@ def check_entry(row, piece_ids, public):
             errs.append('invalid, unavailable or duplicate investigation link')
         else: seen.add(link['id'])
     content = row['body'].strip() or seen or row['video'] or row['demo']
-    if row.get('question') and content: errs.append('title-only question has content')
-    if row['state'] == 'live' and not (row.get('question') or content): errs.append('empty live investigation')
+    if row.get('question') and (content or row['body'] or row.get('excerpt')): errs.append('title-only question has content')
+    if row.get('previewOnly'):
+        if content or row['body'] != '' or 'question' in row or 'textFormat' in row:
+            errs.append('private content in preview-only entry')
+        if not isinstance(row.get('excerpt'), str) or not row['excerpt'].strip():
+            errs.append('empty entry preview')
+    if row['state'] == 'live' and not (row.get('question') or row.get('previewOnly') or content): errs.append('empty live investigation')
     return errs
 
 
@@ -189,7 +210,7 @@ def check_investigations(page, live):
         bad = check_entry(row, live, public=True)
         if not bad:
             if row['id'] in seen: bad.append('duplicate investigation id')
-            if unlisted_links(row['body'], live): bad.append('unavailable inline piece link')
+            if unlisted_links(row.get('body', ''), live) or unlisted_links(row.get('excerpt', ''), live): bad.append('unavailable inline piece link')
             seen.add(row['id'])
         errs.extend(f'investigations.json entry {i}: {reason}' for reason in bad)
     return errs
@@ -247,9 +268,12 @@ def check_repo(root, titles):
         errs += check_investigations(load_json(data / 'investigations.json', errs, None), live)
     if (data / 'site.json').is_file():
         site = load_json(data / 'site.json', errs, {})
-        if not isinstance(site, dict) or set(site) - SITE_TEXT or any(not isinstance(v, str) for v in site.values()):
-            errs.append('site.json must be an object with Markdown strings for intro, tvIntro or browseIntro')
-        elif any(working_copy(v) for v in site.values()):
+        if (not isinstance(site, dict) or set(site) - SITE_TEXT - SITE_COLORS or
+                any(not isinstance(site[k], str) for k in SITE_TEXT & site.keys())):
+            errs.append('site.json must be an object with Markdown passages and optional reader colors')
+        elif any(not valid_color_pair(site[k]) for k in SITE_COLORS & site.keys()):
+            errs.append('site.json reader colors must have dark and paper values in #RRGGBB format')
+        elif any(working_copy(site[k]) for k in SITE_TEXT & site.keys()):
             errs.append('site.json: private editorial material')
     if (data / 'featured.json').is_file():
         feat = load_json(data / 'featured.json', errs, {})
@@ -339,7 +363,7 @@ def promote_entry(op, entries, pieces, groups, bodies):
     seed = pieces.get(target)
     if target == 'investigations' or seed and (seed.get('state') != 'seed' or seed.get('locked') or bodies.get(target, '').strip()):
         return ['promotion would overwrite an existing piece or reserved path']
-    body = entry['body'].strip()
+    body = entry.get('body', '').strip()
     if not body: return ['empty promotion']
     if 'keep' in options:
         keep, paragraphs = options['keep'], re.split(r'\r?\n(?:[ \t]*\r?\n)+', body)
@@ -370,6 +394,7 @@ def change_investigation(op, entries, pieces, public):
         return ['unexpected investigation field']
     row = dict(entries.get(key, {'id': key, 'state': 'draft', 'body': '', 'order': len(entries) + 1,
                                  'planned': [], 'links': [], 'video': '', 'demo': ''}))
+    row = {'body': '', 'links': [], 'video': '', 'demo': '', **row}
     row.update(fields)
     if 'append' in fields:
         extra = row.pop('append')
@@ -379,6 +404,9 @@ def change_investigation(op, entries, pieces, public):
     if ('question' not in fields and row.get('question') and isinstance(row['body'], str)
             and (row['body'].strip() or row['links'] or row['demo'] or row['video'])):
         del row['question']
+    if row.get('question') is False: del row['question']
+    if row.get('previewOnly') is False: del row['previewOnly']
+    if row.get('textFormat') == 'entry': del row['textFormat']
     errors = check_entry(row, pieces, public)
     if not errors: entries[key] = row
     return errors
@@ -424,6 +452,7 @@ def check_changeset(path, root, titles, warns=None):
                 if 'planned' in meta: meta['planned'] = [k.strip() for k in meta['planned'].split(',')]
                 if 'order' in meta: meta['order'] = float(meta['order'])
                 if meta.get('question') in ('true', 'false'): meta['question'] = meta['question'] == 'true'
+                if meta.get('previewonly') in ('true', 'false'): meta['previewOnly'] = meta.pop('previewonly') == 'true'
             else:
                 if kind == 'piece': meta.pop('kind', None)
                 if 'corepreview' in meta:
@@ -474,7 +503,9 @@ def check_changeset(path, root, titles, warns=None):
         elif kind == 'site':
             if op['op'] != 'update': e.append('site only takes update')
             for k in sett:
-                if k not in SITE_TEXT and k != 'featured': e.append(f'unknown site field {k!r}')
+                if k not in SITE_TEXT and k not in SITE_COLORS and k != 'featured': e.append(f'unknown site field {k!r}')
+                if k in SITE_COLORS and sett[k] is not None and not valid_color_pair(sett[k]):
+                    e.append(f'{k} must have dark and paper values in #RRGGBB format')
                 if k in SITE_TEXT:
                     if not isinstance(sett[k], str): e.append(f'{k} must be Markdown text')
                     elif working_copy(sett[k]): e.append('private editorial material')
@@ -560,12 +591,39 @@ def check_changeset(path, root, titles, warns=None):
 
 
 # ---------------------------------------------------------------- main / selftest
-def run(root, changesets, quiet=False):
+def check_reader(root):
+    """A release contains no author-only records, even with empty placeholder values."""
+    data, errs = root / 'blawg' / 'data', []
+    def rows(name):
+        items = load_json(data / (name + '.json'), errs, [])
+        return items if isinstance(items, list) else []
+    groups, pieces, links = rows('groups'), rows('pieces'), rows('connections')
+    visible = {g.get('id') for g in groups if isinstance(g, dict) and not g.get('hidden')}
+    public = {p.get('id') for p in pieces if isinstance(p, dict) and p.get('state') == 'live'
+              and (p.get('group') is None or p.get('group') in visible)}
+    if len(visible) != len(groups): errs.append('groups.json contains hidden or duplicate groups')
+    if len(public) != len(pieces): errs.append('pieces.json contains nonpublic or duplicate pieces')
+    if any(not isinstance(c, dict) or c.get('state') != 'live' or not isinstance(c.get('ends'), list)
+           or not set(c['ends']) <= public for c in links):
+        errs.append('connections.json contains nonpublic connections')
+    page = load_json(data / 'investigations.json', errs, {})
+    allowed = {'id', 'title', 'state', 'section', 'order', 'planned', 'tags'}
+    for i, row in enumerate(page.get('entries', []), 1):
+        if row.get('question') and set(row) - allowed - {'question'}:
+            errs.append(f'investigations.json: title {i} has extra fields')
+        if row.get('previewOnly') and set(row) - allowed - {'previewOnly', 'excerpt'}:
+            errs.append(f'investigations.json: preview {i} has extra fields')
+    return errs
+
+
+def run(root, changesets, quiet=False, reader_only=False):
     titles, sources = held_titles(root)
     out = (lambda *a: None) if quiet else print
     if sources: out(f'held-title check: {len(titles)} held titles from {", ".join(sources)}')
     else: out('held-title check SKIPPED: no private source (set BLAWG_PRIVATE_DIR or add the content-private/ symlink); other checks still run')
     errs = check_repo(root, titles)
+    if reader_only and not errs:
+        errs += check_reader(root)
     warns = []
     for cs in changesets:
         w = []
@@ -687,6 +745,9 @@ def selftest():
         expect('body file without body:true', run(r, [], True), r'blawg/pieces/fake-seed\.md has no piece with body:true')
         r = fresh(); (r / 'blawg' / 'data' / 'site.json').write_text(json.dumps({'intro': 5}))
         expect('site.json bad shape', run(r, [], True), r'site\.json must be')
+        for bad in [None, {'dark': '#abcdef', 'paper': 'red'}, {'dark': '#abcdef', 'paper': '#000000', 'notes': 'private'}]:
+            r = fresh(); (r / 'blawg' / 'data' / 'site.json').write_text(json.dumps({'tagColors': bad}))
+            expect('invalid site color pair', run(r, [], True), r'reader colors')
         r = fresh(); g = r / 'blawg' / 'data' / 'groups.json'; d = json.loads(g.read_text()); d[0]['hidden'] = 'yes'; g.write_text(json.dumps(d))
         expect('hidden is not true', run(r, [], True), r'hidden must be true or absent')
         r = fresh(); (r / 'blawg' / 'img').mkdir(); (r / 'blawg' / 'img' / 'Fake Photo.JPG').write_bytes(b'\xff\xd8')
@@ -727,7 +788,7 @@ def selftest():
         gcs.write_text(json.dumps({'changeset': 1, 'ops': [
             {'op': 'update', 'kind': 'group', 'id': 'alpha', 'set': {'name': 'Fake renamed', 'hidden': True}},
             {'op': 'create', 'kind': 'group', 'id': 'fake-new', 'set': {'name': 'Fake new'}},
-            {'op': 'update', 'kind': 'site', 'set': {'intro': 'Fake intro.'}}]}))
+            {'op': 'update', 'kind': 'site', 'set': {'intro': 'Fake intro.', 'tagColors': {'dark':'#123456', 'paper':'#BBDDF8'}, 'formatColors':None}}]}))
         e7 = check_changeset(gcs, r, [])
         print(('ok   ' if not e7 else 'FAIL ') + 'changeset: group and site ops pass' + ('' if not e7 else f' ({e7})')); ok = ok and not e7
         gcs.write_text(json.dumps({'changeset': 1, 'ops': [{'op': 'update', 'kind': 'group', 'id': 'nope', 'set': {'colour': 'x'}}, {'op': 'update', 'kind': 'site', 'set': {'title': 'x'}}]}))
@@ -749,14 +810,15 @@ def selftest():
 
 
 def main(argv):
-    root, args = ROOT, []
+    root, args, reader_only = ROOT, [], False
     it = iter(argv)
     for a in it:
         if a == '--selftest': return 0 if selftest() else 1
-        if a == '--root': root = pathlib.Path(next(it)).resolve()
+        if a == '--reader-only': reader_only = True
+        elif a == '--root': root = pathlib.Path(next(it)).resolve()
         elif a in ('-h', '--help'): print(__doc__); return 0
         else: args.append(a)
-    return 1 if run(root, args) else 0
+    return 1 if run(root, args, reader_only=reader_only) else 0
 
 
 if __name__ == '__main__':

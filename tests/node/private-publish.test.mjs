@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import * as M from '../../blawg/editor/model.js';
 import { publicDoc, privateRemainder } from '../../blawg/editor/private-publish.js';
 
+import {deviceCopy,restoreDevice} from '../../blawg/editor/investigation-drafts.js';
+
 const link = id => ({ id, label: id, kind: 'related' });
 const entry = (id, extra) => ({
   id, title: id, body: 'An observation', order: 1, section: M.sections[0],
@@ -39,16 +41,21 @@ function restore(pub, doc, files = {}) {
   return applied.doc;
 }
 
-test('an unchanged repository round trips without rewriting existing drafts or seed references', () => {
+test('legacy drafts and seed references disappear from the public tree, round-tripping privately', () => {
   const base = original(), before = M.clone(base);
   const pub = publicDoc(base, base);
-  assert.deepEqual(M.serialize(pub), M.serialize(before));
-  assert.deepEqual(privateRemainder(pub, base), []);
+  assert.deepEqual(pub.pieces.map(p=>p.id),['example','other']);
+  assert.deepEqual(pub.connections.map(c=>c.id),['paired']);
+  assert.equal(pub.site.intro,'A mention');
+  assert.equal(M.serialize(pub).md.older,undefined);
+  const restored=restore(pub,base);
+  assert.deepEqual(M.diff(restored,base),[]);
+  assert.deepEqual(M.serialize(publicDoc(pub,restored)),M.serialize(pub));
   assert.deepEqual(base, before);
   check(pub);
 });
 
-test('a mixed publish keeps legacy draft contents intact and private edits replay in dependency order', () => {
+test('a mixed publish keeps legacy drafts private and edits replay in dependency order', () => {
   const base = original(), doc = M.clone(base);
   Object.assign(M.piece(doc, 'seed'), { title: 'private-seed', bodyText: 'private-text', tags: ['private-tag'] });
   M.piece(doc, 'older').bodyText = 'private-change';
@@ -68,7 +75,7 @@ test('a mixed publish keeps legacy draft contents intact and private edits repla
   const before = M.clone(doc), pub = publicDoc(base, doc);
   assert.deepEqual(doc, before);
   assert.deepEqual(base, original());
-  assert.deepEqual(pub.pieces.slice(2), base.pieces.slice(2));
+  assert.deepEqual(pub.pieces.slice(2), []);
   assert.deepEqual(pub.pieces[0], doc.pieces[0]);
   assert.deepEqual(M.docTextImages(pub), []);
   check(pub);
@@ -85,7 +92,10 @@ test('hiding a live piece can never replace its last published text with new pri
   Object.assign(doc.connections[1], { state: 'draft', label: 'private-label', quotes: { example: 'private-word' } });
   const pub = publicDoc(base, doc);
   assert.deepEqual(M.corePieces(pub).map(p => p.id), ['other']);
-  assert.deepEqual(pub.pieces[0], { ...base.pieces[0], state: 'draft' });
+  assert.equal(M.piece(pub,'example'), undefined);
+  assert.equal(M.serialize(pub).md.example, undefined);
+  assert.deepEqual(pub.connections,[]);
+  assert.deepEqual(pub.site.featured,[]);
   assert.deepEqual(pub.investigations.entries[0].links, []);
   check(pub);
   assert.deepEqual(M.diff(restore(pub, doc, { 'blawg/img/private-file.jpg': {} }), doc), []);
@@ -100,13 +110,13 @@ test('mixed links, site passages and public media reveal only available targets'
   Object.assign(doc.site, { intro: mixed, tvIntro: mixed, browseIntro: mixed, featured: ['other', 'private-target'] });
   Object.assign(doc.pieces[0], { desc: mixed, corePreview: mixed, bodyText: mixed });
   doc.investigations.intro = mixed;
-  doc.investigations.entries.push(entry('sample', { body: mixed, links: [link('private-target'), link('other')] }));
+  doc.investigations.entries.push(entry('sample', { body: mixed, excerpt: mixed, links: [link('private-target'), link('other')] }));
   const pub = publicDoc(base, doc);
   check(pub);
   assert.deepEqual(pub.site.featured, ['other']);
   assert.deepEqual(pub.art.library, doc.art.library);
   assert.deepEqual(M.investigation(pub, 'sample').links, [link('other')]);
-  for (const s of [pub.site.intro, pub.site.tvIntro, pub.site.browseIntro, pub.pieces[0].bodyText, pub.investigations.intro]) {
+  for (const s of [pub.site.intro, pub.site.tvIntro, pub.site.browseIntro, pub.pieces[0].bodyText, pub.investigations.intro, M.investigation(pub,'sample').excerpt]) {
     assert.match(s, /\[Other\]\(piece:other\)/);
   }
   assert.deepEqual(M.diff(restore(pub, doc), doc), []);
@@ -122,9 +132,39 @@ test('a link-only entry can be recovered privately after its target is hidden', 
   assert.deepEqual(restore(pub, doc).investigations.entries, [{ ...doc.investigations.entries[0], state: 'draft' }]);
 });
 
+test('standalone editor keeps hidden Core work and private images on the device',()=>{
+  const base=original(),doc=M.clone(base);
+  Object.assign(M.piece(doc,'seed'),{title:'private-seed',bodyText:'private-markdown',img:'blawg/img/private-cover.png'});
+  const published=publicDoc(base,doc);
+  const copy=deviceCopy(doc,{'blawg/img/private-cover.png':'bytes'},published);
+  assert.equal(copy.files['blawg/img/private-cover.png'],'bytes');
+  const fresh=M.clone(published);
+  fresh.site.tvIntro='Subsequent GitHub change';
+  restoreDevice(fresh,copy);
+  assert.deepEqual(M.piece(fresh,'seed'),M.piece(doc,'seed'));
+  assert.equal(fresh.site.tvIntro,'Subsequent GitHub change');
+  check(publicDoc(published,fresh));
+  const conflict=M.clone(published);
+  conflict.site.intro='GitHub revised this passage';
+  assert.throws(()=>restoreDevice(conflict,copy),/GitHub changed/);
+  assert.equal(conflict.site.intro,'GitHub revised this passage');
+});
+
 test('migrating a local snapshot keeps valid new entries in their authored state', () => {
   const base = original(), device = M.clone(base);
   device.investigations.entries.push(entry('new'), entry('question', { body: '', question: true }),
     entry('pointer', { body: '', links: [link('example')] }));
   assert.deepEqual(M.diff(restore(base, device), device), []);
 });
+
+test('rebase tolerates Windows line endings in Markdown while flagging a change to even one word', () => {
+  const local = original(), remote = original();
+  M.piece(local,'example').bodyText = 'Published text\r\n';
+  const change = [{op:'update', kind:'piece', id:'example', set:{body:'Local revision\r\n'}}];
+  const clean = M.rebase(local,remote,change);
+  assert.deepEqual(clean.conflicts,[]);
+  assert.equal(clean.ops[0].set.body,change[0].set.body);
+  M.piece(remote,'example').bodyText = 'Published revision\n';
+  assert.equal(M.rebase(local,remote,change).conflicts[0].field,'body');
+});
+

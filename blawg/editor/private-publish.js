@@ -1,6 +1,6 @@
-// The plain repository already contains seeds and drafts. Project changes onto
-// those records without sending subsequent private revisions to GitHub.
+// Publish only visible works. Retain draft records and unredacted text privately.
 import * as M from './model.js';
+import {editorBoard} from './investigation-model.js';
 
 const index = rows => new Map(rows.map(row => [row.id, row]));
 
@@ -9,44 +9,23 @@ export function publicDoc(base, doc) {
   const pieces = index(old.pieces), groups = index(old.groups), connections = index(old.connections);
   const visible = new Set(M.corePieces(doc).map(p => p.id));
 
-  // A link label can be a draft's title. Don't copy either the label or slug.
-  // Leave previously published links intact when editing unrelated prose.
+  // Strip the entire reference to a private target. Keep the ordinary words
+  // of an already published link, including on subsequent saves of this draft.
   function clean(row, before, fields) {
     for (const key of fields) {
-      if (!row[key] || row[key] === before?.[key]) continue;
+      if (!row[key]) continue;
       row[key] = row[key].replace(/\[([^\]]*)\]\(piece:([a-z0-9-]+)\)/g, (link, words, id) =>
-        visible.has(id) || before?.[key]?.includes(link) ? link : '…');
+        visible.has(id) ? link : before?.[key]?.includes(words) ? words : '.');
     }
     return row;
   }
-  out.groups = out.groups.map(g => {
-    const prior = groups.get(g.id);
-    if (g.hidden) return prior && { ...prior, hidden: true };
-    return clean(g, prior, ['intro']);
-  }).filter(Boolean);
-  out.pieces = out.pieces.map(p => {
-    const prior = pieces.get(p.id);
-    if (visible.has(p.id)) return clean(p, prior, ['bodyText', 'desc', 'corePreview']);
-    if (!prior) return null;
-    // Hiding a public piece is a state change only. Its previous Markdown is
-    // already in Git, and may differ completely from the new private version.
-    if (M.isPieceVisible(out, prior)) prior.state = 'draft';
-    return prior;
-  }).filter(Boolean);
-
-  const retained = index(out.pieces);
-  out.connections = out.connections.map(c => {
-    const prior = connections.get(c.id);
-    if (c.state === 'live' && c.ends.every(id => visible.has(id))) {
-      return clean(c, prior, ['text', 'label']);
-    }
-    if (!prior || !prior.ends.every(id => retained.has(id))) return null;
-    if (c.state === 'draft' || prior.ends.every(id => visible.has(id))) prior.state = 'draft';
-    return prior;
-  }).filter(Boolean);
+  out.groups = out.groups.filter(g => !g.hidden).map(g => clean(g, groups.get(g.id), ['intro']));
+  out.pieces = out.pieces.filter(p => visible.has(p.id))
+    .map(p => clean(p, pieces.get(p.id), ['bodyText', 'desc', 'corePreview']));
+  out.connections = out.connections.filter(c => c.state === 'live' && c.ends.every(id => visible.has(id)))
+    .map(c => clean(c, connections.get(c.id), ['text', 'label']));
   clean(out.site, old.site, ['intro', 'tvIntro', 'browseIntro']);
-  out.site.featured = out.site.featured.filter(id =>
-    visible.has(id) || (retained.has(id) && old.site.featured.includes(id)));
+  out.site.featured = out.site.featured.filter(id => visible.has(id));
 
   // Only gallery items, public defaults, and illustrations used by a visible
   // piece can introduce new assets. Keep existing unused art unchanged.
@@ -55,7 +34,6 @@ export function publicDoc(base, doc) {
   for (const id of Object.values(out.art.assign.type)) used.add(id);
   for (const [key, id] of Object.entries(out.art.assign.group)) {
     if (out.groups.some(g => g.id === key && !g.hidden)) used.add(id);
-    else if (old.art.assign.group[key]) out.art.assign.group[key] = old.art.assign.group[key];
     else delete out.art.assign.group[key];
   }
   out.art.library = out.art.library.map(a => used.has(a.id)
@@ -63,8 +41,8 @@ export function publicDoc(base, doc) {
 
   const previous = index(old.investigations.entries);
   clean(out.investigations, old.investigations, ['intro']);
-  for (const e of out.investigations.entries) clean(e, previous.get(e.id), ['body']);
-  out.investigations = M.publicInvestigations(out);
+  for (const e of out.investigations.entries) clean(e, previous.get(e.id), ['body', 'excerpt']);
+  out.investigations = editorBoard(M.publicInvestigations(out));
   return out;
 }
 
@@ -74,7 +52,7 @@ export function publicDoc(base, doc) {
 export function privateRemainder(published, doc) {
   const order = ['group', 'art', 'piece', 'assign', 'connection', 'investigation', 'investigations', 'site'];
   const changes = M.diff(published, doc).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
-  const defaults = { tags: [], question: false, caption: '', quotes: {} };
+  const defaults = { tags: [], question: false, previewOnly:false, textFormat:'entry', excerpt:'', caption: '', quotes: {} };
   return changes.map(({ kind, id, sign, fields }) => {
     if (kind === 'assign') {
       const [target, key] = id.split(':');
@@ -88,7 +66,7 @@ export function privateRemainder(published, doc) {
     // A live entry whose sole linked work became hidden is no longer
     // publishable. Keep it editable with all its original links as a draft.
     if (kind === 'investigation' && sign === '+' && set.state === 'live' &&
-        !set.question && !set.body?.trim() && !set.video && !set.demo &&
+        !set.question && !set.previewOnly && !set.body?.trim() && !set.video && !set.demo &&
         !set.links?.some(link => M.isPieceVisible(doc, M.piece(doc, link.id)))) set.state = 'draft';
     return { op: sign === '+' ? 'create' : 'update', kind, id, set };
   });

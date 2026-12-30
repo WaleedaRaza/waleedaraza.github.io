@@ -7,8 +7,8 @@ const gitSha = (buf) => crypto.createHash('sha1').update(Buffer.concat([Buffer.f
 const rnd = () => crypto.randomBytes(20).toString('hex');
 
 class MockRepo {
-  constructor({ owner = 'test-owner', repo = 'test-repo', token, fixtureDir }) {
-    Object.assign(this, { owner, repo, token });
+  constructor({ owner = 'test-owner', repo = 'test-repo', token, fixtureDir, login = 'WaleedaRaza' }) {
+    Object.assign(this, { owner, repo, token, login });
     this.blobs = new Map(); this.trees = new Map(); this.commits = new Map(); this.refs = new Map();
     this.log = [];
     const files = {};
@@ -63,6 +63,7 @@ class MockRepo {
     const method = req.method();
     const json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
     if (req.headers()['authorization'] !== `Bearer ${this.token}`) return json(401, { message: 'Bad credentials' });
+    if (method === 'GET' && url.pathname === '/user') return json(200, { login: this.login, id: 5 });
     const pre = `/repos/${this.owner}/${this.repo}`;
     if (!url.pathname.startsWith(pre)) return json(404, { message: 'Not Found' });
     const p = url.pathname.slice(pre.length);

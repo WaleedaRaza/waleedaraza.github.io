@@ -3,7 +3,7 @@ export const sections = Object.freeze([
   'Recommendations & Favorites', 'Answers & Guides', 'Case Studies', 'Ideas & Arguments',
   'Thought Experiments', 'Experiments & Discoveries', 'Critiques & Reactions',
 ]);
-export const investigationFields = ['title', 'section', 'body', 'order', 'state', 'planned', 'links', 'video', 'demo', 'question', 'tags'];
+export const investigationFields = ['title', 'section', 'body', 'order', 'state', 'planned', 'links', 'video', 'demo', 'question', 'previewOnly', 'tags', 'textFormat', 'excerpt'];
 export const investigation = (doc, id) => doc.investigations?.entries.find((e) => e.id === id);
 const validId = (s) => typeof s === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s);
 
@@ -72,13 +72,26 @@ export function corePieces(doc) {
 }
 
 const readable = (e) => !!(e.body.trim() || e.links.length || e.video || e.demo);
+// Only the private editing model needs empty manuscript / attachment fields.
+// Expand sparse reader records on input without changing the loaded JSON.
+function editableShape(e) {
+  return e?.question || e?.previewOnly ? {body:'', links:[], video:'', demo:'', ...e} : e;
+}
+export function editorBoard(board) {
+  validateBoard(board);
+  return {intro:board.intro,entries:board.entries.map(editableShape)};
+}
 function validateEntry(e) {
+  e=editableShape(e);
   keys(e, ['id', ...investigationFields], 'investigation');
   check(validId(e.id), 'Invalid investigation id');
   text(e.title, 'title', true);
   text(e.body, 'body');
+  if ('excerpt' in e) text(e.excerpt, 'preview');
+  if ('textFormat' in e) check(['entry','post','essay'].includes(e.textFormat), 'Choose an inline entry, blog post or essay');
   if ('tags' in e) check(JSON.stringify(e.tags) === JSON.stringify(normalizeTags(e.tags)), 'Tags must be normalized');
   if ('question' in e) check(typeof e.question === 'boolean', 'Question must be true or false');
+  if ('previewOnly' in e) check(typeof e.previewOnly === 'boolean', 'Preview only must be true or false');
   check(sections.includes(e.section), 'Choose an investigation section');
   check(Number.isFinite(e.order) && e.order > 0, 'Order must be a positive number');
   check(['live', 'draft'].includes(e.state), 'Investigation state must be draft or live');
@@ -95,8 +108,13 @@ function validateEntry(e) {
     check(['related', 'essay', 'post'].includes(link.kind), 'Invalid piece link kind');
     ids.add(link.id);
   }
-  check(!e.question || !readable(e), 'A title-only question cannot also have text, links or media');
-  check(e.state === 'draft' || e.question || readable(e), 'Add text, a link or media, or mark this as a title-only question');
+  check(!e.question || (!readable(e) && !e.excerpt && !e.body), 'A title-only question cannot also have text, links or media');
+  if(e.previewOnly) {
+    check(e.excerpt?.trim(), 'Write an entry preview or choose Title only.');
+    check(!('question' in e) && !('textFormat' in e) && e.body==='' && !readable(e),
+      'A preview-only entry cannot contain a full text, links or media');
+  }
+  check(e.state === 'draft' || e.question || e.previewOnly || readable(e), 'Add text, a link or media, or mark this as a title-only question');
 }
 export function validateBoard(board) {
   keys(board, ['intro', 'entries'], 'investigations');
@@ -123,15 +141,29 @@ export function publicInvestigations(doc) {
   const entries = [];
   for (const e of board.entries) {
     if (e.state !== 'live') continue;
-    const links = e.links.filter((l) => visible.has(l.id)).map(({ id, label, kind }) => ({ id, label, kind }));
-    const row = {
-      id: e.id, title: e.title, section: e.section, body: markdown(e.body), order: e.order, state: 'live',
-      planned: [...e.planned], links, video: e.video, demo: e.demo,
-    };
-    if (e.question) row.question = true;
+    // Build limited rows with a positive allowlist. Nothing from a private
+    // manuscript, including attachment slots, belongs in either projection.
+    const row = {id:e.id,title:e.title,section:e.section,order:e.order,state:'live',planned:[...e.planned]};
     if (e.tags?.length) row.tags = [...e.tags];
+    if (e.question) {
+      row.question = true;
+      entries.push(row);
+      continue;
+    }
+    if (e.excerpt?.trim()) row.excerpt=markdown(e.excerpt);
+    if (e.previewOnly) {
+      check(row.excerpt?.trim(),'A preview needs visible text or media.');
+      row.previewOnly = true;
+      entries.push(row);
+      continue;
+    }
+    row.body=markdown(e.body);
+    row.links=e.links.filter(l=>visible.has(l.id)).map(({id,label,kind})=>({id,label,kind}));
+    row.video=e.video;
+    row.demo=e.demo;
+    if (e.textFormat && e.textFormat !== 'entry' && row.body.trim()) row.textFormat=e.textFormat;
     // A previously published link-only entry can become empty when its only piece is hidden.
-    if (row.question || readable(row)) entries.push(row);
+    if (readable(row)) entries.push(row);
   }
   return { intro: markdown(board.intro), entries };
 }
@@ -159,7 +191,7 @@ export function changeInvestigation(doc, op) {
   keys(set, [...investigationFields, 'append'], 'investigation');
   const { append, ...patch } = set;
   const next = {
-    ...(old || { id, body: '', order: 1 + Math.max(0, ...board.entries.map((e) => e.order)),
+    ...(editableShape(old) || { id, body: '', order: 1 + Math.max(0, ...board.entries.map((e) => e.order)),
       state: 'draft', planned: [], links: [], video: '', demo: '' }),
     ...patch,
   };
@@ -172,12 +204,15 @@ export function changeInvestigation(doc, op) {
   // Writing an answer turns an existing question into an ordinary entry.
   if (old?.question && !('question' in patch) && readable(next)) delete next.question;
   if (next.question === false) delete next.question;
+  if (next.previewOnly === false) delete next.previewOnly;
+  if (typeof next.excerpt === 'string' && !next.excerpt.trim()) delete next.excerpt;
+  if (next.textFormat === 'entry') delete next.textFormat;
   if (next.tags?.length === 0) delete next.tags;
   validateEntry(next);
   if (set.links) for (const l of next.links) {
     check(doc.pieces.some((p) => p.id === l.id), 'Unknown piece "' + l.id + '"');
   }
-  if (next.state === 'live' && !next.question && !next.body.trim() && !next.video && !next.demo) {
+  if (next.state === 'live' && !next.question && !next.previewOnly && !next.body.trim() && !next.video && !next.demo) {
     const live = visibleIds(doc);
     check(next.links.some((l) => live.has(l.id)), 'A link-only investigation needs an available piece');
   }

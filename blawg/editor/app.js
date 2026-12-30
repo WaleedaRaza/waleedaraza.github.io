@@ -1,9 +1,11 @@
-// Blawg editor UI. Every Save applies the change and makes one commit to main. A change GitHub did not take stays in this browser, encrypted, under "unsaved".
+// Writing saves privately. Both publication paths project reader-visible content only.
+import { publicDoc } from './private-publish.js';
 import { openWriting, saveWriting, privateBackup, publication, assertCurrentWriting } from './hosted.js';
 import { clearPrivate } from './private-store.js';
 import * as C from './crypto.js';
 import * as M from './model.js';
 import { renderMarkdown } from './markdown.js';
+import { markdownTools } from './markdown-tools.js';
 import { GitHub, loadSnapshot, changedPaths, commitFiles } from './github.js';
 import { staticFiles, staticChanges } from './static.js';
 import { prepareImage, imageName } from './images.js';
@@ -23,7 +25,7 @@ async function readDevice() {
   return env ? C.decryptJSON(S.key, env.iv, env.ct) : null;
 }
 async function writeDevice(next) {
-  if (next && (next.rows.length || next.intro)) {
+  if (next && (next.ops?.length || next.rows?.length || next.intro)) {
     const env = await C.encryptJSON(S.key, next);
     localStorage.setItem(deviceKey, JSON.stringify(env));
   } else localStorage.removeItem(deviceKey);
@@ -121,16 +123,15 @@ async function firstRun() {
   const secret = { v: 2, token, owner: $('#si-owner').value.trim(), repo: $('#si-repo').value.trim() };
   msg.className = 'ok'; msg.textContent = 'Checking the token with GitHub…';
   const gh = new GitHub(secret);
-  try { await gh.repoInfo(); }
+  try { await gh.requireOwner(); }
   catch (e) {
-    if (e.status) { msg.className = 'err'; msg.textContent = `GitHub refused the token or repo: ${e.message}`; return; }
-    // unreachable: save anyway, it is checked again on the first save
+    msg.className = 'err'; msg.textContent = `GitHub refused the token or repo: ${e.message}`; return;
   }
   msg.textContent = 'Encrypting the token…';
   const { env, key } = await C.createVault(VAULT_NAME, pass, secret);
   localStorage.setItem(C.VAULT_KEY, JSON.stringify(env));
   S.vaultEnv = env; S.key = key; S.secret = secret;
-  await afterUnlock();
+  await afterUnlock(gh);
 }
 
 async function signIn() {
@@ -148,11 +149,12 @@ async function signIn() {
   await afterUnlock();
 }
 
-async function afterUnlock() {
-  S.gh = new GitHub(S.secret);
-  await readAi();
+async function afterUnlock(verified = null) {
+  S.gh = verified || new GitHub(S.secret);
   $('#main').innerHTML = '<p class="dim">Loading the blog files…</p>';
   try {
+    if (!verified) await S.gh.requireOwner();
+    await readAi();
     await load();
     if (await openWriting(S)) activateWriting();
     else if (['#writing','#inventory'].includes(location.hash)) S.view='inventory';
@@ -300,8 +302,8 @@ async function publishWriting() {
 // ---------- loading ----------
 function docFromSnap(snap) {
   const d = M.docFromFiles({ ...snap.json, bodies: snap.bodies });
-  restoreDevice(d, S.device);
   d._knownFiles = snap.files;
+  restoreDevice(d, S.device);
   return d;
 }
 
@@ -320,7 +322,15 @@ async function load() {
   }
   S.device = await readDevice();
   S.snap = snap;
-  S.base = docFromSnap(snap);
+  try { S.base = docFromSnap(snap); }
+  catch(e) {
+    if(!e.deviceConflict)throw e;
+    // The saved private copy is still encrypted in storage. Re-enter the
+    // normal pending comparison flow from the snapshot on which it was made.
+    S.base=S.device.base; S.ops=S.device.ops; S.files=S.device.files;
+    S.device=null; S.snap={...snap,shas:{}}; S.view='unsaved';
+    notice(e.message,true);
+  }
   await restorePending();
   invalidate();
 }
@@ -542,6 +552,7 @@ function pieceForm(doc) {
   S.flushTyping = flush;
   for (const id of ['#f-title', '#f-desc']) $(id).addEventListener('input', typed);
   if (body) {
+    markdownTools(body.closest('.bodybox'), body, $('#f-desc'));
     body.addEventListener('input', () => { $('#f-preview').innerHTML = renderMarkdown(body.value); previewImgs($('#f-preview')); typed(); });
     previewImgs($('#f-preview'));
     // the first picture put into the text becomes the preview picture, when there is none yet
@@ -919,6 +930,7 @@ function artForm(doc) {
   <div class="row"><button id="a-save-assignments">Save artwork and assignments</button><button id="a-delete">remove from library</button></div>`;
   showArtwork(a, $('#a-artwork'));
   const caption = $('#a-caption');
+  markdownTools(caption.closest('label'), caption);
   previewPassage(caption, $('#a-caption-preview'));
   $('#a-caption-image').onclick = () => insertImage(caption);
   $('#a-caption-link').onclick = async () => {
@@ -1092,7 +1104,7 @@ async function pushToMain(retry = 0) {
     if (changedPaths(S.snap.shas, remote.shas).length) {
       const newBase = docFromSnap(remote);
       const rb = M.rebase(S.base, newBase, S.ops, S.resolutions);
-      if (rb.dropped.length && S.ops.some(op => op.kind?.startsWith('investigation'))) {
+      if (rb.dropped.length) {
         throw new Error('A target changed remotely. Export changes and reconcile before saving. ' + rb.dropped.map(d => d.why).join(' '));
       }
       if (rb.conflicts.length) { S.conflicts = rb.conflicts; return { ok: false, conflicts: true }; }
@@ -1104,26 +1116,23 @@ async function pushToMain(retry = 0) {
     const entries = M.diff(S.base, doc);
     const nfiles = Object.keys(S.files).length;
     if (!entries.length && !nfiles) { S.ops = []; await persist(); return { ok: true, sha: null }; }
-    const { writes, deletes, checkFiles } = await buildCommit(doc, remote.shas);
+    const remoteBase=M.docFromFiles({...remote.json,bodies:remote.bodies});
+    const published=publicDoc(remoteBase,doc);
+    const publicChanges=M.diff(remoteBase,published);
+    const { writes, deletes, checkFiles } = await buildCommit(published, remote.shas);
     const blocked = M.privacyCheck(checkFiles);
     if (blocked.length) return { ok: false, blocked };
-    const invChanges = entries.filter(e => e.kind.startsWith('investigation'));
-    if (invChanges.length) {
-      const what = invChanges.map(e => {
-        const row = M.investigation(doc, e.id);
-        return h(e.label) + ' · ' + (e.kind === 'investigations' ? 'public introduction' : !row ? 'remove' : row.state === 'live' ? 'public' : 'device only');
-      }).join('<br>');
-      const decision = await modal('<h2>Review entries before saving</h2><p>' + what + '</p><p>All pending changes will be saved together. Independent pieces, including drafts, are readable on GitHub. Entry drafts stay on this device.</p>',
-        [{label:'cancel',value:'no',cls:'ghost'}, {label:'save changes',value:'yes'}]);
+    const localOnly = !publicChanges.length && !Object.keys(S.files).some(p => p in writes);
+    if(!localOnly) {
+      const decision = await modal('<h2>Review public changes</h2><p>Only the changes below will go to GitHub. Drafts stay encrypted on this device.</p><div class="diff">'+renderDiff(publicChanges,published)+'</div>',
+        [{label:'Cancel',value:'no',cls:'ghost'}, {label:'Publish changes',value:'yes'}]);
       if (decision !== 'yes') return { ok:false, error:'Save cancelled.' };
     }
-    const publicChanged = !M.eq(M.publicInvestigations(S.base), M.publicInvestigations(doc));
-    const localOnly = !publicChanged && invChanges.length === entries.length && !Object.keys(S.files).some(p => p in writes);
     const previous = S.device;
-    await writeDevice(deviceCopy(doc, { ...S.device?.files, ...S.files }));
+    await writeDevice(deviceCopy(doc, { ...S.device?.files, ...S.files },published));
     let sha;
     try {
-      if (!localOnly) sha = await commitFiles(S.gh, { branch: BRANCH, head: remote.head, baseTree: remote.tree, writes, deletes, message: commitMessage(entries, nfiles) });
+      if (!localOnly) sha = await commitFiles(S.gh, { branch: BRANCH, head: remote.head, baseTree: remote.tree, writes, deletes, message: commitMessage(publicChanges, Object.keys(writes).length) });
     } catch (e) {
       await writeDevice(previous); throw e;
     }
@@ -1163,7 +1172,7 @@ function viewUnsaved() {
   $('#main').innerHTML = `
   <h2>unsaved</h2>
   <p>${entries.length + nfiles ? `<b>${h(M.summarize(entries, nfiles))}</b>` : 'No unsaved changes.'}</p>
-  ${S.review?.hosted ? '<p class="dim">Private changes since your last publication. Publish reviews only changes to the public site.</p>' : S.review ? '<p class="dim">Saved locally. This compares your local review with the original site. Publishing is disabled.</p>' : local ? '<p class="dim">Local preview · Changes stay in this tab. Export a changeset from Import to keep them.</p>' : `<p class="dim">Saving makes one commit to <span class="acc2">${h(S.secret.owner)}/${h(S.secret.repo)}</span> branch <b class="acc" id="pub-target">${BRANCH}</b>. Only files under blawg/ are written.</p>`}
+  ${S.review?.hosted ? '<p class="dim">Private changes since your last publication. Publish reviews only changes to the public site.</p>' : S.review ? '<p class="dim">Saved locally. This compares your local review with the original site. Publishing is disabled.</p>' : local ? '<p class="dim">Local preview · Changes stay in this tab. Export a changeset from Import to keep them.</p>' : `<p class="dim">Publishing sends only reader-visible changes to <span class="acc2">${h(S.secret.owner)}/${h(S.secret.repo)}</span> branch <b class="acc" id="pub-target">${BRANCH}</b>. Only files under blawg/ are written.</p>`}
   ${S.dropped.length ? `<div class="errbox">${S.dropped.map((d) => h(d.why)).join('\n')} (these changes were dropped)</div>` : ''}
   <div class="diff" id="pub-diff">${renderDiff(entries, doc)}${Object.keys(S.files).map((p) => `<div class="e"><span class="sgn s-plus">+</span>file ${h(p)} <span class="dim">${Math.round(S.files[p].length * 0.75 / 1024)}KB</span></div>`).join('')}</div>
   ${S.conflicts.length ? `<div id="pub-conflicts"><h3>both sides changed these fields</h3><p class="dim">The files changed on GitHub since you loaded them. Everything else was re-applied on top. Pick a side for each:</p>${S.conflicts.map((c) => `
@@ -1222,6 +1231,7 @@ function viewSite() {
     <div class="row" style="margin-top:16px"><button class="primary" type="submit" id="s-save">save</button><span class="dim">${local?'local preview only':'saves straight to the site'}</span></div>
   </form>`;
   $('#s-map').ontoggle = e => { S.mapOpen=e.target.open; };
+  markdownTools($('.site-copy'), ...$$('.s-passage'));
   for (const [,id] of passages) previewPassage($('#' + id), $('#' + id + '-preview'));
   let lastBox = null;
   $('#site-form').addEventListener('focusin', (e) => { if (e.target.matches('.s-passage, .g-intro')) lastBox = e.target; });
@@ -1412,7 +1422,7 @@ function localOperator() {
     <div id="o-review"></div>
     <details><summary>Commands</summary>
     <p>Use the selected ID above. Put inventory updates first, followed by ordinary editor operations. Import accepts the same JSON.</p>
-    <p>Use addTags or addFormats for lists, append for new paragraphs, and linkPiece for an existing piece ID. Set preview to Hidden, Open question or Full entry for an investigation.</p>
+    <p>Use addTags or addFormats for lists, append for new paragraphs, and linkPiece for an existing piece ID. For Entries, set preview to Hidden, Open question (title only), Preview only or Full entry. Use excerpt for the preview text.</p>
     <p>Update <code>kind: site</code> with <code>tvIntro</code> or <code>browseIntro</code> in <code>set</code>. To edit one caption, update <code>kind: art</code> with its library ID and <code>caption</code> in <code>set</code>.</p>
     ${r.entryId?`<p>Reader ID · ${h(r.entryId)}</p><pre class="out">${h(JSON.stringify({changeset:1,ops:[{op:'promote',kind:'investigation',id:r.entryId,set:{kind:'essay',keep:2}}]},null,2))}</pre>`:''}
     </details>`;

@@ -147,7 +147,7 @@ test('a deliberate open question can be published and later answered in place', 
   })]);
   const row = M.publicInvestigations(first).entries[0];
   assert.equal(row.question, true);
-  assert.equal(row.body, '');
+  assert.deepEqual(Object.keys(row).sort(), ['id','order','planned','question','section','state','tags','title']);
   assert.deepEqual(row.tags, ['Long walks', 'Maps']);
   assert.deepEqual(row.planned, ['short', 'essay']);
   assert.deepEqual(M.privacyCheck(M.serialize(first).text), []);

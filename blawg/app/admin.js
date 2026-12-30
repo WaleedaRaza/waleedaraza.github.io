@@ -8,12 +8,12 @@
   'use strict';
   var KEY = 'blawg.admin', OWNER = 'WaleedaRaza', REPO = 'waleedaraza.github.io', BRANCH = 'main', API = 'https://api.github.com';
   var ss = { get: function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }, del: function (k) { try { sessionStorage.removeItem(k); } catch (e) {} } };
-  var T = ss.get(KEY);
+  var T = null, saved = ss.get(KEY);
   function api(path, raw, tok) { return fetch(API + '/repos/' + OWNER + '/' + REPO + path, { headers: { Authorization: 'Bearer ' + (tok || T), Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }, cache: 'no-store' }); }
   function plain(rel) { return fetch(rel, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(rel + ' ' + r.status); return r.text(); }); }
   function signOut() { ss.del(KEY); Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf(KEY + '.') === 0) ss.del(k); }); location.hash = ''; location.reload(); }
   /* signed in: the reader reads its files from GitHub at main, so a save shows at once (the public site catches up in about a minute) */
-  if (T) window.BlawgFetch = function (rel) { return api('/contents/blawg/' + rel + '?ref=' + BRANCH, true).then(function (r) {
+  function readMain(rel) { return api('/contents/blawg/' + rel + '?ref=' + BRANCH, true).then(function (r) {
     if (r.status === 401) { ss.del(KEY); throw new Error('token refused'); } if (r.status === 404) throw new Error(rel + ' 404'); if (!r.ok) return plain(rel); return r.text(); }, function () { return plain(rel); }); };
 
   var CSS = '.adm-pill{position:fixed;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:45;display:flex;align-items:center;gap:10px;padding:7px 8px 7px 12px;background:#0b0b12;border:1px solid var(--orange);font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--orange)}' +
@@ -43,7 +43,11 @@
     '.adm-un a.r{display:flex;gap:10px;align-items:baseline;padding:8px 4px;border-bottom:1px solid var(--line);color:var(--ink2);font:15px/1.3 var(--sans)}.adm-un a.r:hover{color:var(--orange)}.adm-un a.r small{margin-left:auto;font:10.5px var(--mono);color:var(--ink3);text-transform:uppercase;flex:none}';
   function css() { if (document.getElementById('adm-css')) return; var s = document.createElement('style'); s.id = 'adm-css'; s.textContent = CSS; document.head.appendChild(s); }
   function pill() { if (!T || document.querySelector('.adm-pill')) return; css(); var d = document.createElement('div'); d.className = 'adm-pill'; d.appendChild(document.createTextNode('Editing on')); var o = document.createElement('a'); o.href = 'edit.html#operator'; o.textContent = 'Operator'; o.title = 'Say what to change and review the result (opens the editor page)'; d.appendChild(o); var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Sign out'; b.onclick = signOut; d.appendChild(b); document.body.appendChild(d); }
-  if (T) { if (document.body) pill(); else document.addEventListener('DOMContentLoaded', pill); }
+  function requireOwner(token) {
+    return mods().then(function (modules) {
+      return new modules[0].GitHub({ token: token, owner: OWNER, repo: REPO }).requireOwner();
+    });
+  }
 
   function signIn(V, m, h) { css();
     var inp = h('input', { type: 'password', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'github_pat_… or ghp_…', 'aria-label': 'GitHub token' }), msg = h('p', { class: 'hint' }), go = h('button', { class: 'go', type: 'submit', text: 'Sign in' });
@@ -51,9 +55,7 @@
       h('label', null, ['GitHub token', inp]), go, msg,
       h('p', { class: 'hint', text: 'The same token the editor page uses (it needs write access to ' + OWNER + '/' + REPO + '). It stays in this tab only, is sent only to GitHub, and is forgotten when the tab closes or you sign out.' })]);
     f.onsubmit = function (e) { e.preventDefault(); var t = inp.value.trim(); if (!t) return; go.disabled = true; msg.textContent = 'Checking with GitHub…';
-      api('', false, t).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); }).then(function (x) {
-        if (!x.ok) throw new Error('GitHub refused that token (' + ((x.d && x.d.message) || 'no access') + ').');
-        if (x.d.permissions && !x.d.permissions.push) throw new Error('That token can read the repo but cannot write to it.');
+      requireOwner(t).then(function () {
         ss.set(KEY, t); location.hash = m.e ? 'e=' + encodeURIComponent(m.e) : ''; location.reload();
       }).catch(function (er) { go.disabled = false; msg.textContent = er && er.message && !/Failed to fetch|Load failed/.test(er.message) ? er.message : 'Could not reach GitHub. Check the connection and try again.'; }); };
     V.appendChild(f); setTimeout(function () { inp.focus(); }, 50); window.scrollTo(0, 0); document.title = 'Edit · Blawg'; }
@@ -193,5 +195,16 @@
     box.appendChild(h('a', { class: 'go2 adm', href: '#e=@new:' + gid, text: '+ New piece here' }));
     rest.forEach(function (p) { box.appendChild(h('a', { class: 'r', href: '#e=' + p.id }, [p.title, h('small', { text: p.body ? 'draft' : 'no text' })])); }); T2.appendChild(box); }
 
-  window.BlawgAdmin = { on: !!T, page: function (V, m, ctx) { if (!T) { signIn(V, m, ctx.h); return; } pill(); if (m.e) editor(V, m.e, ctx); else { location.hash = ''; } }, sectionExtras: sectionExtras, signOut: signOut };
+  window.BlawgAdmin = { on: false, page: function (V, m, ctx) { if (!T) { signIn(V, m, ctx.h); return; } pill(); if (m.e) editor(V, m.e, ctx); else { location.hash = ''; } }, sectionExtras: sectionExtras, signOut: signOut };
+  if (saved) {
+    // The reader waits for its data fetches before constructing admin controls.
+    var verified = requireOwner(saved).then(function () {
+      T = saved;
+      window.BlawgAdmin.on = true;
+      pill();
+    }, function () { ss.del(KEY); saved = null; });
+    window.BlawgFetch = function (rel) {
+      return verified.then(function () { return T ? readMain(rel) : plain(rel); });
+    };
+  }
 })();

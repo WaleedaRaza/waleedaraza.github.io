@@ -3,7 +3,7 @@
 // Pure functions, no DOM.
 
 import {
-  investigation, investigationFields, changeInvestigation, publicInvestigations, validateBoard,
+  investigation, investigationFields, changeInvestigation, publicInvestigations, validateBoard, editorBoard,
   workingDocument, promotion, normalizeTags,
 } from './investigation-model.js';
 export { sections, investigation, publicInvestigations, videoId, validDemo, normalizeTags, isPieceVisible, corePieces } from './investigation-model.js';
@@ -37,12 +37,35 @@ const PIECE_KEYS = new Set(['id', ...PIECE_FIELDS, 'locked', 'cipher']);
 const CONN_FIELDS = ['ends', 'text', 'label', 'state', 'quotes'];
 const ART_FIELDS = ['name', 'kind', 'src', 'caption'];
 const SITE_TEXT = { intro: 'intro', tvIntro: 'TV introduction', browseIntro: 'browsing introduction' };
+const SITE_COLORS = { tagColors: 'topic tag colors', formatColors: 'format label colors' };
+export const READER_COLORS = Object.freeze({
+  tagColors: Object.freeze({ dark: '#d38b5e', paper: '#934817' }),
+  formatColors: Object.freeze({ dark: '#63c6b2', paper: '#176d61' }),
+});
 // Defaults are visible in the editor without rewriting older data. An explicit empty string hides a passage.
 export const SITE_DEFAULTS = Object.freeze({
   tvIntro: 'These animations are drawn with text. Each frame is a grid of characters, recorded here so you can watch it on any screen.',
   browseIntro: 'Core Collections brings together my longer pieces.',
 });
 export const siteText = (site, field) => site?.[field] ?? SITE_DEFAULTS[field] ?? '';
+
+// Settings are optional so older files retain the reader's theme defaults.
+// A reset is an update operation, never a value written into site.json.
+function siteSettings(source, allowReset = false) {
+  const out = optionalText(source, Object.keys(SITE_TEXT));
+  for (const key of Object.keys(SITE_COLORS)) {
+    if (!source || !Object.hasOwn(source, key)) continue;
+    const pair = source[key];
+    if (allowReset && pair === null) { out[key] = null; continue; }
+    if (!pair || typeof pair !== 'object' || Array.isArray(pair) || Object.keys(pair).length !== 2 ||
+        !['dark', 'paper'].every(theme => Object.hasOwn(pair, theme) &&
+          typeof pair[theme] === 'string' && /^#[0-9a-f]{6}$/i.test(pair[theme]))) {
+      throw Error(key + ' requires dark and paper colors in #RRGGBB format.');
+    }
+    out[key] = { dark: pair.dark, paper: pair.paper };
+  }
+  return out;
+}
 
 function optionalText(source, fields) {
   const result = {};
@@ -121,8 +144,7 @@ export function docFromFiles({ groups, pieces, connections, art, site, sections,
   const intros = (sections && typeof sections.intros === 'object' && sections.intros) || {};
   const doc = emptyDoc();
   if (investigations != null) {
-    validateBoard(investigations);
-    doc.investigations = clone(investigations);
+    doc.investigations = editorBoard(clone(investigations));
   }
   doc.groups = (groups || []).map((g) => ({ id: g.id, name: g.name || g.id, order: g.order ?? 0, accent: g.accent || 'orange', art: g.art ?? null, hidden: !!g.hidden, intro: typeof intros[g.id] === 'string' ? intros[g.id] : '' }));
   const a = art || {};
@@ -144,7 +166,7 @@ export function docFromFiles({ groups, pieces, connections, art, site, sections,
     doc.pieces.push(q);
   }
   doc.connections = (connections || []).map((c) => ({ id: c.id, ends: [...c.ends], text: c.text || '', label: c.label || '', state: c.state === 'draft' ? 'draft' : 'live', quotes: { ...(c.quotes || {}) } }));
-  doc.site = { intro: '', ...optionalText(site, Object.keys(SITE_TEXT)), featured: (Array.isArray((featured || {}).pieces) ? featured.pieces : []).filter((id) => typeof id === 'string') };
+  doc.site = { intro: '', ...siteSettings(site), featured: (Array.isArray((featured || {}).pieces) ? featured.pieces : []).filter((id) => typeof id === 'string') };
   return doc;
 }
 
@@ -257,15 +279,18 @@ export function applyOp(doc, op, files = {}) {
   if (kind === 'site') {
     if (op.op !== 'update') return { errors: ['site only takes update'], cascaded };
     if (typeof op.set !== 'object' || op.set === null || Array.isArray(op.set)) return { errors: ['missing "set" object'], cascaded };
-    for (const k of Object.keys(set)) if (!Object.hasOwn(SITE_TEXT, k) && k !== 'featured') errors.push(`unknown site field "${k}"`);
-    const passages = {};
-    try { Object.assign(passages, optionalText(set, Object.keys(SITE_TEXT))); } catch (e) { errors.push(e.message); }
+    for (const k of Object.keys(set)) if (!Object.hasOwn(SITE_TEXT, k) && !Object.hasOwn(SITE_COLORS, k) && k !== 'featured') errors.push(`unknown site field "${k}"`);
+    let settings;
+    try { settings = siteSettings(set, true); } catch (e) { errors.push(e.message); }
     if ('featured' in set) {
       if (!Array.isArray(set.featured)) errors.push('featured must be a list of piece ids');
       else for (const id of set.featured) if (!piece(doc, id)) errors.push(`featured: unknown piece id "${id}"`);
     }
     if (errors.length) return { errors, cascaded };
-    Object.assign(doc.site, passages);
+    for (const [field, value] of Object.entries(settings)) {
+      if (value === null) delete doc.site[field];
+      else doc.site[field] = value;
+    }
     if ('featured' in set) doc.site.featured = [...new Set(set.featured)];
     return { errors, cascaded };
   }
@@ -436,6 +461,7 @@ export function docTextImages(doc, includeDrafts = false) {
     for (const p of textImages(board.intro)) out.add(p);
     for (const e of board.entries) if (includeDrafts || e.state === 'live') {
       for (const p of textImages(e.body)) out.add(p);
+      for (const p of textImages(e.excerpt)) out.add(p);
     }
   }
   const texts = [...Object.keys(SITE_TEXT).map((k) => siteText(doc.site, k)), ...doc.art.library.map((a) => a.caption),
@@ -502,6 +528,11 @@ export function mdToChangeset(text, doc) {
   if (meta.kind === 'investigation') {
     const { kind, id = slug(meta.title), ...set } = meta;
     if (set.question === 'true' || set.question === 'false') set.question = set.question === 'true';
+    if ('previewonly' in set) {
+      if (!['true','false'].includes(set.previewonly)) throw Error('previewOnly must be true or false');
+      set.previewOnly = set.previewonly === 'true';
+      delete set.previewonly;
+    }
     if (typeof set.planned === 'string') set.planned = set.planned.split(',').map((s) => s.trim());
     if ('order' in set) set.order = Number(set.order);
     set.body = body.replace(/^\r?\n/, '');
@@ -611,6 +642,10 @@ export function diff(a, b, cascaded = []) {
     const old = siteText(a.site, f), next = siteText(b.site, f);
     if (old !== next) out.push({ sign: '~', kind: 'site', id: f, label, fields: [{ f, old, new: next }] });
   }
+  for (const [f, label] of Object.entries(SITE_COLORS)) {
+    const old = a.site?.[f] ?? null, next = b.site?.[f] ?? null;
+    if (!eq(old, next)) out.push({ sign: '~', kind: 'site', id: f, label, fields: [{ f, old, new: next }] });
+  }
   const fa = (a.site || {}).featured || [], fb = (b.site || {}).featured || [];
   if (!eq(fa, fb)) out.push({ sign: '~', kind: 'site', id: 'featured', label: 'featured on the portfolio', fields: [{ f: 'featured', old: fa, new: fb }] });
   return out;
@@ -654,7 +689,7 @@ export function serialize(doc) {
       [PATHS.connections]: fmt(connections),
       [PATHS.art]: fmt(art),
       [PATHS.groups]: fmt(groups),
-      [PATHS.site]: fmt(optionalText(doc.site, Object.keys(SITE_TEXT))),
+      [PATHS.site]: fmt(siteSettings(doc.site)),
       [PATHS.investigations]: fmt(publicInvestigations(doc)),
       [PATHS.featured]: fmt({ pieces: (doc.site.featured || []).filter((id) => piece(doc, id)) }),
       [PATHS.sections]: fmt({ intros: Object.fromEntries([...doc.groups].sort((a, b) => a.order - b.order).filter((g) => (g.intro || '').trim()).map((g) => [g.id, g.intro])) }),
@@ -689,8 +724,8 @@ export function privacyCheck(files) {
   if (PATHS.site in files) {
     try {
       const site = JSON.parse(files[PATHS.site]);
-      if (!site || typeof site !== 'object' || Array.isArray(site) || Object.keys(site).some((k) => !Object.hasOwn(SITE_TEXT, k))) throw new Error('Unknown site field');
-      optionalText(site, Object.keys(SITE_TEXT));
+      if (!site || typeof site !== 'object' || Array.isArray(site) || Object.keys(site).some((k) => !Object.hasOwn(SITE_TEXT, k) && !Object.hasOwn(SITE_COLORS, k))) throw new Error('Unknown site field');
+      siteSettings(site);
     } catch (e) { errs.push('Invalid site.json: ' + e.message); }
   }
   if (PATHS.art in files) {
@@ -726,7 +761,11 @@ export function privacyCheck(files) {
       const groups = JSON.parse(files[PATHS.groups] || '[]');
       const projected = publicInvestigations({ groups, pieces: pub, investigations: board });
       if (projected.intro !== board.intro || projected.entries.length !== board.entries.length ||
-          projected.entries.some((e, i) => e.body !== board.entries[i].body || e.links.length !== board.entries[i].links.length)) {
+          projected.entries.some((e, i) => {
+            const row = board.entries[i];
+            return Object.keys(row).length !== Object.keys(e).length ||
+              Object.keys(e).some(k => !eq(e[k],row[k]));
+          })) {
         errs.push('Investigations contains drafts or unavailable links');
       }
     } catch (e) { errs.push('Invalid investigations.json: ' + e.message); }
@@ -801,7 +840,10 @@ export function rebase(oldBase, newBase, ops, resolutions = {}) {
     const set = {};
     for (const [f, mine] of Object.entries(op.set || {})) {
       const o = fieldOf(oe, f), t = fieldOf(te2, f);
-      if (!eq(o, t) && !eq(mine, t)) {
+      // A Git checkout can use CRLF while the published Markdown uses LF.
+      // Compare lines for body conflicts only. Keep every space and final line.
+      const compare = value => f === 'body' && typeof value === 'string' ? value.replace(/\r\n/g,'\n') : value;
+      if (!eq(compare(o), compare(t)) && !eq(compare(mine), compare(t))) {
         const r = resolutions[`${i}:${f}`];
         if (!r) { conflicts.push({ i, key: `${i}:${f}`, kind: op.kind, id: op.id || op.kind, field: f, base: o, theirs: t, mine }); set[f] = mine; }
         else if (r === 'mine') set[f] = mine;

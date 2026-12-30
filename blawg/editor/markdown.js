@@ -1,3 +1,4 @@
+import '../app/md.js';
 // Tiny Markdown renderer for the editor preview. Escapes all HTML first; supports
 // headings, paragraphs, **strong**, *em*, `code`, fenced code, links, images, > quotes, lists, ---, | tables |.
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -39,7 +40,7 @@ export function renderMarkdown(src) {
       out.push(`<div class="tblw"><table><thead>${row(head, 'th')}</thead><tbody>${rows.map((r) => row(r, 'td')).join('')}</tbody></table></div>`); continue;
     }
     const h = /^(#{1,6})\s+(.*)$/.exec(l);
-    if (h) { out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`); i++; continue; }
+    if (h) { out.push(globalThis.BlawgMD.heading(h[1].length, h[2], inline)); i++; continue; }
     if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { out.push('<hr>'); i++; continue; }
     if (/^>\s?/.test(l)) {
       const buf = [];
@@ -49,9 +50,9 @@ export function renderMarkdown(src) {
     const li = /^\s*([-*+]|\d+[.)])\s+/;
     if (li.test(l)) {
       const ordered = /^\s*\d/.test(l), buf = [];
-      while (i < lines.length && li.test(lines[i])) buf.push(lines[i++].replace(li, ''));
+      while (i < lines.length && li.test(lines[i]) && /^\s*\d/.test(lines[i]) === ordered) buf.push(lines[i++].replace(li, ''));
       const tag = ordered ? 'ol' : 'ul';
-      out.push(`<${tag}>${buf.map((b) => `<li>${inline(b)}</li>`).join('')}</${tag}>`); continue;
+      out.push(`<${tag}>${buf.map((b) => globalThis.BlawgMD.listItem(b, ordered, inline)).join('')}</${tag}>`); continue;
     }
     if (!l.trim()) { i++; continue; }
     const buf = [lines[i++]];

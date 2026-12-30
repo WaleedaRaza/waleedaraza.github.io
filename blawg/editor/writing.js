@@ -1,7 +1,7 @@
 // One searchable catalogue. The private decision and the published or draft
 // manuscript stay independent, with stable IDs. Only native ops reach serialization.
 import * as M from './model.js';
-import { INV,CORE,HIDDEN,OPEN,FULL,INSIDE,allRows,inventoryView,validatePlan,
+import { INV,CORE,HIDDEN,OPEN,PREVIEW,FULL,INSIDE,allRows,inventoryView,validatePlan,entryMode,
   reviseInventory,shown,siblings,positioningOps } from './inventory-model.js';
 
 export const LIVE='Keep live';
@@ -10,12 +10,66 @@ export const pieceKey=id=>'piece:'+id;
 export const entryKey=id=>'entry:'+id;
 export const pieceFormats=['Essay','Blog post','Collection','Case study','Note','Video essay','Demonstration',
   ...M.TYPES.filter(t=>!['Essay','Blog post','Collection','Case study','Note','Video essay','Demonstration'].includes(t))];
+// A writing type and its media assignments can coexist. Neither changes visibility.
+export const mediaFormats=['Video essay','Demo','Reel / Short'];
+export function writingType(row) {
+  if(row.textFormat==='essay'||row.textFormat==='post')return row.textFormat;
+  if(row.formats.includes('Essay'))return 'essay';
+  if(row.formats.includes('Blog post'))return 'post';
+  return row.destination===CORE&&!row.formats.includes('Note')?'post':'entry';
+}
+export function withWritingType(formats,type) {
+  const retained=formats.filter(f=>!['Essay','Blog post','Entry'].includes(f));
+  return ['Entry',...type==='essay'?['Essay']:type==='post'?['Blog post']:[],...retained];
+}
+export function writingFormats(row) {
+  const labels={entry:'Entry',essay:'Essay',post:'Post'};
+  if(row.destination===CORE && row.pieceId) {
+    if(row.formats.includes('Demonstration'))return ['Demo'];
+    if(row.formats.includes('Video essay'))return ['Video essay'];
+    return [labels[writingType(row)]];
+  }
+  const full=row.preview===FULL;
+  const assigned=new Set();
+  if(full && row.body)assigned.add(labels[row.textFormat]||'Entry');
+  if(row.formats.includes('Essay'))assigned.add('Essay');
+  if(row.formats.includes('Blog post'))assigned.add('Post');
+  for(const name of mediaFormats) {
+    const attached=full && (name==='Video essay'&&row.video || name==='Demo'&&row.demo);
+    if(attached||row.formats.includes(name))assigned.add(name);
+  }
+  return assigned.size?[...assigned]:['Entry'];
+}
 const plans={Essay:'essay','Blog post':'post',Demo:'demo','Video essay':'video','Reel / Short':'short'};
 export const blank=()=>({id:newItem,title:'',destination:INV,section:M.sections[0],preview:HIDDEN,body:'',video:'',demo:'',formats:['Entry'],tags:[],links:[],sourceIds:[]});
 export function asPiece(doc,p) {
   return {...blank(),id:pieceKey(p.id),pieceId:p.id,title:p.title,body:p.bodyText,desc:p.desc,corePreview:p.corePreview,img:p.img,
     destination:CORE,section:null,formats:[p.type||'Blog post'],tags:p.tags||[],order:p.coreOrder,
     preview:M.isPieceVisible(doc,p)?LIVE:HIDDEN,pieceState:p.state};
+}
+// Unlike source-owned entries, standalone rows have no inventory record
+// to hold the author's text while their public row is a title or preview.
+function manuscript(row) {
+  return {body:row.body||'',excerpt:row.excerpt||'',textFormat:row.textFormat||'entry',
+    links:M.clone(row.links||[]),video:row.video||'',demo:row.demo||''};
+}
+function privateText(plan,e) {
+  if(!(e.question || e.previewOnly) || !Object.hasOwn(plan.entryDrafts||{},e.id))return {};
+  const draft=manuscript(plan.entryDrafts[e.id]);
+  if(e.previewOnly)draft.excerpt=e.excerpt;
+  return draft;
+}
+function entryContent(draft,mode) {
+  const question=mode===OPEN, previewOnly=mode===PREVIEW;
+  if(previewOnly)requireThat(draft.excerpt.trim(),'Write an entry preview or choose Title only.');
+  return {question,previewOnly,...(question||previewOnly?manuscript({}):draft),excerpt:question?'':draft.excerpt};
+}
+function setDraft(plan,id,value) {
+  if(!value && !Object.hasOwn(plan.entryDrafts||{},id))return plan;
+  const entryDrafts={...plan.entryDrafts};
+  if(value)entryDrafts[id]=manuscript(value);
+  else delete entryDrafts[id];
+  return {...plan,entryDrafts};
 }
 export function writingRows(plan,doc) {
   const rows=inventoryView(plan,doc);
@@ -32,8 +86,8 @@ export function writingRows(plan,doc) {
   }
   const pieces=doc.pieces.map(p=>asPiece(doc,p));
   const extra=doc.investigations.entries.filter(e=>!mapped.has(e.id)).map(e=>({
-    ...blank(),...M.clone(e),id:entryKey(e.id),entryId:e.id,
-    preview:e.state==='live'?(e.question?OPEN:FULL):HIDDEN,
+    ...blank(),...M.clone(e),...privateText(plan,e),id:entryKey(e.id),entryId:e.id,
+    preview:entryMode(e),
     formats:['Entry',...Object.keys(plans).filter(k=>e.planned.includes(plans[k]))]
   }));
   return [...rows,...pieces,...extra];
@@ -92,7 +146,7 @@ export function coreSave(plan,doc,row,input) {
     }
   }
   const owner=row.entryId&&M.investigation(doc,row.entryId);
-  if(input.link && owner && !owner.question && !owner.links.some(l=>l.id===id)) {
+  if(input.link && owner && !owner.question && !owner.previewOnly && !owner.links.some(l=>l.id===id)) {
     const kind=type==='Essay'?'essay':type==='Blog post'?'post':'related';
     ops.push({kind:'investigation',op:'update',id:owner.id,set:{links:[...owner.links,{id,label:title,kind}]}});
   }
@@ -128,13 +182,14 @@ export function entrySave(plan,doc,row,set) {
   const reserved=new Set([...allRows(plan).map(r=>r.entryId),...doc.investigations.entries.map(e=>e.id)]);
   let id=existing?.id||base;
   if(!existing) for(let i=2;reserved.has(id);i++)id=base+'-'+i;
-  const question=set.preview===OPEN, live=set.preview!==HIDDEN;
+  const limited=set.preview===OPEN||set.preview===PREVIEW, live=set.preview!==HIDDEN;
   const rank=rankOps(doc,'investigation',id,live?set.order:null,set.section);
-  const fields={title,section:set.section,order:rank.position,state:live?'live':'draft',question,
+  const draft=manuscript({...row,...set});
+  const fields={title,section:set.section,order:rank.position,state:live?'live':'draft',
     tags:M.normalizeTags(set.tags),planned:set.formats.filter(f=>plans[f]).map(f=>plans[f]),
-    body:set.body,demo:set.demo,video:set.video,links:set.links};
+    ...entryContent(draft,set.preview)};
   const ops=[{op:existing?'update':'create',kind:'investigation',id,set:fields},...(live?rank.ops:[])];
-  return {plan,ops,entryId:id,id:entryKey(id)};
+  return {plan:setDraft(plan,id,limited?draft:null),ops,entryId:id,id:entryKey(id)};
 }
 
 export function batchSave(plan,doc,changes) {
@@ -151,7 +206,16 @@ export function batchSave(plan,doc,changes) {
       result.ops.push({op:'update',kind:'piece',id:key,set:patch});
     } else {
       requireThat(prefix==='entry'&&M.investigation(doc,key),'Unknown entry.');
-      if('preview' in patch){patch.state=patch.preview===HIDDEN?'draft':'live';if(patch.preview===OPEN)patch.question=true;delete patch.preview;}
+      const current=M.investigation(doc,key);
+      if('preview' in patch || Object.keys(manuscript({})).some(k=>k in patch)){
+        const mode=patch.preview??entryMode(current);
+        requireThat([HIDDEN,OPEN,PREVIEW,FULL].includes(mode),'Unknown entry visibility.');
+        const draft=manuscript({...current,...privateText(result.plan,current),...patch});
+        patch.state=mode===HIDDEN?'draft':'live';
+        Object.assign(patch,entryContent(draft,mode));
+        result.plan=setDraft(result.plan,key,(mode===OPEN||mode===PREVIEW)?draft:null);
+        delete patch.preview;
+      }
       result.ops.push({op:'update',kind:'investigation',id:key,set:patch});
     }
   }

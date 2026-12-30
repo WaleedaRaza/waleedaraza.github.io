@@ -2,13 +2,14 @@
 // produce a small, ordinary editor operation. Provenance never becomes a link.
 import * as M from './model.js';
 export const INV = 'Investigations', CORE = 'Core Collections', INSIDE = 'Inside another entry';
-export const FULL = 'Full entry', OPEN = 'Open question', HIDDEN = 'Hidden';
+export const FULL = 'Full entry', PREVIEW = 'Preview only', OPEN = 'Open question', HIDDEN = 'Hidden';
 export const destinations = [INV, CORE, 'Projects', INSIDE, 'Private'];
 export const formats = ['Entry','Blog post','Essay','Video essay','Demo','Reel / Short','Collection','Introduction','Project record','Part of entry','Reference'];
-export const modes = { [INV]: [HIDDEN, OPEN, FULL], [CORE]: [HIDDEN,'Keep live'], Projects:[HIDDEN,'Keep mention'], [INSIDE]:['Inside parent'], Private:[HIDDEN] };
+export const modes = { [INV]: [HIDDEN, OPEN, PREVIEW, FULL], [CORE]: [HIDDEN,'Keep live'], Projects:[HIDDEN,'Keep mention'], [INSIDE]:['Inside parent'], Private:[HIDDEN] };
 const treatments = { 'Blog post':'post', Essay:'essay', 'Video essay':'video', Demo:'demo', 'Reel / Short':'short' };
 export const allRows = plan => [...plan.decisions, ...plan.companions];
-export const shown = row => row.destination === INV && [FULL, OPEN].includes(row.preview);
+export const shown = row => row.destination === INV && [FULL, OPEN, PREVIEW].includes(row.preview);
+export const entryMode = e => e.state!=='live'?HIDDEN:e.question?OPEN:e.previewOnly?PREVIEW:FULL;
 function check(ok,msg) { if (!ok) throw Error(msg); }
 function index(items,key='id') {
   const map = new Map(items.map(item=>[item[key],item]));
@@ -34,6 +35,8 @@ export function validatePlan(plan) {
       check(M.ID_RE.test(r.entryId) && !entryIds.has(r.entryId), 'Duplicate or invalid reader ID');
       entryIds.add(r.entryId);
     }
+    if('excerpt' in r)check(typeof r.excerpt==='string','Invalid entry preview');
+    if(r.textFormat)check(['entry','post','essay'].includes(r.textFormat),'Invalid text format');
     check(Array.isArray(r.formats) && r.formats.every(f=>formats.includes(f)), 'Unknown format');
     check(Array.isArray(r.tags) && r.tags.every(x=>typeof x==='string'), 'Invalid topic tags');
   }
@@ -55,10 +58,11 @@ export function editable(row,doc) {
   const e = r.entryId && M.investigation(doc,r.entryId);
   if (!e && shown(r)) r.preview=HIDDEN;
   if (e && r.destination===INV && (!r.shelved || e.state==='live')) {
-    Object.assign(r,{title:e.title,section:e.section,order:e.order,tags:e.tags||[],preview:e.state==='live'?(e.question ? OPEN : FULL):HIDDEN});
+    Object.assign(r,{title:e.title,section:e.section,order:e.order,tags:e.tags||[],preview:entryMode(e)});
     r.formats = ['Entry',...Object.keys(treatments).filter(k=>e.planned.includes(treatments[k])),
       ...r.formats.filter(f=>f!=='Entry'&&!treatments[f])];
-    if (!e.question) Object.assign(r,{body:e.body,links:M.clone(e.links),video:e.video,demo:e.demo});
+    if (e.previewOnly) r.excerpt=e.excerpt;
+    else if (!e.question) Object.assign(r,{body:e.body,excerpt:e.excerpt||'',textFormat:e.textFormat || 'entry',links:M.clone(e.links),video:e.video,demo:e.demo});
   }
   if (r.destination===CORE && r.pieceId && r.preview==='Keep live') {
     const p = M.piece(doc,r.pieceId);
@@ -80,35 +84,43 @@ function opFor(r,doc,rows) {
     if (e && e.state==='live') return {op:'update',kind:'investigation',id:e.id,set:{state:'draft'}};
     return null;
   }
-  const question = r.preview===OPEN;
-  check(question || r.body?.trim(), 'Full entries need real text. Write a preview, or select Open question.');
+  const question = r.preview===OPEN, previewOnly=r.preview===PREVIEW;
+  check(!previewOnly || r.excerpt?.trim(), 'Write an entry preview or choose Title only.');
+  check(question || previewOnly || r.body?.trim() || r.video || r.demo || r.links?.length, 'Full entries need real text, a link or media. You can also select Title only.');
   const set = {
-    title:r.title, section:r.section, order:r.order, tags:r.tags, state:'live', question,
+    title:r.title, section:r.section, order:r.order, tags:r.tags, state:'live', question, previewOnly,
     planned:r.formats.filter(f=>treatments[f]).map(f=>treatments[f]),
-    ...(question ? blank() : {body:r.body, links:r.links, video:r.video, demo:r.demo})
+    excerpt:question?'':r.excerpt||'',
+    textFormat:question||previewOnly?'entry':r.textFormat||'entry',
+    ...(question || previewOnly ? blank() : {body:r.body, links:r.links, video:r.video, demo:r.demo})
   };
   if (!r.entryId) r.entryId=unused(doc,rows,r);
   return {op:e?'update':'create',kind:'investigation',id:r.entryId,set};
 }
-// Used once, against a known checkout. No stored operations or bodies are reset on restart.
-export function prepareInventory(data,doc) {
-  const plan=validatePlan(M.clone(data)), rows=orderedRows(plan);
-  const legacy=index(plan.legacyBoard), sources=index(plan.sources), ops=[], warnings=[];
-  const order = new Map(), core = new Map(plan.meta.coreIds.map((id,i)=>[id,i+1]));
-  // Fresh imports can meet questions first published from this same export.
-  // Reserve all explicit IDs (including hidden owners) before matching the
-  // generated slug or its numbered variants. A slug alone isn't ownership.
+// Match a previously hidden source when a later checkout adds its title.
+// Reserve existing owner IDs first. Never infer ownership from a slug alone.
+export function bindInventoryEntries(plan,doc) {
+  const rows=orderedRows(plan);
   const claimed=new Set(rows.map(r=>r.entryId||r.legacyId).filter(Boolean));
   for (const r of rows) {
     r.entryId=r.entryId||r.legacyId||null;
-    if (!r.entryId && shown(r)) {
-      const stem=M.slug(r.title);
+    if (!r.entryId && r.destination===INV) {
+      const stem=M.slug(r.title)||'question';
       const eligible=e=>!claimed.has(e.id) && e.title===r.title && e.section===r.section;
       const match=doc.investigations.entries.find(e=>e.id===stem && eligible(e)) ||
         doc.investigations.entries.find(e=>eligible(e) && e.id.startsWith(stem+'-') &&
           /^(?:[2-9]|[1-9]\d+)$/.test(e.id.slice(stem.length+1)));
       if (match) { r.entryId=match.id; claimed.add(match.id); }
     }
+  }
+}
+// Used once, against a known checkout. No stored operations or bodies are reset on restart.
+export function prepareInventory(data,doc) {
+  const plan=validatePlan(M.clone(data)), rows=orderedRows(plan);
+  const legacy=index(plan.legacyBoard), sources=index(plan.sources), ops=[], warnings=[];
+  const order = new Map(), core = new Map(plan.meta.coreIds.map((id,i)=>[id,i+1]));
+  bindInventoryEntries(plan,doc);
+  for (const r of rows) {
     const src=sources.get(r.id);
     const original=legacy.get(r.legacyId);
     const current=r.entryId && M.investigation(doc,r.entryId);
@@ -120,7 +132,16 @@ export function prepareInventory(data,doc) {
       const type=r.formats.find(f=>['Blog post','Essay','Collection'].includes(f));
       ops.push({op:'update',kind:'piece',id:r.pieceId,set:{tags:r.tags,coreOrder:core.get(r.pieceId),...(!p.type&&type?{type}:{})}});
     }
-    if (original?.markdown) r.body=original.markdown;
+    if (original?.markdown && r.body===undefined) r.body=original.markdown;
+    // A published title has no body to import. Keep its manuscript and links
+    // in the private plan and never use the export's earlier visibility.
+    if ((current?.question || current?.previewOnly) && r.destination===INV) {
+      r.preview=entryMode(current);
+      if(current.previewOnly)r.excerpt=current.excerpt;
+      r.order=current.order;
+      r.links??=(original?.linkLabels||[]).map(([id,label,kind])=>({id,label,kind:kind||'related'}));
+      continue;
+    }
     if (r.destination !== INV) continue;
     if (!shown(r)) {
       if (current?.state==='live') warnings.push('Kept newer live entry '+current.id);
@@ -137,7 +158,7 @@ export function prepareInventory(data,doc) {
     }
     if (current?.state==='draft') { warnings.push('Kept draft '+current.id); continue; }
     Object.assign(r,{...blank(),body:original?.markdown||'',links:(original?.linkLabels||[]).map(([id,label])=>({id,label,kind:'related'}))});
-    if (current) Object.assign(r,{body:current.body,links:current.links,video:current.video,demo:current.demo});
+    if (current) Object.assign(r,{body:current.body,excerpt:current.excerpt||'',textFormat:current.textFormat||'entry',links:current.links,video:current.video,demo:current.demo});
     if (r.preview===OPEN && (r.body.trim() || r.links.length || r.video || r.demo)) { r.preview=FULL; warnings.push('Kept text for '+r.title); }
     ops.push(opFor(r,doc,rows));
   }
@@ -162,7 +183,7 @@ export function positioningOps(doc,kind,id,position,section) {
 export function reviseInventory(plan,doc,updates) {
   const next=M.clone(plan), rows=allRows(next), byId=index(rows), ops=[];
   const touched=new Set();
-  const fields=['title','destination','section','formats','tags','preview','insideId','editorNote','body','video','demo','links','pieceId','order'];
+  const fields=['title','destination','section','formats','tags','preview','insideId','editorNote','body','video','demo','links','pieceId','order','textFormat','excerpt'];
   for (const {id,set} of updates) {
     const row=byId.get(id);
     check(row && !touched.has(id),'Unknown or repeated inventory ID '+id); touched.add(id);

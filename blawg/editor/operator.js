@@ -61,6 +61,8 @@ Op format for the change tool
 {"op":"update","kind":"group","id":"<groupId>","set":{"name":"...","order":2,"hidden":true}}   (create and delete work the same way; a section must be empty to delete)
 {"op":"assign","kind":"art","target":"piece|type|group|gallery","key":"<pieceId|type|groupId>","art":["<artId>"]}
 {"op":"update","kind":"site","set":{"tvIntro":"...","browseIntro":"..."}}
+{"op":"update","kind":"site","set":{"tagColors":{"dark":"#d38b5e","paper":"#934817"},"formatColors":{"dark":"#63c6b2","paper":"#176d61"}}}
+For topic tags or format labels, set only the requested pair of #RRGGBB colors. Keep the other theme's current value when changing one theme. Use null to restore the defaults for a pair.
 {"op":"update","kind":"art","id":"<artId>","set":{"caption":"..."}}
 Use change to fill an empty passage or caption, or edit_text for an existing one. Only send the fields he asks for. Use an empty string to clear the passage.
 New pieces are created hidden (state "draft") unless he says to show them. Ids are lowercase words joined by hyphens and never change once made.
@@ -72,9 +74,11 @@ Entries in the change tool
 {"op":"promote","kind":"investigation","id":"<id>","set":{"kind":"essay","keep":2}}
 {"op":"update","kind":"investigations","set":{"intro":"..."}}
 - Use bare entry ids in ops. For bulk changes send several ops together. Update only the requested fields. Use append for new paragraphs and edit_text for passages. Use body or intro to fill empty text. Delete and state work as for pieces. New investigations start as drafts. Never import editorial notes or inventories.
-- Set question to true only for a deliberately title-only investigation with no body, links or attached media. Adding an answer clears the flag. Never treat an empty draft as a public question without the author's instruction.
+- Set question to true only for a deliberately title-only investigation with no body, links or attached media. Adding an answer clears the flag. Never attach writing or media to a public title-only row without explicit approval to release it. For private edits under a public title, use Writing. Never treat an empty draft as a public question without the author's instruction.
+- excerpt is the optional Markdown shown when readers expand the title. Leave it empty to show the entry inline. Read always opens the full body.
+- textFormat sets the text available to read now (entry, post or essay). Use entry for an ordinary inline note. Video essays and demos require actual links.
 - planned lists future formats (post, essay, video for a video essay, short for a reel or short, demo). An entry can stand alone with an empty list. A plan creates no media. Set video to the actual YouTube URL or demo to the actual demonstration URL only when supplied. Use links for existing pieces, kind related for references and essay or post for actual treatments. Arrays replace earlier values, so read first and retain other links and plans. Never turn a related piece into a treatment by inference.
-- To make an independent essay or post, read the entry and check the piece list for existing seeds, drafts and published work first. Use promote with kind essay or post. Pass pieceId to reuse a matching empty seed and title for a requested new title. Promotion inherits tags from the entry and seed. Optionally pass coreOrder or tags. Omit keep to copy the full entry. Only set keep to split it explicitly, retaining that many leading paragraphs here and moving the rest into the linked draft. A draft is hidden from readers but ordinary piece files are public on GitHub when saved.
+- To make an independent essay or post, read the entry and check the piece list for existing seeds, drafts and published work first. Use promote with kind essay or post. Pass pieceId to reuse a matching empty seed and title for a requested new title. Promotion inherits tags from the entry and seed. Optionally pass coreOrder or tags. Omit keep to copy the full entry. Only set keep to split it explicitly, retaining that many leading paragraphs here and moving the rest into the linked draft. Drafts stay private. Publish only approved reader content, and only when the author requests it.
 
 When you are done
 Reply with one or two plain sentences saying what you changed, naming the pieces. If you changed nothing, say why or ask your question. He reads the diff himself, so do not recite it.`;
@@ -91,6 +95,7 @@ export function siteIndex(doc) {
   const lines = ['SECTIONS (id | name | intro length)'];
   for (const g of groups) lines.push(`${g.id} | ${one(g.name)}${g.hidden ? ' | hidden section' : ''} | intro ${(g.intro || '').length} chars`);
   for (const [target, [field, name]] of siteTargets) lines.push(`${target} | ${name} | ${M.siteText(doc.site, field).length} chars`);
+  lines.push('Reader colors | ' + JSON.stringify({ tagColors: doc.site.tagColors ?? M.READER_COLORS.tagColors, formatColors: doc.site.formatColors ?? M.READER_COLORS.formatColors }));
   lines.push('', 'PIECES in Core order then hidden pieces (id | title | optional group | type | state | body length | description | coreOrder | tags)');
   const ps = [...M.corePieces(doc), ...doc.pieces.filter((p) => !M.isPieceVisible(doc, p))];
   for (const p of ps) {
@@ -147,7 +152,7 @@ function textOf(doc, target) {
     const e = M.investigation(doc, target.slice(3));
     if (!e) return { error: `no investigation with id "${target.slice(3)}"` };
     const { id, title, section, order, state, planned, links, video, demo } = e;
-    const meta = JSON.stringify({ id, title, section, order, state, planned, links, video, demo, question: e.question, tags: e.tags });
+    const meta = JSON.stringify({ id, title, section, order, state, planned, links, video, demo, excerpt: e.excerpt, textFormat: e.textFormat || 'entry', question: e.question, tags: e.tags });
     return { text: e.body, meta, op: (v) => ({ op: 'update', kind: 'investigation', id, set: { body: v } }), name: `investigation "${title}"` };
   }
   if (typeof target === 'string' && target.startsWith('@g:')) {
@@ -166,7 +171,7 @@ function applyToSession(s, ops) {
   if (trial.errorCount) return { errors: trial.results.flatMap((r, i) => r.errors.map((e) => `op ${i + 1}: ${e}`)) };
   const missing = [];
   // Store the ordinary edits behind a promotion so a later replay never re-splits changed prose.
-  for (const op of trial.ops) for (const field of ['body', 'intro', 'append', 'tvIntro', 'browseIntro', 'caption']) {
+  for (const op of trial.ops) for (const field of ['body', 'intro', 'append', 'excerpt', 'tvIntro', 'browseIntro', 'caption']) {
     for (const p of M.textImages(op.set?.[field])) if (!s.files[p] && !(s.start._knownFiles || []).includes(p)) missing.push(p.slice(6));
   }
   if (missing.length) return { errors: [...new Set(missing)].map((m) => `picture "${m}" is not in the repo and was not attached to this command`) };
