@@ -2,14 +2,14 @@
 :root {
   --bg:#070809; --card:#111315; --ink:#f1f0eb; --ink2:#b8b9b8; --ink3:#a1a5a8;
   --line:#272b2d; --line2:#4d5254; --teal:#72dfc6; --orange:#ff834c;
-  --format-color:var(--dark-format,#63c6b2); --tag-color:var(--dark-tag,#d38b5e); --bar:52px; --controls:75px;
+  --format-color:var(--dark-format,#63c6b2); --tag-color:var(--dark-tag,#ff834c); --bar:52px; --controls:75px;
   --below-bar:calc(var(--bar) + var(--controls)); --gutter:clamp(28px,3.6vw,88px);
   --edge:clamp(22px,2.1vw,44px); --paper:var(--bg); --fs:1.25rem;
 }
 :root[data-reader-theme=paper] {
   --bg:#f8f5ee; --card:#fffdf7; --ink:#1a2120; --ink2:#444b49; --ink3:#575d58;
   --line:#dad6ca; --line2:#a6a195; --teal:#006557; --orange:#ab430e;
-  --format-color:var(--paper-format,#176d61); --tag-color:var(--paper-tag,#934817);
+  --format-color:var(--paper-format,#176d61); --tag-color:var(--paper-tag,#ab430e);
 }
 [data-reader-theme] body { background:var(--bg); color:var(--ink); isolation:isolate; }
 body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; background:url("../img/grain.png") repeat 0 0/160px; opacity:.04; }
@@ -30,6 +30,15 @@ body #bar { min-height:52px; padding:5px max(16px,env(safe-area-inset-right)) 5p
 .hero { display:grid; grid-template-columns:clamp(370px,min(32vw,56dvh),570px) minmax(0,1fr); column-gap:clamp(26px,3vw,54px); align-items:start; margin:0 0 17px; }
 .hleft,.htext,.home-panel,.directory-content,.hero > * { min-width:0; overflow-wrap:anywhere; }
 .htext:only-child { grid-column:1/-1; }
+.htext { scroll-margin-top:calc(var(--bar) + 12px); }
+#hi-copy.hi-reading {
+  max-height:min(52vh,32rem); max-height:min(52dvh,32rem);
+  overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--ink3) var(--line);
+  padding-inline-end:clamp(10px,1.2vw,20px); scroll-padding-block:10px;
+}
+#hi-copy.hi-reading .intro > :last-child { margin-bottom:0; }
+#hi-copy img:not(a img) { cursor:zoom-in; }
+.hi-reading + .hi-toggle { margin-top:6px; }
 .htext .body.intro { max-width:none; font:400 1.0625rem/1.4375rem var(--serif); margin:0; }
 .htext .intro h2 { font:600 1.625rem/1.9375rem var(--sans); letter-spacing:-.02em; margin:0 0 .5rem; }
 .htext .intro p { margin:0 0 .4rem; }

@@ -39,7 +39,7 @@ const ART_FIELDS = ['name', 'kind', 'src', 'caption'];
 const SITE_TEXT = { intro: 'intro', tvIntro: 'TV introduction', browseIntro: 'browsing introduction' };
 const SITE_COLORS = { tagColors: 'topic tag colors', formatColors: 'format label colors' };
 export const READER_COLORS = Object.freeze({
-  tagColors: Object.freeze({ dark: '#d38b5e', paper: '#934817' }),
+  tagColors: Object.freeze({ dark: '#ff834c', paper: '#ab430e' }),
   formatColors: Object.freeze({ dark: '#63c6b2', paper: '#176d61' }),
 });
 // Defaults are visible in the editor without rewriting older data. An explicit empty string hides a passage.

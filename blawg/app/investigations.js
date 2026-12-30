@@ -36,7 +36,6 @@
   }
   function direct(id) { return '#entries&entry=' + encodeURIComponent(id); }
   function leave() { if (current) current.dispose(); current = null; }
-  function pause() { if (current) current.pause(); }
   function snapshot() { if (current) return current.snapshot(); }
   function open(view, entry, ui) {
     var h = ui.h, root = h('div', { class: 'inv' });
@@ -54,7 +53,7 @@
     var h = ui.h, items = [], groups = [], idx = Object.create(null);
     var prev = ui.previous;
     var state = prev || { expanded: [] };
-    var observer, focusView;
+    var observer;
     var rows = page.entries.filter(function (r) { return r.state === 'live'; }).sort(function (a,b) { return a.order - b.order; });
     function piece(id) { var ref = ui.piece(id); return ref ? ref + '&from=entries' : null; }
     function md(text) {
@@ -125,93 +124,33 @@
     function plainClick(ev) {
       return !ev.defaultPrevented && !ev.button && !ev.altKey && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey;
     }
-    function widenEntry(item, fromLink) {
+    function readEntry(item, fromLink) {
       var choices = visible.filter(function (x) { return x.full; });
       var index = choices.indexOf(item);
-      if (index < 0 || focusView) return;
-      var pushed = fromLink ? !!(history.state || {}).entryReader : true;
-      var back = h('button', {type:'button', class:'inv-close', autofocus:'', text:'← Back', 'aria-label':'Back to Entries'});
-      var previous = h('button', {type:'button', class:'inv-prev', 'aria-label':'Previous entry'}, ['←', h('span',{text:' Previous'})]);
-      var next = h('button', {type:'button', class:'inv-next', 'aria-label':'Next entry'}, [h('span',{text:'Next '}),'→']);
-      var copy = h('span', {class:'inv-copy-slot'});
-      var expand = h('button',{type:'button',class:'inv-window','aria-label':'Full window','aria-pressed':'false',title:'Full window',text:'⛶'});
-      var crumb = h('div', {class:'inv-crumb'});
-      var title = h('h2', {id:'entry-focus-title', tabindex:'-1', 'aria-live':'polite'});
-      var content = h('article', {class:'inv-content'});
-      var dialog = h('dialog', {class:'inv-focus', 'aria-labelledby':title.id}, [
-        h('nav', {class:'inv-focus-bar', 'aria-label':'Entry reader'}, [back, previous, next, copy, expand]),
-        crumb, title, content
-      ]);
+      if (index < 0) return;
       if (!fromLink) {
         remember();
-        // A preview can already be at the same hash in the owner editor.
-        // Returning to a distinct directory URL lets native Back fire hashchange.
+        // The editor preview may already have this item's canonical hash.
         if (location.hash === direct(item.row.id)) history.replaceState(history.state,'','#entries');
         history.pushState(Object.assign({},history.state,{entryReader:true}),'',direct(item.row.id));
       }
-      function display(n) {
-        if (n < 0 || n >= choices.length) return;
-        index = n;
-        var selected = choices[n];
-        history.replaceState(history.state,'',direct(selected.row.id));
-        document.title = selected.row.title + ' · Entries';
-        crumb.textContent = selected.row.section + ' / ' + selected.label;
-        title.textContent = selected.row.title;
-        copy.replaceChildren(copyLink(selected,false));
-        previous.disabled = n === 0;
-        next.disabled = n === choices.length - 1;
-        previous.title = previous.disabled ? 'First entry' : choices[n-1].row.title;
-        next.title = next.disabled ? 'Last entry' : choices[n+1].row.title;
-        content.textContent = '';
-        body(selected,content);
-        dialog.scrollTop = 0;
-        if (dialog.open && (document.activeElement.disabled || !dialog.contains(document.activeElement))) {
-          title.focus({preventScroll:true});
+      ui.readPage({
+        kind:'entry', items:choices, index:index, backLabel:'Back to Entries',
+        pushed:!!(history.state||{}).entryReader, fallback:'#entries',
+        title:function (selected) { return selected.row.title; },
+        href:function (selected) { return direct(selected.row.id); },
+        draw:function (page,selected) {
+          var row = selected.row;
+          document.title = row.title + ' · Entries';
+          var content = h('div',{class:'inv-content'});
+          var article = h('article',{'aria-labelledby':'entry-focus-title'},[
+            h('div',{class:'inv-crumb',text:row.section+' / '+selected.label}),
+            h('h1',{id:'entry-focus-title','aria-live':'polite',text:row.title}),content
+          ]);
+          body(selected,content);
+          page.appendChild(article);
         }
-      }
-      function close() {
-        if (!dialog.open) return;
-        var picture = document.querySelector('#lbox .x');
-        if (picture) picture.click();
-        dialog.close(); dialog.remove(); focusView = null;
-      }
-      function dismiss() {
-        if (pushed) { history.back(); return; }
-        close();
-        entry = null;
-        document.title = 'Blawg';
-        history.replaceState(history.state,'','#entries');
-        if (item.read.isConnected) {
-          reveal(item); item.read.focus({preventScroll:true});
-          remember();
-        }
-      }
-      previous.onclick = function () { display(index - 1); };
-      next.onclick = function () { display(index + 1); };
-      expand.onclick = function () {
-        var full = dialog.classList.toggle('inv-max');
-        expand.setAttribute('aria-pressed',String(full));
-        expand.title = full ? 'Exit full window' : 'Full window';
-      };
-      back.onclick = dismiss;
-      dialog.oncancel = function (ev) {
-        ev.preventDefault(); dismiss();
-      };
-      dialog.onkeydown = function (ev) {
-        if (ev.ctrlKey || ev.altKey || ev.metaKey || ev.shiftKey || ev.target.closest('.tblw,pre')) return;
-        if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
-          ev.preventDefault(); display(index + (ev.key === 'ArrowLeft' ? -1 : 1));
-        }
-      };
-      dialog.onclick = function (ev) {
-        if (ev.target !== dialog) return;
-        var rect = dialog.getBoundingClientRect();
-        if (ev.clientX < rect.left || ev.clientX > rect.right || ev.clientY < rect.top || ev.clientY > rect.bottom) dismiss();
-      };
-      root.appendChild(dialog);
-      focusView = {dialog:dialog, close:close};
-      display(index);
-      dialog.showModal();
+      });
     }
 
     var panel = root.closest('.home-panel') || root;
@@ -265,11 +204,11 @@
       var title = h('span',{class:'inv-title',text:r.title});
       var toggle = excerpt ? h('button',{type:'button',class:'inv-toggle','aria-expanded':'false',
         'aria-controls':id + '-preview'},[h('span',{class:'inv-sign','aria-hidden':'true'}),title]) : null;
-      var head = toggle || (full ? h('a',{class:'inv-direct',href:direct(r.id),'aria-haspopup':'dialog'},[title]) : title);
+      var head = toggle || (full ? h('a',{class:'inv-direct',href:direct(r.id)},[title]) : title);
       var meta = window.BlawgFormats.meta(h,r,ui.tools.tag,'inv-meta');
       var content = excerpt ? h('div',{class:'inv-content',hidden:'',id:id+'-preview'}) : null;
       var line = h('div',{class:'inv-line'},[head,meta]);
-      var read = full ? h('a',{class:'inv-widen read-button',href:direct(r.id),'aria-label':'Read '+r.title,'aria-haspopup':'dialog',text:'Read'}) : null;
+      var read = full ? h('a',{class:'inv-widen read-button',href:direct(r.id),'aria-label':'Read '+r.title,text:'Read'}) : null;
       var node = h('div',{id:id,tabindex:'-1',class:'inv-unit'},[line,content]);
       var wrap = h('article',{class:r.question?'inv-question':'inv-row'+(r.previewOnly?' inv-preview-only':''),
         'data-format':format,'data-entry':r.id},[node,read]);
@@ -313,7 +252,7 @@
       if (control === item.toggle) disclosure(item,item.content.hidden,true);
       else if (item.full) {
         control.focus({preventScroll:true});
-        widenEntry(item,false);
+        readEntry(item,false);
       }
     });
     sections.forEach(function (s,i) {
@@ -443,7 +382,7 @@
       mark(item.group);
     }
     function remember() {
-      if (readied && !focusView && root.isConnected) ui.remember();
+      if (readied && root.isConnected) ui.remember();
     }
     // Store one landmark near the top without measuring every title when
     // scrolling. The same item can be found again after a viewport rotation.
@@ -459,7 +398,7 @@
       return item && {id:item.row.id, offset:rect(item.wrap).top - top, section:item.group.name};
     }
     function save() {
-      if (!readied || focusView) return state;
+      if (!readied) return state;
       state.entry = entry;
       state.expanded = items.filter(function (item) { return item.content && !item.content.hidden; }).map(function (item) { return item.row.id; });
       state.top = capped ? list.scrollTop : 0;
@@ -522,12 +461,12 @@
           reveal(target);
           (target.toggle || target.read || target.node).focus({preventScroll:true});
         }
-        if (open) widenEntry(target,true);
+        if (open) return readEntry(target,true);
       }
-      if (restoring && !focusView && missing.hidden) {
+      if (restoring && missing.hidden) {
         restoreFrame = requestAnimationFrame(function () {
           layout();
-          if (root.isConnected && !focusView) restore(old);
+          if (root.isConnected) restore(old);
         });
       }
       remember();
@@ -564,23 +503,20 @@
       observer = new ResizeObserver(layout);
       [panel,stream,nav,rail,list,ui.tools.shelf,document.getElementById('bar')].forEach(function (el) { if (el) observer.observe(el); });
     }
-    function pauseAll() {
-      if (focusView) focusView.close();
-    }
-    current = { snapshot:save, pause:pauseAll, jump:jump, land:land, matches:function (id) {return !!idx[id] && !idx[id].wrap.hidden;},
+    current = { snapshot:save, jump:jump, land:land, matches:function (id) {return !!idx[id] && !idx[id].wrap.hidden;},
       dispose:function () {
         clearTimeout(scroller); cancelAnimationFrame(frame); cancelAnimationFrame(restoreFrame);
         if (observer) observer.disconnect();
         window.removeEventListener('resize',layout);
         window.removeEventListener('scroll',schedule);
-        pauseAll();
+        readied = false;
       }
     };
     ui.tools.register(rows);
     ui.bind(apply);
   }
   window.BlawgInvestigations = {
-    sections:sections.slice(), open:open, leave:leave, pause:pause, snapshot:snapshot,
+    sections:sections.slice(), open:open, leave:leave, snapshot:snapshot,
     jump:function(name){return current && current.jump(name);},
     land:function(id,restoring){if (current) current.land(id,restoring);},
     matches:function(id){return current && current.matches(id);}

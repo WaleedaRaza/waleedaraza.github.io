@@ -7,7 +7,9 @@
 .writing-meta > * { display:inline-block; flex:none; max-width:100%; font:inherit; text-align:left; overflow-wrap:anywhere; }
 .writing-meta > [hidden], .filter-shelf [hidden], .blawg-chooser [hidden] { display:none !important; }
 .writing-meta .writing-format, .selected-format { color:var(--format-color); }
-.inv-tag, .tag-choice span, .selected-topic { color:var(--tag-color); }
+.inv-tag, .tag-choice span, .selected-topic {
+  color:var(--tag-color); font-size:.92em; font-weight:600;
+}
 .writing-meta .tags-more { color:var(--ink3); }
 .writing-meta button:hover, .inv-tag[aria-pressed=true], .selected-types button:hover,
 .blawg-chooser button:hover, .scope-row button:hover, .picker-choice:hover span:first-of-type {
