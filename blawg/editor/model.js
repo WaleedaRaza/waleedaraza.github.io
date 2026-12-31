@@ -703,6 +703,8 @@ export function pathAllowed(p) {
   return typeof p === 'string' && /^blawg\/[a-z0-9][a-z0-9/._-]*$/.test(p) && !p.includes('..') && !p.includes('//') && !p.endsWith('/');
 }
 export function plainName(p) {
+  // Full Entries use entry.<id>.html so an Entry and a Core piece can share an ID.
+  if (/^blawg\/read\/entry\.[a-z0-9]+(?:-[a-z0-9]+)*\.html$/.test(p)) return true;
   if (p.startsWith('blawg/pieces/')) return /^blawg\/pieces\/[a-z0-9]+(?:-[a-z0-9]+)*\.md$/.test(p);
   if (p.startsWith('blawg/img/')) return IMG_RE.test(p);
   if (p.startsWith('blawg/art/')) return ART_IMG_RE.test(p);
