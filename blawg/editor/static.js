@@ -1,6 +1,6 @@
 // The plain pages: the blog's words as ordinary HTML, readable with no script at all.
 //   blawg/index.html      the part between <!--plain:start--> and <!--plain:end--> (Hi, Core Collections and Entries)
-//   blawg/read/<id>.html  one page per shown piece and a shared investigations page
+//   blawg/read/<id>.html  one page per public piece or full Entry and a shared Entries index
 // Only what the reader shows goes in. Legacy hidden groups stay hidden. Every save rewrites these pages (editor and reader edit
 // mode); `node tools/blawg/build_static.mjs` does the same from the files on disk.
 import { corePieces, publicInvestigations, sections, videoId, validDemo, IMG_RE } from './model.js';
@@ -38,7 +38,7 @@ function investigationEntries(page, body, live, home) {
   for (const section of sections) {
     const entries = page.entries.filter((entry) => entry.section === section).sort((a, b) => a.order - b.order);
     if (!entries.length) continue;
-    let group = '<details class="plain-type" open style="order:' + groups.length + '"><summary><h2>' + esc(section) + '</h2></summary>\n';
+    let group = '<details class="plain-type"' + (home ? '' : ' open') + ' style="order:' + groups.length + '"><summary><h2>' + esc(section) + '</h2></summary>\n';
     for (const entry of entries) {
       const id = encodeURIComponent(entry.id);
       const anchor = 'investigations&amp;entry=' + id;
@@ -65,26 +65,24 @@ function investigationEntries(page, body, live, home) {
       if (home) {
         group += '<div class="plain-piece"><details id="' + target + '"><summary>' + title + '</summary>\n'
           + '<div class="plain-preview" role="region" tabindex="0" aria-label="' + esc(entry.title) + '">' + content + '</div></details>'
-          + readLink('read/investigations.html#' + id, entry.title) + '</div>\n';
+          + readLink('read/entry.' + id + '.html', entry.title) + '</div>\n';
       } else {
         // A fragment scrolls to a disclosure but does not necessarily expand it.
         group += '<details id="' + target + '" open><summary>' + title + '</summary>\n' + content
-          + '\n<p class="k"><a href="../#' + anchor + '">Back to Entries</a></p>\n</details>\n';
+          + '\n<p class="k">' + readLink('entry.' + id + '.html', entry.title) + ' · <a href="../#' + anchor + '">Back to Entries</a></p>\n</details>\n';
       }
     }
     groups.push(group + '</details>\n');
   }
   if (!home || groups.length < 2) return html + groups.join('');
-  // Opening a long entry must not shift another column. On narrow screens
-  // display:contents flattens the stacks and order restores the section order.
-  const column = parity => '<div>' + groups.filter((_, i) => i % 2 === parity).join('') + '</div>';
-  return html + '<div class="plain-columns">' + column(0) + column(1) + '</div>\n';
+  return html + '<div class="plain-columns">' + groups.join('') + '</div>\n';
 }
 
 // As in app/core.js, an explicit preview takes priority over the first two blocks.
 function plainPiece(p, text, render) {
   const href = 'read/' + esc(p.id) + '.html', title = esc(p.title);
-  const copy = (p.corePreview ?? p.desc ?? '').trim() || (!p.locked && p.body && text ? text.replace(/\r\n?/g, '\n').split(/\n[ \t]*\n/)
+  const blocks = (p.desc || '').trim().split(/\r?\n[ \t]*\r?\n/);
+  const copy = (p.corePreview ?? blocks.slice(0,blocks[0].length < 72 ? 2 : 1).join('\n\n')).trim() || (!p.locked && p.body && text ? text.replace(/\r\n?/g, '\n').split(/\n[ \t]*\n/)
     .filter(block => block.trim() && !/^#{1,4} [^\n]+$|^---+$/.test(block.trim())).slice(0, 2).join('\n\n') : '');
   const preview = render(copy, 'read/');
   const src = IMG_RE.test(p.img) ? p.img.slice('blawg/'.length) : '';
@@ -105,7 +103,7 @@ const HOME_STYLE = '<style>'
   + '#plain summary,#plain .plain-question{margin:0;padding:.38em 0;font:500 16px/1.35 var(--sans)}'
   + '#plain summary{cursor:pointer}#plain summary::marker,#plain details[open]>summary{color:var(--teal)}'
   + '#plain .plain-question{padding-left:1em;color:var(--ink2)}#plain details:target>summary,#plain summary span:target,#plain .plain-question:target{color:var(--orange)}'
-  + '@media(min-width:820px){#plain .plain-directory{display:grid;grid-template-columns:minmax(330px,36fr) minmax(0,64fr);gap:3vw;align-items:start}}'
+  + '@media(min-width:820px){#plain .plain-directory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3vw;align-items:start}}'
   + '#plain .plain-core>ol{list-style:none;padding:0;margin:.4em 0 0;max-height:clamp(28rem,70vh,56rem);overflow:auto;scrollbar-width:thin}#plain .plain-core>ol>li{border-top:1px solid var(--line2);margin:0}'
   + '#plain .plain-piece{position:relative;--row:40px}#plain .plain-piece summary,#plain .plain-title{padding:.6em 70px .6em 0;min-height:var(--row);font:500 15.5px/1.3 var(--sans)}'
   + '#plain .plain-title{display:block}#plain .plain-piece .k{margin:0 0 .5em;font-size:12px}'
@@ -118,8 +116,8 @@ const HOME_STYLE = '<style>'
   + '#plain .plain-core>h2,#plain #entries>h2,#plain .plain-entries>summary{font:600 22px/1.3 var(--sans);padding:.35em 0;margin:0}'
   + '#plain summary h2{display:inline;font-size:inherit}#plain .plain-core>h2{color:var(--orange)}'
   + '#plain .plain-type{margin:0 0 1em}#plain .plain-type>summary{font-size:18px;border-bottom:1px solid var(--line2);margin-bottom:.3em}'
-  + '#plain #entries{container-type:inline-size}#plain .plain-columns{display:flex;flex-direction:column}#plain .plain-columns>div{display:contents}'
-  + '@container(min-width:740px){#plain .plain-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4%}#plain .plain-columns>div{display:block}}'
+  + '#plain .plain-columns{display:flex;flex-direction:column}'
+  + '#plain details:not([open])+.plain-read{display:none}'
   + '#plain .k{font:13px/1.6 var(--mono);color:var(--ink2)}'
   + '#plain nav{display:flex;gap:1.25em;flex-wrap:wrap;margin:1.6em 0 1em;padding:1em 0;border-block:1px solid var(--line2);font:600 16px var(--sans);scroll-margin-top:70px}'
   + '#plain nav a{color:var(--ink2);text-decoration:none;scroll-margin-top:90px}#plain nav a:hover{color:var(--teal);text-decoration:underline}'
@@ -136,26 +134,75 @@ export function staticFiles(ser, render, indexHtml) {
   const readingBody = (text) => md(text, '').replace(/(<img[^>]* src=")(?!https?:|\/|\.\.\/)/g, '$1../');
   const out = {};
 
-  live.forEach((p, i) => {
-    const prev = live[i - 1], next = live[i + 1];
-    const body = p.locked ? '' : readingBody(ser.md[p.id]);
-    const description = readingBody(p.desc);
-    const summary = description.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
-    out[READ + p.id + '.html'] = '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + esc(p.title) + ' · Blawg</title>\n'
-      + (summary ? '<meta name="description" content="' + summary + '">\n' : '') + '<style>' + CSS + '</style>\n</head>\n<body>\n'
-      + '<p class="k"><a href="../">← Blawg</a> · <a href="../#collections">Core Collections</a></p>\n<h1>' + esc(p.title) + '</h1>\n' + (description ? '<div class="d">' + description + '</div>\n' : '')
-      + body + '\n<div class="pn">' + (next ? '<a href="' + next.id + '.html">Next: ' + esc(next.title) + ' →</a>' : '') + (prev ? '<a href="' + prev.id + '.html">← Previous: ' + esc(prev.title) + '</a>' : '')
-      + '<a href="../#collections">All pieces</a><a href="../#p=' + p.id + '">Open this in the full blog</a></div>\n</body>\n</html>\n';
-  });
-
   const source = ser.text['blawg/data/investigations.json'];
-  let investigations = null;
-  if (source != null) {
-    const page = publicInvestigations({ investigations: JSON.parse(source), groups, pieces });
-    if (LIVE.investigations) throw new Error('The investigations path is reserved.');
-    investigations = page;
-    out[READ + 'investigations.html'] = investigationsPage(page, readingBody, LIVE);
+  const investigations = source == null ? null : publicInvestigations({ investigations: JSON.parse(source), groups, pieces });
+  if (investigations && LIVE.investigations) throw new Error('The investigations path is reserved.');
+  const entries = investigations?.entries || [];
+  const sectionNames = sections.filter(section => entries.some(e => e.section === section));
+  const full = sectionNames.flatMap(name => entries.filter(e => e.section === name && !e.question && !e.previewOnly).sort((a,b) => a.order - b.order));
+  if (investigations) out[READ + 'investigations.html'] = investigationsPage(investigations, readingBody, LIVE);
+
+  // Every link points to a complete HTML document. The editor regenerates this
+  // same set on save and staticChanges removes pages withdrawn from publication.
+  const route = row => (row.section ? 'entry.' : '') + encodeURIComponent(row.id) + '.html';
+  const labels = { post:'Post', essay:'Essay', entry:'Entry', 'Blog post':'Post', Note:'Entry' };
+  const colors = [];
+  for (const theme of ['dark','paper']) for (const name of ['tag','format']) {
+    const value = site[name+'Colors']?.[theme];
+    if (/^#[0-9a-f]{6}$/i.test(value)) colors.push('--'+theme+'-'+name+':'+value);
   }
+  function article(row, index, list) {
+    const entry = list === full;
+    const prev = list[index-1], next = list[index+1];
+    const description = entry ? '' : readingBody(row.desc);
+    const summary = description.replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();
+    const body = entry ? readingBody(row.body) : row.locked ? '' : readingBody(ser.md[row.id]);
+    const type = entry ? row.textFormat || 'entry' : row.type || 'Post';
+    const label = Object.hasOwn(labels,type) ? labels[type] : type;
+    const tags = (row.tags || []).filter(t=>!/^(?:entry|post|blog post|essay|video essay|demo|reel \/ short)$/i.test(t));
+    const meta = '<span class="kind">'+esc(label)+'</span>' + tags.map(t =>
+      '<a href="../#topic='+encodeURIComponent(t)+'">#'+esc(t.replace(/^#+/,''))+'</a>').join('');
+    const links = [];
+    if (entry) {
+      for (const link of row.links) {
+        if (LIVE[link.id]) links.push('<a class="plink" href="'+route(LIVE[link.id])+'">'+esc(link.label||LIVE[link.id].title)+'</a>');
+      }
+      if (videoId(row.video)) links.push('<a class="xl" href="'+esc(row.video)+'">Watch on YouTube ↗</a>');
+      if (validDemo(row.demo)) links.push('<a class="xl" href="'+esc(row.demo)+'">Open demonstration ↗</a>');
+    }
+    const img = !entry && IMG_RE.test(row.img) ? '../' + row.img.slice('blawg/'.length) : '';
+    const art = !entry && row.art?.[0];
+    const figure = img || art ? '<figure class="cover"'+(art?' data-art="'+esc(art)+'"':'')+'>'
+      + (img ? '<img alt="" src="'+esc(img)+'">' : '') + '</figure>' : '';
+    const parent = entry ? '../#entries' : '../#collections';
+    const navigate = '<nav class="pn" aria-label="More writing">'
+      + (prev ? '<a rel="prev" href="'+route(prev)+'">← Previous: '+esc(prev.title)+'</a>' : '')
+      + (next ? '<a rel="next" href="'+route(next)+'">Next: '+esc(next.title)+' →</a>' : '')
+      + '</nav>';
+    const filename=READ+route(row);
+    if (Object.hasOwn(out,filename)) throw Error('Conflicting article URL');
+    out[filename] = '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">\n'
+      + '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+      + '<title>'+esc(row.title)+' · Blawg</title>\n'
+      + (summary ? '<meta name="description" content="'+summary+'">\n' : '')
+      + '<style>'+CSS+(colors.length?':root{'+colors.join(';')+'}':'')+'</style>\n'
+      + '<link rel="stylesheet" href="../app/investigations.css?v=contents-20261230">\n'
+      + '<link rel="stylesheet" href="../app/navigator.css?v=contents-20261230">\n'
+      + '<link rel="stylesheet" href="../app/reading.css?v=contents-20261230">\n'
+      + '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Outfit:wght@400;500;600;700&amp;display=swap" media="print" onload="this.media=\'all\'">\n'
+      + '</head>\n<body class="standalone" data-sections="'+esc(JSON.stringify(sectionNames))+'"'+(!entry?' data-piece="'+esc(row.id)+'"':'')+'>\n'
+      + '<header id="bar"><a class="name" href="../">BLAWG</a><a class="return" href="'+parent+'">← Back</a>'
+      + '<button class="copy-link" type="button" hidden>Copy link</button><a id="mapbtn" href="../#map'+(entry?'':'&amp;s='+encodeURIComponent(row.id))+'">Map</a></header>\n'
+      + '<script src="../app/navigator.js?v=contents-20261230"></script>\n'
+      + '<main><article>'+figure+'<h1>'+esc(row.title.trim())+'</h1><div class="article-meta">'+meta+'</div>\n'
+      + (description ? '<div class="d">'+description+'</div>\n' : '')
+      + '<div class="body">'+body+'</div>\n'
+      + (links.length ? '<div class="attachments">'+links.join('')+'</div>' : '')
+      + '</article>'+navigate+'<a class="all-writing" href="'+parent+'">'+(entry?'Entries':'Core Collections')+'</a></main>\n'
+      + '<script src="../app/reading.js?v=contents-20261230"></script>\n</body></html>\n';
+  }
+  live.forEach(article);
+  full.forEach(article);
 
   if (indexHtml != null) {
     const a = indexHtml.indexOf(START), b = indexHtml.indexOf(END);

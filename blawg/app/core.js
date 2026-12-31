@@ -1,55 +1,31 @@
-/* Only display an approved preview. A missing preference inherits the public
-   description. An explicitly blank excerpt makes the title a direct link. */
+/* Only render approved previews on demand. Read is a normal document link. */
 (function () {
   'use strict';
-  function opening(text) {
-    return String(text || '').replace(/\r\n?/g, '\n').split(/\n[ \t]*\n/)
-      .filter(function (block) { return block.trim() && !/^#{1,4} [^\n]+$|^---+$/.test(block.trim()); })
-      .slice(0, 2).join('\n\n');
-  }
-
   window.BlawgCore = function (o) {
     var h = o.h, restore = !!o.saved.coreOpen;
     var opened = o.saved.coreOpen || (o.saved.coreOpen = Object.create(null));
     return function row(p, selected, draft) {
       var name = 'preview-' + p.id, label = 'Read the full ' + (/^(Essay|Blog post|Case study)$/i.test(p.type) ? p.type.toLowerCase() : 'piece');
-      var excerpt = p.corePreview == null ? p.desc : p.corePreview;
+      // Keep custom previews intact. For older pieces, use the opening
+      // paragraph of the description and keep a short epigraph with it.
+      var excerpt = p.corePreview;
+      if (excerpt == null) {
+        var blocks = (p.desc || '').trim().split(/\r?\n[ \t]*\r?\n/);
+        excerpt = blocks.slice(0,blocks[0].length < 72 ? 2 : 1).join('\n\n');
+      }
       var cover = p.img && imagePath(draft ? '../' + p.img : p.img);
       var title = h('span', { class:'core-title', text:p.title });
-      var approved = !!String(excerpt || '').trim() || !!draft;
       var readable = !!p.body && !p.locked || !!draft;
-      var line = h('span', { class:'core-line', id:'core-line-' + p.id });
+      var approved = !!String(excerpt || '').trim();
+      if (!readable && !approved && !cover) {
+        title.id = 'core-title-' + p.id;
+        return h('article', {class:'core-row core-plain','data-id':p.id},[title]);
+      }
       var toggle = h('button', { class:'core-toggle', type:'button', id:'core-title-' + p.id, 'aria-controls':name, 'aria-label':p.title },
-        [h('span', { class:'core-sign', 'aria-hidden':'true' }),
-          cover ? h('img', { class:'core-thumb', src:cover, alt:'', loading:'lazy', decoding:'async' }) : null,
-          h('span', { class:'core-copy' }, [title, line])]);
-      var topics = window.BlawgFormats.meta(h,p,draft ? null : o.tag,'core-topics');
+        [h('span', { class:'core-sign', 'aria-hidden':'true' }),title]);
       var region = h('div', { id:name, class:'core-content' });
-      var link = h('a', { class:'collection-piece read-button', text:'Read', href:draft ? null : o.piece(p.id),
-        'aria-label':label + ', ' + p.title, 'aria-current':selected && !draft ? 'true' : null,
-        'aria-disabled':draft ? 'true' : null, title:label });
-      if (!approved) {
-        toggle = h(readable ? 'a' : 'span',{class:'core-direct',id:toggle.id,href:readable ? o.piece(p.id):null},[title]);
-      }
-      var item = h('article', { class:'core-row', 'data-id':p.id, 'aria-labelledby':toggle.id }, [toggle, topics, readable ? link:null, approved ? region:null]);
-      if (!approved) return item;
+      var item = h('article', { class:'core-row', 'data-id':p.id, 'aria-labelledby':toggle.id }, [toggle, region]);
       var area, pics = [];
-      function lead(markdown) {
-        var source = h('template');
-        source.innerHTML = o.render(opening(markdown), { piece:o.piece });
-        // An author's short opening paragraph or sentence can stand by itself.
-        // Never run it into the following paragraph or display raw Markdown.
-        var words = (source.content || source).textContent.trim().split(/\n/)[0].replace(/\s+/g, ' ');
-        var sentence = words.match(/^.{12,96}?[.!?](?=\s|$)/);
-        if (sentence) words = sentence[0];
-        else if (words.length > 96) {
-          var phrase = words.slice(0, 96).replace(/\s+\S*$/, '');
-          words = phrase.replace(/([,;:])[^,;:]{0,24}$/, '') + '\u2026';
-        }
-        line.textContent = words;
-        line.hidden = !words;
-      }
-      lead(excerpt || opening(draft && draft.text));
       function save() { if (!draft && item.isConnected && o.remember) o.remember(); }
       function imagePath(src) {
         var key = src.replace(/^(?:\.\.\/blawg\/|\.\/|blawg\/)/, '');
@@ -81,17 +57,21 @@
         });
       }
       function populate() {
-        area = h('div', {class:'body core-preview'});
-        region.appendChild(area);
-        paint(excerpt || opening(draft && draft.text));
+        region.appendChild(window.BlawgFormats.meta(h,p,draft ? null : o.tag,'core-topics'));
+        if (approved || cover) {
+          area = h('div', {class:'body core-preview'});
+          region.appendChild(area);
+          paint(excerpt || '');
+        }
+        if (readable) region.appendChild(h('a', { class:'collection-piece read-button', text:'Read',
+          href:draft ? null : o.piece(p.id), 'aria-label':label + ', ' + p.title,
+          'aria-disabled':draft ? 'true' : null }));
       }
       function show(open) {
         toggle.setAttribute('aria-expanded', String(open));
-        if (open || line.hidden || item.closest('.titles-only')) toggle.removeAttribute('aria-describedby');
-        else toggle.setAttribute('aria-describedby', line.id);
         item.classList.toggle('core-open', open);
         region.hidden = !open;
-        if (open && !area) populate();
+        if (open && !region.firstChild) populate();
       }
       toggle.onclick = function () {
         var open = region.hidden;
@@ -114,7 +94,9 @@
         save();
       };
       item.onkeydown = function (event) {
-        if (event.key === 'Escape' && !region.hidden) { toggle.click(); toggle.focus({ preventScroll:true }); }
+        if (event.key === 'Escape' && !region.hidden) {
+          event.preventDefault(); toggle.click(); toggle.focus({ preventScroll:true });
+        }
       };
       if (!draft && selected && !restore) { opened[p.id] = 0; o.saved.coreCurrent = p.id; }
       if (!draft && o.saved.coreCurrent === p.id) o.select(p.i);

@@ -88,10 +88,21 @@
     var tagButton = trigger('Tags','tag-toggle','tag-options');
     var clearButton = h('button',{class:'reset-filters',type:'button',text:'Clear filters'});
     var active = h('div',{class:'selected-types',role:'group','aria-label':'Active filters'});
-    var shelf = h('div',{class:'filter-shelf',id:'writing-filters',tabindex:'-1'},[
-      h('div',{class:'scope-row'},[scopes,formatButton,tagButton,clearButton]),active,status
+    var mobile=window.matchMedia('(max-width:900px)');
+    var filters=h('button',{type:'button',class:'filter-toggle','aria-expanded':'false','aria-controls':'filter-options',text:'Filter'});
+    var options=h('div',{class:'scope-row',id:'filter-options'},[scopes,formatButton,tagButton,clearButton]);
+    var jumps=h('nav',{class:'index-jumps','aria-label':'Jump to writing'},[
+      h('a',{href:'#collections',text:'Core Collections'}),h('a',{href:'#entries',text:'Entries'}),filters
     ]);
-    var entries=[], names=new Map(), scope=saved.scope || 'all';
+    var shelf = h('div',{class:'filter-shelf',id:'writing-filters',tabindex:'-1'},[
+      jumps,options,active,status
+    ]);
+    var entries=[], names=new Map(), scope=mobile.matches ? 'all' : saved.scope || 'all';
+    filters.onclick=function () {
+      var expanded=shelf.classList.toggle('filters-open');
+      filters.setAttribute('aria-expanded',String(expanded));
+      if (!expanded) dismiss(false);
+    };
     var chosen=(saved.topics || []).map(fold);
     var selected=(saved.formats || []).filter(function (key) { return Object.hasOwn(formats,key); });
     // Restore a formerly selected synthetic #Video essay as a format.
@@ -137,6 +148,7 @@
       tagButton.classList.toggle('selected',!!chosen.length);
       formatButton.classList.toggle('selected',!!selected.length);
       clearButton.hidden=!filtered();
+      filters.classList.toggle('selected',filtered());
       if (popup) {
         popup.list.querySelectorAll('input').forEach(function (el) {
           el.checked=popup.trigger === tagButton ? tag.pressed(el.value) : selected.indexOf(el.value) !== -1;
@@ -261,7 +273,7 @@
     });
     clearButton.onclick=function () {
       clear();
-      scopes.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+      (mobile.matches ? filters : scopes.querySelector('[aria-pressed=true]')).focus({preventScroll:true});
     };
     search.oninput=function () {
       clearTimeout(timer);
@@ -435,6 +447,7 @@
       if (current) { current.focus({preventScroll:true}); current.scrollIntoView({block:'nearest'}); }
     }
     function resize() {
+      if (mobile.matches && scope!=='all') setScope('all');
       search.placeholder=window.innerWidth<480 ? 'Search' : 'Search titles and text';
       fitActive(); position();
     }

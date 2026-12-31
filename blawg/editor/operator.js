@@ -61,7 +61,7 @@ Op format for the change tool
 {"op":"update","kind":"group","id":"<groupId>","set":{"name":"...","order":2,"hidden":true}}   (create and delete work the same way; a section must be empty to delete)
 {"op":"assign","kind":"art","target":"piece|type|group|gallery","key":"<pieceId|type|groupId>","art":["<artId>"]}
 {"op":"update","kind":"site","set":{"tvIntro":"...","browseIntro":"..."}}
-{"op":"update","kind":"site","set":{"tagColors":{"dark":"#ff834c","paper":"#ab430e"},"formatColors":{"dark":"#63c6b2","paper":"#176d61"}}}
+{"op":"update","kind":"site","set":{"tagColors":{"dark":"#ff6b35","paper":"#ab430e"},"formatColors":{"dark":"#00d4aa","paper":"#176d61"}}}
 For topic tags or format labels, set only the requested pair of #RRGGBB colors. Keep the other theme's current value when changing one theme. Use null to restore the defaults for a pair.
 {"op":"update","kind":"art","id":"<artId>","set":{"caption":"..."}}
 Use change to fill an empty passage or caption, or edit_text for an existing one. Only send the fields he asks for. Use an empty string to clear the passage.

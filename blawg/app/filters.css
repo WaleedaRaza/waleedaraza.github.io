@@ -34,7 +34,7 @@
   display:block; font:400 1rem/1.3 var(--sans); padding:6px 0; background:transparent; color:var(--ink);
   width:100%; min-width:0; border:0;
 }
-.home-filters input::placeholder, .find-tag::placeholder { color:var(--ink3); }
+.home-filters input::placeholder, .find-tag::placeholder { color:var(--ink2); }
 #bar.has-search .home { white-space:nowrap; }
 .filter-shelf { scroll-margin-top:var(--bar); border-block:1px solid var(--line); }
 .filter-shelf:focus { outline:none; }
@@ -43,7 +43,8 @@
   display:flex; flex-wrap:wrap; align-items:center; min-width:0; gap:0 clamp(18px,2vw,34px);
 }
 .scope-row { row-gap:0; }
-.scope-options { flex-basis:100%; }
+.scope-options { margin-right:auto; }
+.index-jumps { display:none; }
 .scope-row > button, .scope-choice, .more-filters {
   display:inline-flex; align-items:center; justify-content:center; gap:9px;
   min-height:44px; color:var(--ink2); font:500 1rem/1.35 var(--sans); padding:4px 0;
@@ -70,11 +71,26 @@
 .scope-row .reset-filters, .selected-types .more-filters {
   color:var(--teal); font:500 .8125rem/1.25 var(--sans);
 }
-.scope-row .reset-filters { margin-left:auto; }
+.scope-row .reset-filters { margin-left:0; }
 .selected-types { padding:0 0 5px; gap:0 1rem; font:500 .75rem/1.4 var(--mono); }
 .selected-types button {
   flex:none; max-width:100%; overflow:hidden; white-space:nowrap; padding:2px 0; min-height:30px;
   text-overflow:ellipsis;
+}
+@media(max-width:900px) {
+  .scope-options, .filter-shelf:not(.filters-open) .scope-row { display:none; }
+  .index-jumps { display:flex; align-items:center; gap:clamp(12px,4vw,28px); font:500 .9375rem/1.2 var(--sans); }
+  .index-jumps a,.filter-toggle { display:inline-flex; gap:5px; align-items:center; min-height:44px; }
+  .index-jumps a::after { content:"\2193"; color:var(--teal); }
+  .index-jumps .filter-toggle { margin-left:auto; color:var(--ink2); }
+  .filter-toggle::after { content:"\25BE"; color:var(--orange); }
+  .filter-toggle[aria-expanded=true]::after { transform:rotate(180deg); }
+  .filter-toggle.selected,.index-jumps a:hover { color:var(--teal); }
+  .scope-row .reset-filters { margin-left:auto; }
+  .index-jumps { flex-wrap:wrap; row-gap:0; }
+}
+@media(max-width:370px) {
+  .index-jumps { font-size:.8625rem; gap:0 10px; }
 }
 @media(max-width:760px) {
   .home-filters { flex:1; gap:8px; }

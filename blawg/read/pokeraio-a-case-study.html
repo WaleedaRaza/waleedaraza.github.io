@@ -1,19 +1,22 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PokerAIO  · Blawg</title>
 <meta name="description" content="I wanted somewhere my friends and I could play poker for free. I ended up building a multiplayer platform for playing and learning Texas Hold’em, a Rust engine capable of simulating millions of hands and a collection of bots I could train and pit against one another. I've included quite a bit of the engineering behind PokerAIO, from synchronizing a live multiplayer game across devices to training a heads-up poker strategy over 244 million iterations and evaluating its performance against earlier generations of my bots. I also discuss what the data collected over the course of thousands of hands affords in the way of personalized education, how my experiments with modeling player behavior influenced the development of Warb and how I now use four agents to run PokerAIO as a one-person company.">
 <style>html{background:#060609;color:#dcdce6;-webkit-text-size-adjust:100%}body{margin:0;padding:18px 16px 60px;font:19px/1.62 Georgia,"Times New Roman",serif;overflow-wrap:anywhere;padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}a{color:#ff6b35}h1,h2,h3{font-family:Helvetica,Arial,sans-serif;color:#f4f4f8;line-height:1.2}h1{font-size:clamp(25px,2.4vw,32px);margin:.5em 0 .3em}pre{overflow-x:auto}.k{font:12px/1.4 Menlo,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase;color:#8a8a9c}.k a{color:#8a8a9c}.d{color:#a8a8b8;font-style:italic}img{max-width:100%;height:auto;display:block;margin:1.1em auto}blockquote{margin:1em 0;padding-left:16px;border-left:2px solid #00d4aa;color:#b8b8c6}mark{background:#7a3a22;color:#fff;padding:0 .14em}.tblw{overflow-x:auto;margin:1.3em 0;border:1px solid #2c2c3d}table{border-collapse:collapse;width:100%;font-size:.9em;line-height:1.5}th{font:600 12px Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;text-align:left;padding:10px 12px;border-bottom:1px solid #ff6b35}td{padding:10px 12px;vertical-align:top;border-top:1px solid #2c2c3d}hr{border:0;border-top:1px solid #2c2c3d;margin:2em 0}.pn{margin-top:2.4em;padding-top:1em;border-top:1px solid #2c2c3d;font-size:17px}.pn a{display:block;margin:.4em 0}code{font-size:.85em}</style>
+<link rel="stylesheet" href="../app/investigations.css?v=contents-20261230">
+<link rel="stylesheet" href="../app/navigator.css?v=contents-20261230">
+<link rel="stylesheet" href="../app/reading.css?v=contents-20261230">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Outfit:wght@400;500;600;700&amp;display=swap" media="print" onload="this.media='all'">
 </head>
-<body>
-<p class="k"><a href="../">← Blawg</a> · <a href="../#collections">Core Collections</a></p>
-<h1>PokerAIO </h1>
+<body class="standalone" data-sections="[&quot;Recommendations &amp; Favorites&quot;,&quot;Answers &amp; Guides&quot;,&quot;Case Studies&quot;,&quot;Ideas &amp; Arguments&quot;,&quot;Thought Experiments&quot;,&quot;Experiments &amp; Discoveries&quot;,&quot;Critiques &amp; Reactions&quot;]" data-piece="pokeraio-a-case-study">
+<header id="bar"><a class="name" href="../">BLAWG</a><a class="return" href="../#collections">← Back</a><button class="copy-link" type="button" hidden>Copy link</button><a id="mapbtn" href="../#map&amp;s=pokeraio-a-case-study">Map</a></header>
+<script src="../app/navigator.js?v=contents-20261230"></script>
+<main><article><figure class="cover" data-art="LabObjects.pokerChip"><img alt="" src="../img/pokeraio.jpg"></figure><h1>PokerAIO</h1><div class="article-meta"><span class="kind">Post</span><a href="../#topic=Poker">#Poker</a><a href="../#topic=PokerAIO">#PokerAIO</a><a href="../#topic=Software">#Software</a></div>
 <div class="d"><p>I wanted somewhere my friends and I could play poker for free. I ended up building a multiplayer platform for playing and learning Texas Hold’em, a Rust engine capable of simulating millions of hands and a collection of bots I could train and pit against one another.</p>
 <p>I've included quite a bit of the engineering behind PokerAIO, from synchronizing a live multiplayer game across devices to training a heads-up poker strategy over 244 million iterations and evaluating its performance against earlier generations of my bots.</p>
 <p>I also discuss what the data collected over the course of thousands of hands affords in the way of personalized education, how my experiments with modeling player behavior influenced the development of Warb and how I now use four agents to run PokerAIO as a one-person company.</p></div>
-<p><a class="xl" target="_blank" rel="noopener" href="https://pokeraio.com/">Play PokerAIO</a></p>
+<div class="body"><p><a class="xl" target="_blank" rel="noopener" href="https://pokeraio.com/">Play PokerAIO</a></p>
 <p>PokerAIO is a free platform for playing and learning Texas Hold'em. You can host private tables with friends, play against bots of varying difficulty, work through interactive lessons, review your hands and develop a statistical understanding of how you play. No real money is wagered.</p>
 <p>The same engine that runs the multiplayer game can be used to simulate hands, test strategies and evaluate poker bots against one another.</p>
 <p>The web version is available now. The iOS version is coming soon.</p>
@@ -58,7 +61,7 @@
 <p>I'd also love to let you bring your own bot to the table. Much of what I'd need for that already exists in the simulation environment. You could play thousands of hands against Shark, study the ones you lost, make a few changes to your strategy and have the simulator deal you the same cards again.</p>
 <p><a class="xl" target="_blank" rel="noopener" href="https://pokeraio.com/">Play PokerAIO</a></p>
 <p>If you'd like to work on PokerAIO, there's a contribution form under Contact. If you're interested in acquiring it, you can reach me there too.</p>
-<p>If you'd like access to private builds or any of the underlying technology before release, contact me directly.</p>
-<div class="pn"><a href="current-and-future-project-experiments.html">Next: Current and Future Project Experiments →</a><a href="libxndr-a-case-study.html">← Previous: Libxndr</a><a href="../#collections">All pieces</a><a href="../#p=pokeraio-a-case-study">Open this in the full blog</a></div>
-</body>
-</html>
+<p>If you'd like access to private builds or any of the underlying technology before release, contact me directly.</p></div>
+</article><nav class="pn" aria-label="More writing"><a rel="prev" href="libxndr-a-case-study.html">← Previous: Libxndr</a><a rel="next" href="current-and-future-project-experiments.html">Next: Current and Future Project Experiments →</a></nav><a class="all-writing" href="../#collections">Core Collections</a></main>
+<script src="../app/reading.js?v=contents-20261230"></script>
+</body></html>

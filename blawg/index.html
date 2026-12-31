@@ -282,11 +282,11 @@ footer a:hover { color: var(--ink); }
 #boot { padding: 80px 18px; text-align: center; font: 12px var(--mono); color: var(--ink3); letter-spacing: .2em; text-transform: uppercase; }
 @media (prefers-reduced-motion: reduce) { #menu { transition: none !important; } }
 </style>
-<link rel="stylesheet" href="app/investigations.css?v=page-20261230">
-<link rel="stylesheet" href="app/filters.css?v=page-20261230">
-<link rel="stylesheet" href="app/core.css?v=page-20261230">
-<link rel="stylesheet" href="app/entry-columns.css?v=page-20261230">
-<link rel="stylesheet" href="app/navigator.css?v=page-20261230">
+<link rel="stylesheet" href="app/investigations.css?v=contents-20261230">
+<link rel="stylesheet" href="app/filters.css?v=contents-20261230">
+<link rel="stylesheet" href="app/core.css?v=contents-20261230">
+<link rel="stylesheet" href="app/entry-columns.css?v=contents-20261230">
+<link rel="stylesheet" href="app/navigator.css?v=contents-20261230">
 </head><body>
 <header id="bar">
   <button id="menubtn" aria-label="Menu" type="button" aria-expanded="false" aria-controls="menu"><b>☰</b><span class="tx">Menu</span></button>
@@ -295,7 +295,7 @@ footer a:hover { color: var(--ink); }
   <a class="home" href="../" aria-label="Back to portfolio">← portfolio</a>
   <button id="mapbtn" type="button"><b>⬡</b>Map</button>
 </header>
-<script src="app/navigator.js?v=page-20261230"></script>
+<script src="app/navigator.js?v=contents-20261230"></script>
 <nav id="menu" aria-label="All pieces">
   <div class="mh"><b>ALL PIECES</b><button type="button" id="mclose" aria-label="Close menu">✕</button></div>
   <input id="q" type="search" placeholder="find a piece" aria-label="Find a piece">
@@ -305,7 +305,7 @@ footer a:hover { color: var(--ink); }
 <!-- The blog's words as plain HTML, written on every save (blawg/editor/static.js). They show at once and with no script; the script below
      swaps in the full page (TV, sections, map). If any script cannot run, this is what stays. -->
 <main id="view"><!--plain:start--><div id="plain" class="wide"><div class="body">
-<style>#plain{max-width:none;padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}#plain .body{overflow-wrap:anywhere;font-size:18px}#plain [id]{scroll-margin-top:80px}#plain .plain-hi{max-height:min(34vh,16rem);overflow-y:auto;padding-right:.5em}#plain .plain-hi>:first-child{margin-top:0}#plain summary,#plain .plain-question{margin:0;padding:.38em 0;font:500 16px/1.35 var(--sans)}#plain summary{cursor:pointer}#plain summary::marker,#plain details[open]>summary{color:var(--teal)}#plain .plain-question{padding-left:1em;color:var(--ink2)}#plain details:target>summary,#plain summary span:target,#plain .plain-question:target{color:var(--orange)}@media(min-width:820px){#plain .plain-directory{display:grid;grid-template-columns:minmax(330px,36fr) minmax(0,64fr);gap:3vw;align-items:start}}#plain .plain-core>ol{list-style:none;padding:0;margin:.4em 0 0;max-height:clamp(28rem,70vh,56rem);overflow:auto;scrollbar-width:thin}#plain .plain-core>ol>li{border-top:1px solid var(--line2);margin:0}#plain .plain-piece{position:relative;--row:40px}#plain .plain-piece summary,#plain .plain-title{padding:.6em 70px .6em 0;min-height:var(--row);font:500 15.5px/1.3 var(--sans)}#plain .plain-title{display:block}#plain .plain-piece .k{margin:0 0 .5em;font-size:12px}#plain .plain-preview{font:15px/1.42 var(--serif);max-height:clamp(158px,32vh,325px);overflow:auto;scrollbar-width:thin;padding-right:.4em;margin-bottom:.65em}#plain .plain-preview p{margin:0 0 .55em}#plain .plain-preview :is(h2,h3,h4){margin:.4em 0;font:600 16px/1.3 var(--sans)}#plain .plain-preview .thumbnail{float:right;width:min(36%,220px);max-height:156px;object-fit:contain;margin:.2em 0 .5em .7em}#plain .plain-read{position:absolute;top:0;right:0;display:grid;place-items:center;width:60px;height:var(--row);text-decoration:none;font:500 12px/1.2 var(--sans);color:var(--ink2)}#plain .plain-read::before{content:"";position:absolute;inset:calc(50% - 12px) 0;border:1px solid var(--line2);border-color:color-mix(in srgb,var(--ink2) 28%,var(--line))}#plain details[open]+.plain-read,#plain .plain-read:is(:hover,:focus-visible){color:var(--ink)}#plain .plain-read:hover::before{border-color:var(--ink2)}#plain .plain-read:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}@media(pointer:coarse){#plain .plain-piece{--row:48px}}#plain .plain-core>h2,#plain #entries>h2,#plain .plain-entries>summary{font:600 22px/1.3 var(--sans);padding:.35em 0;margin:0}#plain summary h2{display:inline;font-size:inherit}#plain .plain-core>h2{color:var(--orange)}#plain .plain-type{margin:0 0 1em}#plain .plain-type>summary{font-size:18px;border-bottom:1px solid var(--line2);margin-bottom:.3em}#plain #entries{container-type:inline-size}#plain .plain-columns{display:flex;flex-direction:column}#plain .plain-columns>div{display:contents}@container(min-width:740px){#plain .plain-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4%}#plain .plain-columns>div{display:block}}#plain .k{font:13px/1.6 var(--mono);color:var(--ink2)}#plain nav{display:flex;gap:1.25em;flex-wrap:wrap;margin:1.6em 0 1em;padding:1em 0;border-block:1px solid var(--line2);font:600 16px var(--sans);scroll-margin-top:70px}#plain nav a{color:var(--ink2);text-decoration:none;scroll-margin-top:90px}#plain nav a:hover{color:var(--teal);text-decoration:underline}</style>
+<style>#plain{max-width:none;padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}#plain .body{overflow-wrap:anywhere;font-size:18px}#plain [id]{scroll-margin-top:80px}#plain .plain-hi{max-height:min(34vh,16rem);overflow-y:auto;padding-right:.5em}#plain .plain-hi>:first-child{margin-top:0}#plain summary,#plain .plain-question{margin:0;padding:.38em 0;font:500 16px/1.35 var(--sans)}#plain summary{cursor:pointer}#plain summary::marker,#plain details[open]>summary{color:var(--teal)}#plain .plain-question{padding-left:1em;color:var(--ink2)}#plain details:target>summary,#plain summary span:target,#plain .plain-question:target{color:var(--orange)}@media(min-width:820px){#plain .plain-directory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3vw;align-items:start}}#plain .plain-core>ol{list-style:none;padding:0;margin:.4em 0 0;max-height:clamp(28rem,70vh,56rem);overflow:auto;scrollbar-width:thin}#plain .plain-core>ol>li{border-top:1px solid var(--line2);margin:0}#plain .plain-piece{position:relative;--row:40px}#plain .plain-piece summary,#plain .plain-title{padding:.6em 70px .6em 0;min-height:var(--row);font:500 15.5px/1.3 var(--sans)}#plain .plain-title{display:block}#plain .plain-piece .k{margin:0 0 .5em;font-size:12px}#plain .plain-preview{font:15px/1.42 var(--serif);max-height:clamp(158px,32vh,325px);overflow:auto;scrollbar-width:thin;padding-right:.4em;margin-bottom:.65em}#plain .plain-preview p{margin:0 0 .55em}#plain .plain-preview :is(h2,h3,h4){margin:.4em 0;font:600 16px/1.3 var(--sans)}#plain .plain-preview .thumbnail{float:right;width:min(36%,220px);max-height:156px;object-fit:contain;margin:.2em 0 .5em .7em}#plain .plain-read{position:absolute;top:0;right:0;display:grid;place-items:center;width:60px;height:var(--row);text-decoration:none;font:500 12px/1.2 var(--sans);color:var(--ink2)}#plain .plain-read::before{content:"";position:absolute;inset:calc(50% - 12px) 0;border:1px solid var(--line2);border-color:color-mix(in srgb,var(--ink2) 28%,var(--line))}#plain details[open]+.plain-read,#plain .plain-read:is(:hover,:focus-visible){color:var(--ink)}#plain .plain-read:hover::before{border-color:var(--ink2)}#plain .plain-read:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}@media(pointer:coarse){#plain .plain-piece{--row:48px}}#plain .plain-core>h2,#plain #entries>h2,#plain .plain-entries>summary{font:600 22px/1.3 var(--sans);padding:.35em 0;margin:0}#plain summary h2{display:inline;font-size:inherit}#plain .plain-core>h2{color:var(--orange)}#plain .plain-type{margin:0 0 1em}#plain .plain-type>summary{font-size:18px;border-bottom:1px solid var(--line2);margin-bottom:.3em}#plain .plain-columns{display:flex;flex-direction:column}#plain details:not([open])+.plain-read{display:none}#plain .k{font:13px/1.6 var(--mono);color:var(--ink2)}#plain nav{display:flex;gap:1.25em;flex-wrap:wrap;margin:1.6em 0 1em;padding:1em 0;border-block:1px solid var(--line2);font:600 16px var(--sans);scroll-margin-top:70px}#plain nav a{color:var(--ink2);text-decoration:none;scroll-margin-top:90px}#plain nav a:hover{color:var(--teal);text-decoration:underline}</style>
 <div class="plain-hi" role="region" aria-label="Introduction" tabindex="0"><h2>Hi.</h2>
 <blockquote><p>The meeting of two personalities is like the contact of two chemical substances: if there is any reaction, both are transformed.</p>
 <p>— Carl Jung</p></blockquote>
@@ -332,16 +332,11 @@ footer a:hover { color: var(--ink); }
 <div class="plain-directory">
 <section id="collections" class="plain-core"><h2>Core Collections</h2>
 
-<ol><li class="plain-piece"><details><summary>Warb — A Case Study</summary><p class="k">Blog post · Warb · AI · Software</p><div class="plain-preview" role="region" tabindex="0" aria-label="Warb — A Case Study"><img class="thumbnail" loading="lazy" src="img/warb.jpg" alt=""><p>An app I built and use for everything, a personal knowledgebase, spatial workspace and intelligent agent runtime designed to accommodate years of accumulated notes, texts, emails, and any other kind of personal data, activity and creative work across disciplines.</p>
-<p>An account of its development, underlying architecture, context management, personalization, multi-agent organizations and integrations with external software. Includes experiments in autonomous software development, the commercial applications of personal data infrastructure and the potential for a marketplace of specialized intelligent working environments.</p></div></details><a class="plain-read" href="read/warb-a-case-study.html" aria-label="Read Warb — A Case Study">Read →</a></li>
+<ol><li class="plain-piece"><details><summary>Warb — A Case Study</summary><p class="k">Blog post · Warb · AI · Software</p><div class="plain-preview" role="region" tabindex="0" aria-label="Warb — A Case Study"><img class="thumbnail" loading="lazy" src="img/warb.jpg" alt=""><p>An app I built and use for everything, a personal knowledgebase, spatial workspace and intelligent agent runtime designed to accommodate years of accumulated notes, texts, emails, and any other kind of personal data, activity and creative work across disciplines.</p></div></details><a class="plain-read" href="read/warb-a-case-study.html" aria-label="Read Warb — A Case Study">Read →</a></li>
 <li class="plain-piece"><details><summary>Libxndr</summary><p class="k">Blog post · Libxndr · Reading · Software</p><div class="plain-preview" role="region" tabindex="0" aria-label="Libxndr"><img class="thumbnail" loading="lazy" src="img/libxndr.jpg" alt=""><p>&quot;Name ten books&quot;- Matan evans</p>
-<p>A shared digital library for sourcing, reading, annotating and discovering literature.</p>
-<p>The development of LIBXNDR from a PDF sourcing tool to a platform for experimenting with recommendation systems, semantic search, local language models and the identification of relationships between ideas across hundreds of books.</p></div></details><a class="plain-read" href="read/libxndr-a-case-study.html" aria-label="Read Libxndr">Read →</a></li>
-<li class="plain-piece"><details><summary>PokerAIO </summary><p class="k">Blog post · Poker · PokerAIO · Software</p><div class="plain-preview" role="region" tabindex="0" aria-label="PokerAIO "><img class="thumbnail" loading="lazy" src="img/pokeraio.jpg" alt=""><p>I wanted somewhere my friends and I could play poker for free. I ended up building a multiplayer platform for playing and learning Texas Hold’em, a Rust engine capable of simulating millions of hands and a collection of bots I could train and pit against one another.</p>
-<p>I've included quite a bit of the engineering behind PokerAIO, from synchronizing a live multiplayer game across devices to training a heads-up poker strategy over 244 million iterations and evaluating its performance against earlier generations of my bots.</p>
-<p>I also discuss what the data collected over the course of thousands of hands affords in the way of personalized education, how my experiments with modeling player behavior influenced the development of Warb and how I now use four agents to run PokerAIO as a one-person company.</p></div></details><a class="plain-read" href="read/pokeraio-a-case-study.html" aria-label="Read PokerAIO ">Read →</a></li>
-<li class="plain-piece"><details><summary>Current and Future Project Experiments</summary><p class="k">Collection · Projects · Workshop</p><div class="plain-preview" role="region" tabindex="0" aria-label="Current and Future Project Experiments"><p>A living catalogue of completed projects, ongoing experiments and things I’d like to make across software engineering, artificial intelligence, computing, music, game development, visual art, fashion and film.</p>
-<p>Includes technical approaches, research questions, commercial possibilities and opportunities for collaboration.</p></div></details><a class="plain-read" href="read/current-and-future-project-experiments.html" aria-label="Read Current and Future Project Experiments">Read →</a></li>
+<p>A shared digital library for sourcing, reading, annotating and discovering literature.</p></div></details><a class="plain-read" href="read/libxndr-a-case-study.html" aria-label="Read Libxndr">Read →</a></li>
+<li class="plain-piece"><details><summary>PokerAIO </summary><p class="k">Blog post · Poker · PokerAIO · Software</p><div class="plain-preview" role="region" tabindex="0" aria-label="PokerAIO "><img class="thumbnail" loading="lazy" src="img/pokeraio.jpg" alt=""><p>I wanted somewhere my friends and I could play poker for free. I ended up building a multiplayer platform for playing and learning Texas Hold’em, a Rust engine capable of simulating millions of hands and a collection of bots I could train and pit against one another.</p></div></details><a class="plain-read" href="read/pokeraio-a-case-study.html" aria-label="Read PokerAIO ">Read →</a></li>
+<li class="plain-piece"><details><summary>Current and Future Project Experiments</summary><p class="k">Collection · Projects · Workshop</p><div class="plain-preview" role="region" tabindex="0" aria-label="Current and Future Project Experiments"><p>A living catalogue of completed projects, ongoing experiments and things I’d like to make across software engineering, artificial intelligence, computing, music, game development, visual art, fashion and film.</p></div></details><a class="plain-read" href="read/current-and-future-project-experiments.html" aria-label="Read Current and Future Project Experiments">Read →</a></li>
 <li class="plain-piece"><details><summary>First principles thinking(s) </summary><p class="k">Essay · Philosophy · Markets · Startups</p><div class="plain-preview" role="region" tabindex="0" aria-label="First principles thinking(s) "><p>The application of first principles thinking to understanding human behavior, relationships, markets, creative pursuits and personal convictions. The relationship between critical thought, investigating the genealogy of things and developing the capacity to accept uncomfortable truths.</p></div></details><a class="plain-read" href="read/first-principles-thinkings-markets-startups-geneology-of-the.html" aria-label="Read First principles thinking(s) ">Read →</a></li>
 <li class="plain-piece"><details><summary>Think About the Tool Until You Think Through It</summary><p class="k">Essay · Tools · Learning</p><div class="plain-preview" role="region" tabindex="0" aria-label="Think About the Tool Until You Think Through It"><p>How developing proficiency with a tool changes the way you think, express yourself and conceive of new ideas. Drawing from personal experiences with programming, music and video games, alongside Robert Greene’s observations on apprenticeship, intuition and mastery.</p></div></details><a class="plain-read" href="read/think-about-the-tool-until-you-think-through-it.html" aria-label="Read Think About the Tool Until You Think Through It">Read →</a></li>
 <li class="plain-piece"><details><summary>True Work Is Play</summary><p class="k">Essay · Work · Play</p><div class="plain-preview" role="region" tabindex="0" aria-label="True Work Is Play"><p>The relationship between intrinsic motivation, difficulty, discipline and the development of competence. How the pursuit of recognition and the expectations we attach to our abilities can compromise our enjoyment of the activities through which we develop them.</p></div></details><a class="plain-read" href="read/true-work-is-play.html" aria-label="Read True Work Is Play">Read →</a></li>
@@ -353,7 +348,7 @@ footer a:hover { color: var(--ink); }
 <p>I love a good video essay. I'll happily spend an hour listening to somebody give an account of something I wouldn't have thought to spend five minutes looking into myself. By the end of it I'm usually going through the rest of their work hoping they've taken an interest in something I care about.</p>
 <p>I'd be delighted to find that somebody who discovered me through a video about Minecraft was willing to hear me out on American trade policy.</p>
 <p>Some of what follows I'll elaborate on in writing. In a few cases the entry here is about all I have to say on the subject. Much of the rest I want to make into video essays, in part for the pleasure of writing, directing, editing and scoring them myself.</p>
-<div class="plain-columns"><div><details class="plain-type" open style="order:0"><summary><h2>Recommendations &amp; Favorites</h2></summary>
+<div class="plain-columns"><details class="plain-type" style="order:0"><summary><h2>Recommendations &amp; Favorites</h2></summary>
 <p class="plain-question" id="investigations&amp;entry=1-01"><span id="entries&amp;entry=1-01">favorite_things.HTML 2018</span></p>
 <p class="plain-question" id="investigations&amp;entry=1-02"><span id="entries&amp;entry=1-02">Books That Changed How I Think</span></p>
 <p class="plain-question" id="investigations&amp;entry=1-03"><span id="entries&amp;entry=1-03">Reading List</span></p>
@@ -384,7 +379,50 @@ footer a:hover { color: var(--ink); }
 <p class="plain-question" id="investigations&amp;entry=animals-tier-list"><span id="entries&amp;entry=animals-tier-list">Animals Tier List</span></p>
 <p class="plain-question" id="investigations&amp;entry=which-animals-i-would-be-and-why"><span id="entries&amp;entry=which-animals-i-would-be-and-why">Which Animals I Would Be and Why</span></p>
 </details>
-<details class="plain-type" open style="order:2"><summary><h2>Case Studies</h2></summary>
+<details class="plain-type" style="order:1"><summary><h2>Answers &amp; Guides</h2></summary>
+<p class="plain-question" id="investigations&amp;entry=2-23"><span id="entries&amp;entry=2-23">How Do You Read Across Several Books at Once?</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-15"><span id="entries&amp;entry=2-15">How Would You Explain a Computer to Three Different People?</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-18"><span id="entries&amp;entry=2-18">What Can You Actually Make With a 3D Printer?</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-03"><span id="entries&amp;entry=2-03">How Do You Find a Sound Before You Know Its Name?</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-20"><span id="entries&amp;entry=2-20">FC27 · How Do You Get to Division One?</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-21"><span id="entries&amp;entry=2-21">How Do You Study a Wrestler Before You Face Them?</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-19"><span id="entries&amp;entry=2-19">How Do You Keep a Minecraft World Going?</span></p>
+<p class="plain-question" id="investigations&amp;entry=questions-i-am-commonly-asked-by-students"><span id="entries&amp;entry=questions-i-am-commonly-asked-by-students">Questions I Am Commonly Asked by Students</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-01"><span id="entries&amp;entry=2-01">How Do I Find My Passion or Talent?</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-25"><span id="entries&amp;entry=2-25">Why Do I Already Feel Behind?</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-26"><span id="entries&amp;entry=2-26">When a Friend Asks for Advice</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-27"><span id="entries&amp;entry=2-27">Bringing Someone Into a Conversation</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-04"><span id="entries&amp;entry=2-04">How Do I Get Good at Math?</span></p>
+<p class="plain-question" id="investigations&amp;entry=mistakes-in-calculus"><span id="entries&amp;entry=mistakes-in-calculus">Mistakes in Calculus</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-02"><span id="entries&amp;entry=2-02">How Do I Get Good at Coding?</span></p>
+<p class="plain-question" id="investigations&amp;entry=what-project-should-i-make"><span id="entries&amp;entry=what-project-should-i-make">What Project Should I Make?</span></p>
+<p class="plain-question" id="investigations&amp;entry=how-do-i-get-good-at-machine-learning"><span id="entries&amp;entry=how-do-i-get-good-at-machine-learning">How Do I Get Good at Machine Learning?</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-05"><span id="entries&amp;entry=2-05">Do I Need to Learn Math, Coding and Machine Learning in That Order?</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-06"><span id="entries&amp;entry=2-06">How Do I Learn Computer Science With AI?</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-07"><span id="entries&amp;entry=2-07">Building Software With Coding Agents</span></p>
+<p class="plain-question" id="investigations&amp;entry=the-editor-and-the-chat-window"><span id="entries&amp;entry=the-editor-and-the-chat-window">The Editor and the Chat Window</span></p>
+<p class="plain-question" id="investigations&amp;entry=how-do-engineers-choose-among-tradeoffs"><span id="entries&amp;entry=how-do-engineers-choose-among-tradeoffs">How Do Engineers Choose Among Tradeoffs?</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-09"><span id="entries&amp;entry=2-09">What Does “Building Systems That Scale” Actually Look Like?</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-11"><span id="entries&amp;entry=2-11">How Do I Land a Software Job?</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-12"><span id="entries&amp;entry=2-12">The Art of the Competing Offer</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-10"><span id="entries&amp;entry=2-10">WTF Do You Do at Work?</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-13"><span id="entries&amp;entry=2-13">Your First Week as a Junior Engineer</span></p>
+<p class="plain-question" id="investigations&amp;entry=lessons-from-mentoring"><span id="entries&amp;entry=lessons-from-mentoring">Lessons from Mentoring</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-14"><span id="entries&amp;entry=2-14">What Should I Ask a Mentor?</span></p>
+<p class="plain-question" id="investigations&amp;entry=explaining-ideologies-and-concepts"><span id="entries&amp;entry=explaining-ideologies-and-concepts">Explaining Ideologies and Concepts</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-24"><span id="entries&amp;entry=2-24">Where Do I Start With Philosophy?</span></p>
+<p class="plain-question" id="investigations&amp;entry=erikson-and-kohlberg"><span id="entries&amp;entry=erikson-and-kohlberg">Erikson and Kohlberg</span></p>
+<p class="plain-question" id="investigations&amp;entry=a-reading-list-is-different-from-a-reading-practice"><span id="entries&amp;entry=a-reading-list-is-different-from-a-reading-practice">A Reading List Is Different from a Reading Practice</span></p>
+<p class="plain-question" id="investigations&amp;entry=what-a-reader-can-learn-from-their-notes"><span id="entries&amp;entry=what-a-reader-can-learn-from-their-notes">What a Reader Can Learn from Their Notes</span></p>
+<p class="plain-question" id="investigations&amp;entry=pc-building"><span id="entries&amp;entry=pc-building">PC Building</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-16"><span id="entries&amp;entry=2-16">When Should I Buy a PC, and What Should I Put in It?</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-17"><span id="entries&amp;entry=2-17">Should I Rent a GPU or Buy One?</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-22"><span id="entries&amp;entry=2-22">How Do I Build a Poker Trainer?</span></p>
+<p class="plain-question" id="investigations&amp;entry=poker-strategy-and-tips"><span id="entries&amp;entry=poker-strategy-and-tips">Poker Strategy and Tips</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-08"><span id="entries&amp;entry=2-08">What Happens When You Hit Fold?</span></p>
+<p class="plain-question" id="investigations&amp;entry=2-28"><span id="entries&amp;entry=2-28">How Do You Make a Cat Like You?</span></p>
+</details>
+<details class="plain-type" style="order:2"><summary><h2>Case Studies</h2></summary>
 <p class="plain-question" id="investigations&amp;entry=3-18"><span id="entries&amp;entry=3-18">What PokerAIO Taught Warb</span></p>
 <p class="plain-question" id="investigations&amp;entry=3-02"><span id="entries&amp;entry=3-02">Different Types of Talented People</span></p>
 <p class="plain-question" id="investigations&amp;entry=3-32"><span id="entries&amp;entry=3-32">How Much of the Jung on the Internet Is Jung?</span></p>
@@ -434,122 +472,7 @@ footer a:hover { color: var(--ink); }
 <p class="plain-question" id="investigations&amp;entry=3-33"><span id="entries&amp;entry=3-33">The Puer Aeternus</span></p>
 <p class="plain-question" id="investigations&amp;entry=minecraft-and-the-timing-of-automation"><span id="entries&amp;entry=minecraft-and-the-timing-of-automation">Minecraft and the Timing of Automation</span></p>
 </details>
-<details class="plain-type" open style="order:4"><summary><h2>Thought Experiments</h2></summary>
-<p class="plain-question" id="investigations&amp;entry=5-02"><span id="entries&amp;entry=5-02">Paleolithic Emotions, Medieval Institutions, Godlike Technology</span></p>
-<p class="plain-question" id="investigations&amp;entry=5-04"><span id="entries&amp;entry=5-04">Are Human Beings a Special Animal?</span></p>
-<p class="plain-question" id="investigations&amp;entry=5-05"><span id="entries&amp;entry=5-05">The 4D Self</span></p>
-<p class="plain-question" id="investigations&amp;entry=5-06"><span id="entries&amp;entry=5-06">Do You Have Free Will?</span></p>
-<p class="plain-question" id="investigations&amp;entry=5-07"><span id="entries&amp;entry=5-07">What Recedes When You Become Absorbed?</span></p>
-<p class="plain-question" id="investigations&amp;entry=5-10"><span id="entries&amp;entry=5-10">A Universal Data Reserve</span></p>
-<p class="plain-question" id="investigations&amp;entry=5-11"><span id="entries&amp;entry=5-11">How Should One Go About Selecting a Religion?</span></p>
-<p class="plain-question" id="investigations&amp;entry=5-15"><span id="entries&amp;entry=5-15">Does Explaining Talent Diminish the Accomplishment?</span></p>
-<p class="plain-question" id="investigations&amp;entry=5-16"><span id="entries&amp;entry=5-16">What Would Justify Keeping an Animal?</span></p>
-<p class="plain-question" id="investigations&amp;entry=5-17"><span id="entries&amp;entry=5-17">Would the Same People Freely Choose to Work Together?</span></p>
-<p class="plain-question" id="investigations&amp;entry=5-21"><span id="entries&amp;entry=5-21">What Could a Coffee Shop Improve Every Quarter?</span></p>
-<p class="plain-question" id="investigations&amp;entry=4-40"><span id="entries&amp;entry=4-40">What Would a Founder Refuse?</span></p>
-<p class="plain-question" id="investigations&amp;entry=5-01"><span id="entries&amp;entry=5-01">Wikipedia and Google Earth Without Hindsight</span></p>
-<p class="plain-question" id="investigations&amp;entry=the-advantage-of-being-born-later"><span id="entries&amp;entry=the-advantage-of-being-born-later">The Advantage of Being Born Later</span></p>
-<p class="plain-question" id="investigations&amp;entry=5-03"><span id="entries&amp;entry=5-03">8 Billion / 100 Billion</span></p>
-<p class="plain-question" id="investigations&amp;entry=are-we-in-a-simulation"><span id="entries&amp;entry=are-we-in-a-simulation">Are We in a Simulation?</span></p>
-<p class="plain-question" id="investigations&amp;entry=5-08"><span id="entries&amp;entry=5-08">A Tree Falls in the Forest</span></p>
-<p class="plain-question" id="investigations&amp;entry=5-09"><span id="entries&amp;entry=5-09">What If I Die Tomorrow? What If I Have Another 60 Years?</span></p>
-<p class="plain-question" id="investigations&amp;entry=what-are-the-implications-of-a-data-driven-world"><span id="entries&amp;entry=what-are-the-implications-of-a-data-driven-world">What Are the Implications of a Data-Driven World?</span></p>
-<p class="plain-question" id="investigations&amp;entry=5-12"><span id="entries&amp;entry=5-12">What Is Intelligence?</span></p>
-<p class="plain-question" id="investigations&amp;entry=imitation-function-and-knowing-chinese"><span id="entries&amp;entry=imitation-function-and-knowing-chinese">Imitation, Function and Knowing Chinese</span></p>
-<p class="plain-question" id="investigations&amp;entry=preventing-a-moral-dilemma"><span id="entries&amp;entry=preventing-a-moral-dilemma">Preventing a Moral Dilemma</span></p>
-<p class="plain-question" id="investigations&amp;entry=5-13"><span id="entries&amp;entry=5-13">A Throat Singer Without an Audience</span></p>
-<p class="plain-question" id="investigations&amp;entry=5-14"><span id="entries&amp;entry=5-14">An Invention Whose Author Disappears</span></p>
-<p class="plain-question" id="investigations&amp;entry=5-18"><span id="entries&amp;entry=5-18">A World with One Nation</span></p>
-<p class="plain-question" id="investigations&amp;entry=5-19"><span id="entries&amp;entry=5-19">What Someone Does with an Unexplained Gift</span></p>
-<p class="plain-question" id="investigations&amp;entry=5-20"><span id="entries&amp;entry=5-20">Educating Hundreds and Raising One Child</span></p>
-<p class="plain-question" id="investigations&amp;entry=5-22"><span id="entries&amp;entry=5-22">What Would I Make With Unlimited Compute?</span></p>
-</details>
-<details class="plain-type" open style="order:6"><summary><h2>Critiques &amp; Reactions</h2></summary>
-<p class="plain-question" id="investigations&amp;entry=7-14"><span id="entries&amp;entry=7-14">Paul Atreides and Eren Yeager</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-21"><span id="entries&amp;entry=7-21">The Tragedy of Anakin Skywalker</span></p>
-<p class="plain-question" id="investigations&amp;entry=musashi-through-vagabond"><span id="entries&amp;entry=musashi-through-vagabond">Musashi Through Vagabond</span></p>
-<p class="plain-question" id="investigations&amp;entry=3-28"><span id="entries&amp;entry=3-28">Capitalist Realism</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-01"><span id="entries&amp;entry=7-01">Meditations</span></p>
-<p class="plain-question" id="investigations&amp;entry=on-the-genealogy-of-morals-exploration-and-reflection"><span id="entries&amp;entry=on-the-genealogy-of-morals-exploration-and-reflection">On the Genealogy of Morals — Exploration and Reflection</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-02"><span id="entries&amp;entry=7-02">The 48 Laws of Power</span></p>
-<p class="plain-question" id="investigations&amp;entry=the-art-of-seduction"><span id="entries&amp;entry=the-art-of-seduction">The Art of Seduction</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-03"><span id="entries&amp;entry=7-03">The Prince</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-04"><span id="entries&amp;entry=7-04">Mastery</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-05"><span id="entries&amp;entry=7-05">The Creative Act</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-06"><span id="entries&amp;entry=7-06">The Stranger</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-07"><span id="entries&amp;entry=7-07">The World as Will and Representation</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-08"><span id="entries&amp;entry=7-08">What Is Intelligence? — Blaise Agüera y Arcas</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-09"><span id="entries&amp;entry=7-09">Discipline, Awareness and Dr. K</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-10"><span id="entries&amp;entry=7-10">Knowledge You Haven’t Integrated Yet</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-11"><span id="entries&amp;entry=7-11">“If You’re Evil, You’re at Least Competent”</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-12"><span id="entries&amp;entry=7-12">Fire &amp; Blood</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-13"><span id="entries&amp;entry=7-13">Attack on Titan</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-15"><span id="entries&amp;entry=7-15">Dune — Two Ways of Showing the Same World</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-16"><span id="entries&amp;entry=7-16">Death Note</span></p>
-<p class="plain-question" id="investigations&amp;entry=death-note-rules-that-never-affect-the-story"><span id="entries&amp;entry=death-note-rules-that-never-affect-the-story">Death Note Rules That Never Affect the Story</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-17"><span id="entries&amp;entry=7-17">Fullmetal Alchemist: Brotherhood</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-18"><span id="entries&amp;entry=7-18">Her</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-19"><span id="entries&amp;entry=7-19">Hunter × Hunter</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-20"><span id="entries&amp;entry=7-20">Interstellar</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-22"><span id="entries&amp;entry=7-22">What the Empire Builds and Whom It Oppresses</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-23"><span id="entries&amp;entry=7-23">Justice League: Kids’ Television That Takes Its Audience Seriously</span></p>
-<p class="plain-question" id="investigations&amp;entry=children-s-television-that-takes-its-audience-seriously"><span id="entries&amp;entry=children-s-television-that-takes-its-audience-seriously">Children’s Television That Takes Its Audience Seriously</span></p>
-<p class="plain-question" id="investigations&amp;entry=no-country-for-old-men"><span id="entries&amp;entry=no-country-for-old-men">No Country for Old Men</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-24"><span id="entries&amp;entry=7-24">Parasite</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-25"><span id="entries&amp;entry=7-25">Severance</span></p>
-<p class="plain-question" id="investigations&amp;entry=spirited-away"><span id="entries&amp;entry=spirited-away">Spirited Away</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-26"><span id="entries&amp;entry=7-26">Which Five Star Wars Films Am I Defending?</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-27"><span id="entries&amp;entry=7-27">The Matrix</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-28"><span id="entries&amp;entry=7-28">Silicon Valley</span></p>
-<p class="plain-question" id="investigations&amp;entry=shutter-island"><span id="entries&amp;entry=shutter-island">Shutter Island</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-29"><span id="entries&amp;entry=7-29">Doctor Doom</span></p>
-<p class="plain-question" id="investigations&amp;entry=sentry-and-charles-xavier"><span id="entries&amp;entry=sentry-and-charles-xavier">Sentry and Charles Xavier</span></p>
-<p class="plain-question" id="investigations&amp;entry=7-30"><span id="entries&amp;entry=7-30">Ye’s Turn to Jesus and What People Call God</span></p>
-</details>
-</div><div><details class="plain-type" open style="order:1"><summary><h2>Answers &amp; Guides</h2></summary>
-<p class="plain-question" id="investigations&amp;entry=2-23"><span id="entries&amp;entry=2-23">How Do You Read Across Several Books at Once?</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-15"><span id="entries&amp;entry=2-15">How Would You Explain a Computer to Three Different People?</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-18"><span id="entries&amp;entry=2-18">What Can You Actually Make With a 3D Printer?</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-03"><span id="entries&amp;entry=2-03">How Do You Find a Sound Before You Know Its Name?</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-20"><span id="entries&amp;entry=2-20">FC27 · How Do You Get to Division One?</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-21"><span id="entries&amp;entry=2-21">How Do You Study a Wrestler Before You Face Them?</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-19"><span id="entries&amp;entry=2-19">How Do You Keep a Minecraft World Going?</span></p>
-<p class="plain-question" id="investigations&amp;entry=questions-i-am-commonly-asked-by-students"><span id="entries&amp;entry=questions-i-am-commonly-asked-by-students">Questions I Am Commonly Asked by Students</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-01"><span id="entries&amp;entry=2-01">How Do I Find My Passion or Talent?</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-25"><span id="entries&amp;entry=2-25">Why Do I Already Feel Behind?</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-26"><span id="entries&amp;entry=2-26">When a Friend Asks for Advice</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-27"><span id="entries&amp;entry=2-27">Bringing Someone Into a Conversation</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-04"><span id="entries&amp;entry=2-04">How Do I Get Good at Math?</span></p>
-<p class="plain-question" id="investigations&amp;entry=mistakes-in-calculus"><span id="entries&amp;entry=mistakes-in-calculus">Mistakes in Calculus</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-02"><span id="entries&amp;entry=2-02">How Do I Get Good at Coding?</span></p>
-<p class="plain-question" id="investigations&amp;entry=what-project-should-i-make"><span id="entries&amp;entry=what-project-should-i-make">What Project Should I Make?</span></p>
-<p class="plain-question" id="investigations&amp;entry=how-do-i-get-good-at-machine-learning"><span id="entries&amp;entry=how-do-i-get-good-at-machine-learning">How Do I Get Good at Machine Learning?</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-05"><span id="entries&amp;entry=2-05">Do I Need to Learn Math, Coding and Machine Learning in That Order?</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-06"><span id="entries&amp;entry=2-06">How Do I Learn Computer Science With AI?</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-07"><span id="entries&amp;entry=2-07">Building Software With Coding Agents</span></p>
-<p class="plain-question" id="investigations&amp;entry=the-editor-and-the-chat-window"><span id="entries&amp;entry=the-editor-and-the-chat-window">The Editor and the Chat Window</span></p>
-<p class="plain-question" id="investigations&amp;entry=how-do-engineers-choose-among-tradeoffs"><span id="entries&amp;entry=how-do-engineers-choose-among-tradeoffs">How Do Engineers Choose Among Tradeoffs?</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-09"><span id="entries&amp;entry=2-09">What Does “Building Systems That Scale” Actually Look Like?</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-11"><span id="entries&amp;entry=2-11">How Do I Land a Software Job?</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-12"><span id="entries&amp;entry=2-12">The Art of the Competing Offer</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-10"><span id="entries&amp;entry=2-10">WTF Do You Do at Work?</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-13"><span id="entries&amp;entry=2-13">Your First Week as a Junior Engineer</span></p>
-<p class="plain-question" id="investigations&amp;entry=lessons-from-mentoring"><span id="entries&amp;entry=lessons-from-mentoring">Lessons from Mentoring</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-14"><span id="entries&amp;entry=2-14">What Should I Ask a Mentor?</span></p>
-<p class="plain-question" id="investigations&amp;entry=explaining-ideologies-and-concepts"><span id="entries&amp;entry=explaining-ideologies-and-concepts">Explaining Ideologies and Concepts</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-24"><span id="entries&amp;entry=2-24">Where Do I Start With Philosophy?</span></p>
-<p class="plain-question" id="investigations&amp;entry=erikson-and-kohlberg"><span id="entries&amp;entry=erikson-and-kohlberg">Erikson and Kohlberg</span></p>
-<p class="plain-question" id="investigations&amp;entry=a-reading-list-is-different-from-a-reading-practice"><span id="entries&amp;entry=a-reading-list-is-different-from-a-reading-practice">A Reading List Is Different from a Reading Practice</span></p>
-<p class="plain-question" id="investigations&amp;entry=what-a-reader-can-learn-from-their-notes"><span id="entries&amp;entry=what-a-reader-can-learn-from-their-notes">What a Reader Can Learn from Their Notes</span></p>
-<p class="plain-question" id="investigations&amp;entry=pc-building"><span id="entries&amp;entry=pc-building">PC Building</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-16"><span id="entries&amp;entry=2-16">When Should I Buy a PC, and What Should I Put in It?</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-17"><span id="entries&amp;entry=2-17">Should I Rent a GPU or Buy One?</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-22"><span id="entries&amp;entry=2-22">How Do I Build a Poker Trainer?</span></p>
-<p class="plain-question" id="investigations&amp;entry=poker-strategy-and-tips"><span id="entries&amp;entry=poker-strategy-and-tips">Poker Strategy and Tips</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-08"><span id="entries&amp;entry=2-08">What Happens When You Hit Fold?</span></p>
-<p class="plain-question" id="investigations&amp;entry=2-28"><span id="entries&amp;entry=2-28">How Do You Make a Cat Like You?</span></p>
-</details>
-<details class="plain-type" open style="order:3"><summary><h2>Ideas &amp; Arguments</h2></summary>
+<details class="plain-type" style="order:3"><summary><h2>Ideas &amp; Arguments</h2></summary>
 <p class="plain-question" id="investigations&amp;entry=4-12"><span id="entries&amp;entry=4-12">Things I Learned While Lost</span></p>
 <p class="plain-question" id="investigations&amp;entry=4-03"><span id="entries&amp;entry=4-03">Avoiding Something You Already Love</span></p>
 <p class="plain-question" id="investigations&amp;entry=4-05"><span id="entries&amp;entry=4-05">Which Part of a Skill Travels?</span></p>
@@ -651,7 +574,37 @@ footer a:hover { color: var(--ink); }
 <p class="plain-question" id="investigations&amp;entry=4-09"><span id="entries&amp;entry=4-09">Knowledge vs. Intelligence</span></p>
 <p class="plain-question" id="investigations&amp;entry=paying-people-to-make-work-together"><span id="entries&amp;entry=paying-people-to-make-work-together">Paying People to Make Work Together</span></p>
 </details>
-<details class="plain-type" open style="order:5"><summary><h2>Experiments &amp; Discoveries</h2></summary>
+<details class="plain-type" style="order:4"><summary><h2>Thought Experiments</h2></summary>
+<p class="plain-question" id="investigations&amp;entry=5-02"><span id="entries&amp;entry=5-02">Paleolithic Emotions, Medieval Institutions, Godlike Technology</span></p>
+<p class="plain-question" id="investigations&amp;entry=5-04"><span id="entries&amp;entry=5-04">Are Human Beings a Special Animal?</span></p>
+<p class="plain-question" id="investigations&amp;entry=5-05"><span id="entries&amp;entry=5-05">The 4D Self</span></p>
+<p class="plain-question" id="investigations&amp;entry=5-06"><span id="entries&amp;entry=5-06">Do You Have Free Will?</span></p>
+<p class="plain-question" id="investigations&amp;entry=5-07"><span id="entries&amp;entry=5-07">What Recedes When You Become Absorbed?</span></p>
+<p class="plain-question" id="investigations&amp;entry=5-10"><span id="entries&amp;entry=5-10">A Universal Data Reserve</span></p>
+<p class="plain-question" id="investigations&amp;entry=5-11"><span id="entries&amp;entry=5-11">How Should One Go About Selecting a Religion?</span></p>
+<p class="plain-question" id="investigations&amp;entry=5-15"><span id="entries&amp;entry=5-15">Does Explaining Talent Diminish the Accomplishment?</span></p>
+<p class="plain-question" id="investigations&amp;entry=5-16"><span id="entries&amp;entry=5-16">What Would Justify Keeping an Animal?</span></p>
+<p class="plain-question" id="investigations&amp;entry=5-17"><span id="entries&amp;entry=5-17">Would the Same People Freely Choose to Work Together?</span></p>
+<p class="plain-question" id="investigations&amp;entry=5-21"><span id="entries&amp;entry=5-21">What Could a Coffee Shop Improve Every Quarter?</span></p>
+<p class="plain-question" id="investigations&amp;entry=4-40"><span id="entries&amp;entry=4-40">What Would a Founder Refuse?</span></p>
+<p class="plain-question" id="investigations&amp;entry=5-01"><span id="entries&amp;entry=5-01">Wikipedia and Google Earth Without Hindsight</span></p>
+<p class="plain-question" id="investigations&amp;entry=the-advantage-of-being-born-later"><span id="entries&amp;entry=the-advantage-of-being-born-later">The Advantage of Being Born Later</span></p>
+<p class="plain-question" id="investigations&amp;entry=5-03"><span id="entries&amp;entry=5-03">8 Billion / 100 Billion</span></p>
+<p class="plain-question" id="investigations&amp;entry=are-we-in-a-simulation"><span id="entries&amp;entry=are-we-in-a-simulation">Are We in a Simulation?</span></p>
+<p class="plain-question" id="investigations&amp;entry=5-08"><span id="entries&amp;entry=5-08">A Tree Falls in the Forest</span></p>
+<p class="plain-question" id="investigations&amp;entry=5-09"><span id="entries&amp;entry=5-09">What If I Die Tomorrow? What If I Have Another 60 Years?</span></p>
+<p class="plain-question" id="investigations&amp;entry=what-are-the-implications-of-a-data-driven-world"><span id="entries&amp;entry=what-are-the-implications-of-a-data-driven-world">What Are the Implications of a Data-Driven World?</span></p>
+<p class="plain-question" id="investigations&amp;entry=5-12"><span id="entries&amp;entry=5-12">What Is Intelligence?</span></p>
+<p class="plain-question" id="investigations&amp;entry=imitation-function-and-knowing-chinese"><span id="entries&amp;entry=imitation-function-and-knowing-chinese">Imitation, Function and Knowing Chinese</span></p>
+<p class="plain-question" id="investigations&amp;entry=preventing-a-moral-dilemma"><span id="entries&amp;entry=preventing-a-moral-dilemma">Preventing a Moral Dilemma</span></p>
+<p class="plain-question" id="investigations&amp;entry=5-13"><span id="entries&amp;entry=5-13">A Throat Singer Without an Audience</span></p>
+<p class="plain-question" id="investigations&amp;entry=5-14"><span id="entries&amp;entry=5-14">An Invention Whose Author Disappears</span></p>
+<p class="plain-question" id="investigations&amp;entry=5-18"><span id="entries&amp;entry=5-18">A World with One Nation</span></p>
+<p class="plain-question" id="investigations&amp;entry=5-19"><span id="entries&amp;entry=5-19">What Someone Does with an Unexplained Gift</span></p>
+<p class="plain-question" id="investigations&amp;entry=5-20"><span id="entries&amp;entry=5-20">Educating Hundreds and Raising One Child</span></p>
+<p class="plain-question" id="investigations&amp;entry=5-22"><span id="entries&amp;entry=5-22">What Would I Make With Unlimited Compute?</span></p>
+</details>
+<details class="plain-type" style="order:5"><summary><h2>Experiments &amp; Discoveries</h2></summary>
 <p class="plain-question" id="investigations&amp;entry=6-03"><span id="entries&amp;entry=6-03">Modular vs. Digital Techno</span></p>
 <p class="plain-question" id="investigations&amp;entry=6-04"><span id="entries&amp;entry=6-04">An Education by Ear</span></p>
 <p class="plain-question" id="investigations&amp;entry=6-12"><span id="entries&amp;entry=6-12">Local Models and Compute</span></p>
@@ -682,7 +635,49 @@ footer a:hover { color: var(--ink); }
 <p class="plain-question" id="investigations&amp;entry=6-25"><span id="entries&amp;entry=6-25">Making an Offer Before Someone Commissions the Art</span></p>
 <p class="plain-question" id="investigations&amp;entry=6-26"><span id="entries&amp;entry=6-26">Vipassana and Samatha</span></p>
 </details>
-</div></div>
+<details class="plain-type" style="order:6"><summary><h2>Critiques &amp; Reactions</h2></summary>
+<p class="plain-question" id="investigations&amp;entry=7-14"><span id="entries&amp;entry=7-14">Paul Atreides and Eren Yeager</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-21"><span id="entries&amp;entry=7-21">The Tragedy of Anakin Skywalker</span></p>
+<p class="plain-question" id="investigations&amp;entry=musashi-through-vagabond"><span id="entries&amp;entry=musashi-through-vagabond">Musashi Through Vagabond</span></p>
+<p class="plain-question" id="investigations&amp;entry=3-28"><span id="entries&amp;entry=3-28">Capitalist Realism</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-01"><span id="entries&amp;entry=7-01">Meditations</span></p>
+<p class="plain-question" id="investigations&amp;entry=on-the-genealogy-of-morals-exploration-and-reflection"><span id="entries&amp;entry=on-the-genealogy-of-morals-exploration-and-reflection">On the Genealogy of Morals — Exploration and Reflection</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-02"><span id="entries&amp;entry=7-02">The 48 Laws of Power</span></p>
+<p class="plain-question" id="investigations&amp;entry=the-art-of-seduction"><span id="entries&amp;entry=the-art-of-seduction">The Art of Seduction</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-03"><span id="entries&amp;entry=7-03">The Prince</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-04"><span id="entries&amp;entry=7-04">Mastery</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-05"><span id="entries&amp;entry=7-05">The Creative Act</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-06"><span id="entries&amp;entry=7-06">The Stranger</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-07"><span id="entries&amp;entry=7-07">The World as Will and Representation</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-08"><span id="entries&amp;entry=7-08">What Is Intelligence? — Blaise Agüera y Arcas</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-09"><span id="entries&amp;entry=7-09">Discipline, Awareness and Dr. K</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-10"><span id="entries&amp;entry=7-10">Knowledge You Haven’t Integrated Yet</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-11"><span id="entries&amp;entry=7-11">“If You’re Evil, You’re at Least Competent”</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-12"><span id="entries&amp;entry=7-12">Fire &amp; Blood</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-13"><span id="entries&amp;entry=7-13">Attack on Titan</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-15"><span id="entries&amp;entry=7-15">Dune — Two Ways of Showing the Same World</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-16"><span id="entries&amp;entry=7-16">Death Note</span></p>
+<p class="plain-question" id="investigations&amp;entry=death-note-rules-that-never-affect-the-story"><span id="entries&amp;entry=death-note-rules-that-never-affect-the-story">Death Note Rules That Never Affect the Story</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-17"><span id="entries&amp;entry=7-17">Fullmetal Alchemist: Brotherhood</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-18"><span id="entries&amp;entry=7-18">Her</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-19"><span id="entries&amp;entry=7-19">Hunter × Hunter</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-20"><span id="entries&amp;entry=7-20">Interstellar</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-22"><span id="entries&amp;entry=7-22">What the Empire Builds and Whom It Oppresses</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-23"><span id="entries&amp;entry=7-23">Justice League: Kids’ Television That Takes Its Audience Seriously</span></p>
+<p class="plain-question" id="investigations&amp;entry=children-s-television-that-takes-its-audience-seriously"><span id="entries&amp;entry=children-s-television-that-takes-its-audience-seriously">Children’s Television That Takes Its Audience Seriously</span></p>
+<p class="plain-question" id="investigations&amp;entry=no-country-for-old-men"><span id="entries&amp;entry=no-country-for-old-men">No Country for Old Men</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-24"><span id="entries&amp;entry=7-24">Parasite</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-25"><span id="entries&amp;entry=7-25">Severance</span></p>
+<p class="plain-question" id="investigations&amp;entry=spirited-away"><span id="entries&amp;entry=spirited-away">Spirited Away</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-26"><span id="entries&amp;entry=7-26">Which Five Star Wars Films Am I Defending?</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-27"><span id="entries&amp;entry=7-27">The Matrix</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-28"><span id="entries&amp;entry=7-28">Silicon Valley</span></p>
+<p class="plain-question" id="investigations&amp;entry=shutter-island"><span id="entries&amp;entry=shutter-island">Shutter Island</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-29"><span id="entries&amp;entry=7-29">Doctor Doom</span></p>
+<p class="plain-question" id="investigations&amp;entry=sentry-and-charles-xavier"><span id="entries&amp;entry=sentry-and-charles-xavier">Sentry and Charles Xavier</span></p>
+<p class="plain-question" id="investigations&amp;entry=7-30"><span id="entries&amp;entry=7-30">Ye’s Turn to Jesus and What People Call God</span></p>
+</details>
+</div>
 <p class="k"><a href="read/investigations.html">Open the Entries page</a></p>
 </details></section>
 </div>
@@ -708,7 +703,16 @@ window.BLAWG_START = function (D, RAW) {
   function inGroup(gid) { return P.map(function (p, i) { return i; }).filter(function (i) { return P[i].group === gid; }); }
   function linksOf(i) { return B.map(function (b, j) { return j; }).filter(function (j) { return B[j].a === i || B[j].b === i; }); }
   function other(j, i) { return B[j].a === i ? B[j].b : B[j].a; }
-  function pref(i) { return '#p=' + encodeURIComponent(P[i].id); }
+  function pref(i) { return 'read/' + encodeURIComponent(P[i].id) + '.html'; }
+  function entryHref(id) { return 'read/entry.' + encodeURIComponent(id) + '.html'; }
+  // Referrers can be disabled, including on the local preview server.
+  // Pass only the destination URL to the next document in this tab.
+  document.addEventListener('click',function(e) {
+    if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    var link=e.target.closest('a[href^="read/"]');
+    if (!link || link.target) return;
+    try { sessionStorage.setItem('blawg:read',JSON.stringify({url:link.href,time:Date.now()})); } catch (ignore) {}
+  });
   function cref(j) { return '#c=' + encodeURIComponent(B[j].id); }
   var SITE = (RAW && RAW[4]) || {};
   // Store both theme choices at once so theme changes never need a reload.
@@ -968,7 +972,11 @@ window.BLAWG_START = function (D, RAW) {
     stopArt(); V.textContent = ''; ROUTE = {}; HOME = null;
     if (m.e != null || m.edit != null) window.BlawgAdmin.page(V, m, { h: h, BMD: BMD, RAW: RAW });
     else if (isMap) mapPage(V, m.s);
-    else if (m.p != null) piecePage(PI[m.p]);
+    else if (m.p != null && PI[m.p] != null) location.replace(pref(PI[m.p]));
+    else if (m.p != null) {
+      V.appendChild(h('div',{class:'wide'},[h('h1',{text:'Piece unavailable'}),
+        h('a',{class:'go2',href:'#collections',text:'Return to the directory'})]));
+    }
     else if (m.c != null && B.some(function (b) { return b.id === m.c; })) linkView(V, B.findIndex(function (b) { return b.id === m.c; }));
     else home(V, m);
     if ($('menu').classList.contains('on')) renderMenu();
@@ -1146,7 +1154,7 @@ window.BLAWG_START = function (D, RAW) {
   }
   function collectionView(panel, selected, tools, saved, remember) {
     var list = h('div', { class:'collections' }), target;
-    function pieceLink(id) { return PI[id] == null ? null : pref(PI[id]) + '&from=collections'; }
+    function pieceLink(id) { return PI[id] == null ? null : pref(PI[id]); }
     var row = window.BlawgCore && window.BlawgCore({
       h:h, render:BMD.render, piece:pieceLink, lightbox:lightbox,
       saved:saved, remember:remember, tag:tools.tag, select:function (i) { HOME.sel = i; }
@@ -1180,21 +1188,11 @@ window.BLAWG_START = function (D, RAW) {
       });
       return total;
     }
-    function previews(on) {
-      if (list.classList.contains('titles-only') === !on) return;
-      list.classList.toggle('titles-only', !on);
-      rows.forEach(function (r) {
-        var control = r.item.querySelector('.core-toggle');
-        var line = r.item.querySelector('.core-line');
-        if (!control || !line) return;
-        if (on && !line.hidden && !r.item.classList.contains('core-open')) control.setAttribute('aria-describedby',line.id);
-        else control.removeAttribute('aria-describedby');
-      });
-    }
-    return { apply:apply, target:target, previews:previews };
+    return { apply:apply, target:target };
   }
   function home(V, m) {
     var saved = (history.state || {}).home || (m.resume != null && lastHome) || {};
+    if (m.topic && !saved.topics) saved.topics = [m.topic];
     if (m.resume != null && lastHome === saved && (m.hi != null || m.section)) saved.y = null;
     if (m.entry && !(history.state || {}).entryReader && (!saved.investigations || saved.investigations.entry !== m.entry)) saved = {};
     var entries = window.BlawgInvestigations;
@@ -1202,7 +1200,7 @@ window.BLAWG_START = function (D, RAW) {
 
     var root = h('div', {class:'wide hpage'}), hero = h('div', {class:'hero'});
     var results = h('div',{class:'directory'}), tvArt, stopMusic, timer, filterEntries, waiting = !!entries;
-    var finished = false, searching = false, entriesError = !entries;
+    var finished = false, searching = false, entriesError = !entries, openingArticle = false;
     var tools = window.BlawgFilters(h,fullTexts,P,saved,changed);
     var reset = h('button',{type:'button',text:'Clear filters'});
     var both = h('button',{type:'button',text:'Search both'});
@@ -1241,11 +1239,16 @@ window.BLAWG_START = function (D, RAW) {
       try { history.replaceState(state,'',url || location.href); } catch (e) { if (url) location.hash = url; }
     }
     function capture() { remember(); }
+    function saveOnHide() {
+      // The mobile layout can shift during teardown. Keep the position captured at Read.
+      if (!openingArticle) capture();
+      openingArticle = false;
+    }
     function scroll() { clearTimeout(timer); timer = setTimeout(capture,120); }
     function leave() {
       finished = false;
       clearTimeout(timer);
-      window.removeEventListener('scroll',scroll); window.removeEventListener('pagehide',capture);
+      window.removeEventListener('scroll',scroll); window.removeEventListener('pagehide',saveOnHide);
       document.removeEventListener('click',navigate);
       sizes.disconnect(); tools.destroy(); header.classList.remove('has-search');
       if (stopMusic) stopMusic();
@@ -1279,22 +1282,7 @@ window.BLAWG_START = function (D, RAW) {
       return blocks[name] = {panel:panel,content:content,button:head};
     }
     var primary = block('core','Core Collections','browse-1');
-    var density = h('button',{type:'button',id:'core-toggle','aria-controls':'core-list'});
-    primary.button.appendChild(density);
-    var note = h('p',{class:'browseIntro'});
-    primary.content.appendChild(note);
     var collections = collectionView(primary.content,selected,tools,saved,capture);
-    if (saved.titlesOnly == null) saved.titlesOnly = store.get('blawg-density') === 'titles';
-    function display() {
-      density.textContent = saved.titlesOnly ? 'Show summaries' : 'Titles only';
-      collections.previews(!saved.titlesOnly);
-    }
-    density.onclick = function(){
-      saved.titlesOnly = !saved.titlesOnly;
-      store.set('blawg-density',saved.titlesOnly?'titles':'summaries');
-      display(); capture();
-    };
-    display();
     var secondary = block('entries','Entries','browse-0');
     secondary.content.appendChild(h('a',{class:'inv-retry',href:'read/investigations.html',text:'Read Entries →'}));
     results.appendChild(message); V.appendChild(root);
@@ -1309,10 +1297,6 @@ window.BLAWG_START = function (D, RAW) {
       var entryCount = filterEntries ? filterEntries() : 0;
       secondary.panel.hidden = !showEntries || (!entriesError && !entryCount && !waiting);
       results.classList.toggle('paired', showCore && !secondary.panel.hidden);
-      var canPreview = primary.panel.querySelector('.core-row:not([hidden]) .core-toggle');
-      note.replaceChildren(canPreview ? 'Select a title to preview it, or ' : 'Select ',
-        h('strong',{text:'Read'}),' for the full piece.');
-      density.hidden = !canPreview;
       HOME.core = showCore;
       message.hidden = showCore || !secondary.panel.hidden;
       feedback.textContent = waiting || searching ? 'Searching…' : 'No matches here.';
@@ -1342,7 +1326,7 @@ window.BLAWG_START = function (D, RAW) {
     }
     function jump(name) {
       var group = blocks[name];
-      if (group.panel.hidden && tools.scope() !== 'all') tools.setScope(name);
+      if (group.panel.hidden && tools.scope() !== 'all') tools.setScope('all');
       var target = group.panel.hidden ? tools.shelf : group.button;
       target.scrollIntoView({block:'start'}); target.focus({preventScroll:true});
     }
@@ -1355,13 +1339,11 @@ window.BLAWG_START = function (D, RAW) {
       var link = e.target.closest('a');
       if (!link) return;
       var hash = link.getAttribute('href');
-      if (hash && hash.indexOf('#p=')===0) {
+      if (hash && hash.indexOf('read/')===0) {
         var row=link.closest('.core-row');
+        openingArticle = true;
         saved.returnTo=row && row.dataset.id;
         capture();
-        e.preventDefault();
-        history.pushState({pieceReader:true,home:saved},'',hash);
-        render();
         return;
       }
       var section = '';
@@ -1400,10 +1382,10 @@ window.BLAWG_START = function (D, RAW) {
     }
     document.addEventListener('click',navigate);
     window.addEventListener('scroll',scroll,{passive:true});
-    window.addEventListener('pagehide',capture);
+    window.addEventListener('pagehide',saveOnHide);
     refresh();
     if (entries) entries.open(secondary.content,m.entry,{
-      about:passageDialog,readPage:readPage,coreAvailable:function(){return coreMatches>0;},
+      about:passageDialog,readPage:readPage,entryHref:entryHref,coreAvailable:function(){return coreMatches>0;},
       h:h, piece:MDO.piece, lightbox:lightbox, admin:ADM, previous:saved.investigations, remember:capture, tools:tools,
       bind:function (applyEntries) {
         if (!root.isConnected) return;
@@ -1430,8 +1412,8 @@ window.BLAWG_START = function (D, RAW) {
     var row=$('core-title-'+a.id);
     if (row && row.offsetWidth) window.scrollBy(0,row.closest('.core-row').getBoundingClientRect().top-a.offset);
   }
-  // Both kinds of writing own the document while reading. Keep the normal
-  // page scrollbar, site menu and theme controls, even on direct links.
+  // An unpublished Entry can be read inside the private editor preview.
+  // Public Read anchors always load a generated HTML document.
   function readPage(spec) {
     if (HOME) { HOME.leave(); HOME = null; stopArt(); }
     var at=spec.index, items=spec.items, timer;
@@ -1488,61 +1470,6 @@ window.BLAWG_START = function (D, RAW) {
     };
     display(at);
   }
-  function piecePage(i) {
-    var state=history.state||{}, saved=state.home||{};
-    var ids=P[i] && saved.visiblePieces && saved.visiblePieces.indexOf(P[i].id)>=0
-      ? saved.visiblePieces.map(function(id){return PI[id];}):core;
-    ids=ids.filter(function(j){return P[j] && P[j].body && !P[j].locked;});
-    if (ids.indexOf(i)<0) {
-      document.title='Piece unavailable · Blawg';
-      $('view').appendChild(h('div',{class:'wide'},[h('h1',{text:'Piece unavailable'}),
-        h('a',{class:'go2',href:'#collections',text:'Return to the directory'})]));
-      window.scrollTo(0,0);
-      return;
-    }
-    readPage({kind:'piece',items:ids,index:ids.indexOf(i),href:pref,
-      title:function(j){return P[j].title;},
-      draw:function(page,j){ROUTE.p=j; essay(page,j);},
-      backLabel:'Back to directory',pushed:!!state.pieceReader,fallback:'#collections'});
-  }
-  function essay(V, i) {
-    var p=P[i], g=GI[p.group] || {acc:'var(--teal)'};
-    var w=h('article',{class:'essay',style:'--acc:'+g.acc});
-    markRead(i);
-    var head = h('div', { class: 'ehead' }); w.appendChild(head);
-    /* the piece's art or its preview picture sits small beside the title, not across the whole column */
-    if (p.art && MEDIA[p.art]) {
-      var dir='media/'+MEDIA[p.art].dir+'/';
-      var pic=h('video',{controls:'',playsinline:'',preload:'none',poster:dir+'poster.jpg',
-        src:dir+'loop.mp4','aria-label':MEDIA[p.art].title||'Piece artwork'});
-      pic.muted=true;
-      head.appendChild(h('figure',{class:'fig'},[pic]));
-    }
-    else if (p.img) { var pim = h('img', { src: p.img, alt: '', loading: 'lazy' }); pim.onclick = function () { lightbox(pics(), 0); }; head.appendChild(h('figure', { class: 'fig' }, [pim])); }
-    var articleTitle = h('h1', {id:'piece-heading','aria-live':'polite',text:p.title});
-    head.appendChild(articleTitle);
-    if (p.desc) {
-      var lede = h('div', { class: 'lede body' });
-      lede.innerHTML = BMD.render(p.desc, MDO);
-      head.appendChild(lede);
-    }
-    /* links: one small row that opens */
-    var ls = linksOf(i); if (ls.length) { var lc = h('div', { class: 'lcards' }); ls.forEach(function (j) { var o = other(j, i); lc.appendChild(h('a', { class: 'lcard', href: cref(j) }, [h('b', { text: '⇄ ' + P[o].title }), B[j].text ? h('span', { text: B[j].text }) : h('em', { text: 'the words between these two are coming · open the link' })])); });
-      head.appendChild(h('details', { class: 'links' }, [h('summary', { text: '⇄ ' + ls.length + (ls.length === 1 ? ' link' : ' links') }), lc])); }
-    var strip = h('div', { class: 'pics' }), bd = h('div', { class: 'body' }); strip.style.display = 'none'; w.appendChild(strip); w.appendChild(bd);
-    /* every picture of the piece: the preview picture first, then the ones in the text, in order */
-    function pics() { var out = [], seen = {}; function add(src, alt) { var k = src.replace(/^.*\/img\//, 'img/'); if (seen[k]) return; seen[k] = 1; out.push({ src: src, alt: alt || '' }); }
-      if (p.img && !p.art) add(p.img,''); Array.prototype.forEach.call(bd.querySelectorAll('img'), function (im) { add(im.getAttribute('src'), im.getAttribute('alt')); }); if (p.img && p.art) add(p.img,''); return out; }
-    function strip2() { var all = pics(); strip.textContent = ''; if (all.length < 2) { strip.style.display = 'none'; return; } strip.style.display = '';
-      all.forEach(function (x, n) { var bt = h('button', { type: 'button', 'aria-label': 'Open picture ' + (n + 1) + ' of ' + all.length }, [h('img', { src: x.src, alt: x.alt, loading: 'lazy' })]); bt.onclick = function () { lightbox(all, n); }; strip.appendChild(bt); });
-      strip.appendChild(h('span', { class: 'n', text: all.length + ' pictures' })); }
-    bd.addEventListener('click', function (e) { if (e.target && e.target.tagName === 'IMG' && !(e.target.closest && e.target.closest('a'))) { var all = pics(), src = e.target.getAttribute('src'), n = 0; all.forEach(function (x, k) { if (x.src === src) n = k; }); lightbox(all, n); } });
-    if (p.body && BMD) { bd.appendChild(h('p', { class: 'slot', text: 'Loading…' })); var want = location.hash;
-      getMd(p.id).then(function (md) { if (location.hash !== want) return; bd.innerHTML = BMD.render(md, MDO); strip2(); }).catch(function () { bd.textContent = ''; bd.appendChild(h('p', { class: 'slot', text: 'This piece could not load. Try again in a moment.' })); }); }
-    else bd.appendChild(h('p', { class: 'slot', text: 'Not written yet.' }));
-    V.appendChild(w);
-    document.title = p.title + ' · Blawg';
-  }
   function linkView(V, j) {
     var b = B[j], A = P[b.a], Z = P[b.b], w = h('div', { class: 'wide' });
     w.appendChild(h('div', { class: 'crumbs' }, [h('a', { href: '#', text: 'Blawg' }), ' · link']));
@@ -1554,10 +1481,10 @@ window.BLAWG_START = function (D, RAW) {
   render();
 };
 </script>
-<script src="app/map.js?v=page-20261230"></script>
-<script src="app/md.js?v=page-20261230"></script>
-<script src="app/directory.js?v=page-20261230"></script>
-<script src="app/investigations.js?v=page-20261230"></script>
-<script src="app/core.js?v=page-20261230"></script>
-<script src="app/load.js?v=page-20261230"></script>
+<script src="app/map.js?v=contents-20261230"></script>
+<script src="app/md.js?v=contents-20261230"></script>
+<script src="app/directory.js?v=contents-20261230"></script>
+<script src="app/investigations.js?v=contents-20261230"></script>
+<script src="app/core.js?v=contents-20261230"></script>
+<script src="app/load.js?v=contents-20261230"></script>
 </body></html>

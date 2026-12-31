@@ -4,6 +4,14 @@
   function byId(id) { return document.getElementById(id); }
   var bar = byId('bar'), map = byId('mapbtn'), html = document.documentElement;
   if (!bar || !map) return;
+  var standalone = document.body.classList.contains('standalone');
+  var home = standalone ? '../' : '', articleSections = [];
+  if (standalone) {
+    try {
+      var sections = JSON.parse(document.body.getAttribute('data-sections'));
+      if (Array.isArray(sections)) articleSections = sections;
+    } catch (e) {}
+  }
 
   var nav = document.createElement('nav');
   nav.id = 'reader-nav';
@@ -12,11 +20,11 @@
     '<div class="nav-row">' +
       '<button type="button" id="nav-grip" title="Drag or use arrow keys to move. Click to switch sides. Escape resets." aria-label="Move navigator with arrow keys or switch sides" aria-keyshortcuts="ArrowUp ArrowRight ArrowDown ArrowLeft Escape">::</button>' +
       '<button type="button" id="nav-jump" aria-controls="nav-terminal" aria-expanded="false" aria-label="Terminal and appearance" title="Terminal and appearance">&lt;*&gt;</button>' +
-      '<a href="#hi">Hi</a><a href="#collections" aria-label="Core Collections">Core</a>' +
+      '<a href="'+home+'#hi">Hi</a><a href="'+home+'#collections" aria-label="Core Collections">Core</a>' +
       '<button type="button" id="nav-entries" aria-controls="nav-links" aria-expanded="false">Entries</button>' +
       '<button type="button" id="nav-theme" role="switch" aria-label="Paper theme"><span aria-hidden="true"></span></button>' +
     '</div>' +
-    '<div hidden id="nav-links" class="nav-pane"><a href="#entries">Entries</a></div>' +
+    '<div hidden id="nav-links" class="nav-pane"><a href="'+home+'#entries">Entries</a></div>' +
     '<div hidden id="nav-terminal" class="nav-pane">' +
       '<div class="nav-title"><span>guest@waleedraza <b>~/blawg</b></span><button type="button" id="nav-close" aria-label="Collapse terminal" title="Collapse terminal">&minus;</button></div>' +
       '<div class="nav-output"><button type="button" id="nav-quote" title="Next quote" aria-label="Next quote">&gt;</button><span id="nav-copy"></span></div>' +
@@ -27,7 +35,7 @@
         '<div hidden id="nav-contrast" role="status"></div>' +
         '<div class="nav-resets"><button type="button" id="nav-reset">Reset appearance</button><button type="button" id="nav-position">Reset position</button></div>' +
       '</div>' +
-      '<div class="nav-foot"><a href="../">Portfolio</a><a href="#map" id="nav-map">Map</a><label>Style <select id="nav-style" aria-label="Terminal style"></select></label></div>' +
+      '<div class="nav-foot"><a href="'+home+'../">Portfolio</a><a href="'+home+'#map" id="nav-map">Map</a><label>Style <select id="nav-style" aria-label="Terminal style"></select></label></div>' +
     '</div>';
   bar.parentNode.insertBefore(nav, bar.nextSibling);
   var grip = byId('nav-grip'), jump = byId('nav-jump'), entries = byId('nav-entries'),
@@ -56,7 +64,7 @@
 
   var os = window.matchMedia('(prefers-reduced-motion: reduce)');
   var defaults = {
-    dark:  { ink:'#f1f0eb', paper:'#070809', accent:'#ff834c', link:'#72dfc6' },
+    dark:  { ink:'#ececf2', paper:'#000000', accent:'#ff6b35', link:'#00d4aa' },
     paper: { ink:'#1a2120', paper:'#f8f5ee', accent:'#ab430e', link:'#006557' }
   };
   var vars = { ink:'--ink', paper:'--bg', accent:'--orange', link:'--teal' };
@@ -210,7 +218,7 @@
     scheduled=0;
     if (phone.matches) {
       var intro=document.querySelector('.hero .htext') || document.querySelector('.hero');
-      nav.classList.toggle('waiting',!!intro && intro.getBoundingClientRect().top>=bar.getBoundingClientRect().bottom);
+      nav.classList.toggle('waiting',!standalone && !!intro && intro.getBoundingClientRect().top>=bar.getBoundingClientRect().bottom);
       return;
     }
     nav.classList.remove('waiting');
@@ -263,8 +271,11 @@
     pane = null;
     trigger.setAttribute('aria-expanded','false');
     nav.classList.remove('raised');
-    if (restore) (trigger.getClientRects().length && getComputedStyle(trigger).visibility!=='hidden' ? trigger : byId('menubtn')).focus({preventScroll:true});
+    if (restore) (trigger.getClientRects().length && getComputedStyle(trigger).visibility!=='hidden' ? trigger : byId('menubtn') || map).focus({preventScroll:true});
     schedule();
+  }
+  function publishedSections() {
+    return standalone ? articleSections : window.BlawgInvestigations && window.BlawgInvestigations.publishedSections;
   }
   function toggle(next) {
     var same = pane === next;
@@ -274,18 +285,16 @@
     nav.classList.add('raised');
     if (pane === links) {
       // This script executes in the header, before the reader module loads.
-      if (window.BlawgInvestigations) {
-        while (links.children.length > 1) links.removeChild(links.lastChild);
-        (window.BlawgInvestigations.publishedSections || []).forEach(function (section) {
-          var link = document.createElement('a');
-          link.href = '#entries&section=' + encodeURIComponent(section);
-          link.textContent = section;
-          links.appendChild(link);
-        });
-      }
+      while (links.children.length > 1) links.removeChild(links.lastChild);
+      (publishedSections() || []).forEach(function (section) {
+        var link = document.createElement('a');
+        link.href = home + '#entries&section=' + encodeURIComponent(section);
+        link.textContent = section;
+        links.appendChild(link);
+      });
       entries.setAttribute('aria-expanded','true');
     } else {
-      byId('nav-map').hidden = map.style.display === 'none' || !!byId('plain');
+      byId('nav-map').hidden = map.style.display === 'none' || (!standalone && !!byId('plain'));
       jump.setAttribute('aria-expanded','true');
       typeLine();
     }
@@ -301,7 +310,7 @@
   };
   jump.onclick = function () { toggle(terminal); };
   entries.onclick = function () {
-    var list = window.BlawgInvestigations && window.BlawgInvestigations.publishedSections;
+    var list = publishedSections();
     if (list && !list.length) { close(false); links.firstChild.click(); }
     else toggle(links);
   };
@@ -310,7 +319,7 @@
     var a = ev.target.closest('a');
     if (!a || ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey) return;
     close(false);
-    if (a.id === 'nav-map') {
+    if (!standalone && a.id === 'nav-map') {
       ev.preventDefault();
       if (document.querySelector('.mapwrap')) window.scrollTo(0, 0);
       else map.click();
